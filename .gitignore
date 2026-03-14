@@ -4,3 +4,74 @@
 # Author : Béba Godfried A. - <dev@bebagodfried.com>
 # GitHub : @bebagodfried
 # -----------------------------------------------------------------------------
+
+# PHPUNIT CACHE FILES
+# -----------------------------------------------------------------------------
+**/.phpunit.cache
+
+# NODE.JS DEPENDENCIES AND BUILD ARTIFACTS
+# -----------------------------------------------------------------------------
+**/node_modules
+**/public/build
+**/public/hot
+**/public/storage
+**/vendor
+
+# LARAVEL STORAGE FILES
+# -----------------------------------------------------------------------------
+**/storage/*.key
+**/storage/pail
+
+# ENVIRONMENT CONFIGURATION FILES
+# -----------------------------------------------------------------------------
+**/.env
+**/.env.*
+!**/.env.example
+
+# PHP ACTOR AND PHPUNIT RESULT CACHE
+# -----------------------------------------------------------------------------
+**/.phpactor.json
+**/.phpunit.result.cache
+
+# HOMESTEAD CONFIGURATION FILES
+# -----------------------------------------------------------------------------
+**/Homestead.json
+**/Homestead.yaml
+
+# NPM AND YARN LOGS
+# -----------------------------------------------------------------------------
+**/npm-debug.log
+**/yarn-error.log
+
+# NUXt.JS DEVELOPMENT/BUILD OUTPUTS
+# -----------------------------------------------------------------------------
+**/.output
+**/.data
+**/.nuxt
+**/.nitro
+**/.cache
+**/dist
+
+# GENERAL NODE.JS DEPENDENCIES (REDUNDANT BUT INCLUDED FOR CLARITY)
+# -----------------------------------------------------------------------------
+**/node_modules
+
+# LOG FILES
+# -----------------------------------------------------------------------------
+**/logs
+**/*.log
+
+# MISCELLANEOUS FILES AND IDE CONFIGURATIONS
+# -----------------------------------------------------------------------------
+**/.DS_Store
+**/auth.json
+**/.fleet
+**/.idea
+**/.nova
+**/.vscode
+**/.zed
+
+# DATABASE FILES
+# -----------------------------------------------------------------------------
+**/*.db
+**/*.sqlite*
