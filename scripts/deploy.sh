@@ -29,6 +29,7 @@ fi
 # -----------------------------------------------------------------------------
 if [ ! -f ./apps/api/.env ]; then
     cp ./apps/api/.env.example ./apps/api/.env
+    sed -i 's/^DB_HOST=127.0.0.1/DB_HOST=postgres/' ./apps/api/.env
     echo " ✔  API env created"
 else
     echo " ✔  API env already exists" 
