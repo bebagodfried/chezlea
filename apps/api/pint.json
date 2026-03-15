@@ -1,0 +1,32 @@
+{
+    "preset": "psr12",
+    "rules": {
+        "simplified_null_return": true,
+        "array_indentation": true,
+        "blank_line_after_namespace": true,
+        "declare_parentheses": true,
+        "explicit_string_variable": true,
+        "combine_consecutive_issets": true,
+        "combine_consecutive_unsets": true,
+        "no_trailing_whitespace": false,
+        "indentation_type": true,
+        "align_multiline_comment": true,
+
+        "new_with_parentheses": {
+            "anonymous_class": false,
+            "named_class": true
+        },
+        "concat_space": {
+            "spacing": "one"
+        },
+        "fully_qualified_strict_types": {
+            "import_symbols": true
+        },
+        "statement_indentation": {
+            "stick_comment_to_next_continuous_control_statement": true
+        }
+    },
+    "indent_style": "space",
+    "indent_size": 4,
+    "indent_with_tabs": false
+}
