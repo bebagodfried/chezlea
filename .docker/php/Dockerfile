@@ -16,7 +16,8 @@ COPY --from=composer:lts /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www
 
-# RUN chown -R www-data:www-data storage bootstrap/cache
-# RUN chmod -R 775 /var/www/storage /var/www/bootstrap/cache
+RUN useradd -ms /bin/bash user
+
+USER user
 
 CMD ["php-fpm"]

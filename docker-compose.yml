@@ -1,4 +1,4 @@
-version: "3.9"
+# version: "3.9"
 
 services:
   worker:
@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: .docker/composer/Dockerfile
     image: gravel:worker
-    container_name: gravel-composer
+    container_name: gravel_worker
     volumes:
       - ./apps/api:/app
     command: install
@@ -17,6 +17,7 @@ services:
       dockerfile: .docker/php/Dockerfile
     image: gravel:api
     container_name: gravel
+    hostname: gravel
     working_dir: /var/www
     restart: unless-stopped
     volumes:
