@@ -27,20 +27,27 @@ fi
 
 # CHECK IF DOCKER ENV EXISTS
 # -----------------------------------------------------------------------------
-if [ ! -f ./apps/api/.env ]; then
-    cp ./apps/api/.env.example ./apps/api/.env
-    sed -i 's/^DB_HOST=127.0.0.1/DB_HOST=postgres/' ./apps/api/.env
+if [ ! -f ../../apps/api/.env ]; then
+    cp ../../apps/api/.env.example ../../apps/api/.env
+    sed -i 's/^DB_HOST=127.0.0.1/DB_HOST=postgres/' ../../apps/api/.env
     echo " ✔  API env created"
 else
     echo " ✔  API env already exists" 
 fi
 
 if [ ! -f .docker/postgres/.env ]; then
-    cp .docker/postgres/.env.example .docker/postgres/.env
+    cp ../docker/postgres/.env.example ../docker/postgres/.env
     echo " ✔  Database env created"
 else
     echo " ✔  Database env already exists"
 fi  
+
+if [ -f ../docker/pgadmin/.env ]; then
+    cp ../docker/pgadmin/.env.example ../docker/pgadmin/.env
+    echo " ✔  PgAdmin env deleted"
+else
+    echo " ✔  PgAdmin env already exists" 
+fi
 
 echo
 # START DOCKER
@@ -57,4 +64,4 @@ docker exec -d gravel ./artisan key:generate --env $1
 docker exec -d gravel ./artisan migrate
 # "
 
-echo -e "\nDeployment completed"
+echo -e "\nCompleted"

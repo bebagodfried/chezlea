@@ -1,6 +1,6 @@
 # !/bin/bash
 
-echo "Undeploying ..."
+echo "Undeploy ..."
 
 echo    
 # CHECK DOCKER AND DOCKER-COMPOSE
@@ -27,21 +27,28 @@ fi
 
 # CHECK IF DOCKER ENV EXISTS
 # -----------------------------------------------------------------------------
-if [ -f ./apps/api/.env ]; then
-    rm ./apps/api/.env
+if [ -f ../../apps/api/.env ]; then
+    rm ../../apps/api/.env
     echo " ✔  API env deleted"
 else
     echo " ✘  API env not found"
 fi
 
-if [ -f .docker/postgres/.env ]; then
-    rm .docker/postgres/.env
+if [ -f ../docker/postgres/.env ]; then
+    rm ../docker/postgres/.env
     echo " ✔  Database env deleted"
 else
     echo " ✘  Database env not found" 
 fi
 
-if [ -d ./apps/api/vendor ]; then
+if [ -f ../docker/pgadmin/.env ]; then
+    rm ../docker/pgadmin/.env
+    echo " ✔  PgAdmin env deleted"
+else
+    echo " ✘  PgAdmin env not found" 
+fi
+
+if [ -d ../../apps/api/vendor ]; then
     docker exec -d gravel rm -rf /var/www/vendor
     echo " ✔  API vendor deleted"
 else
@@ -53,4 +60,4 @@ echo
 # -----------------------------------------------------------------------------
 $DOCKER_COMPOSE_CMD -p gravel -f docker-compose.yml down
 
-echo -e "\nUn deployment completed"
+echo -e "\nCompleted"

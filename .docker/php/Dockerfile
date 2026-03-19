@@ -1,23 +1,55 @@
-FROM php:8.4-fpm
+FROM php:8.4-fpm-alpine
 
-# install packages
-RUN apt-get update && apt-get install -y \
+# Documentations
+# https://hub.docker.com/_/php
+# https://hub.docker.com/_/composer
+
+# Dependencies pour compilation
+RUN apk update && apk add --no-cache \
+    autoconf \
+    automake \
+    m4 \
     git \
-    curl \
-    libpq-dev \
-    unzip \
-    zip
+    gcc \
+    make \
+    libtool \
+    musl-dev \
+    pkgconfig
 
-# install php extensions
-RUN docker-php-ext-install pdo_pgsql pgsql
+# PHP Core Extensions
+RUN apk add --no-cache \
+    freetype-dev \
+    libjpeg-turbo-dev \
+    libpng-dev \
+    libzip-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) gd zip pcntl
 
-# install composer
+# PECL extensions
+RUN pecl install redis \
+    && docker-php-ext-enable redis
+
+# PHP PostgreSQL extensions (install, not enable)
+# RUN docker-php-ext-install pdo_pgsql
+RUN apk add --no-cache postgresql-dev libpq-dev \
+    && docker-php-ext-install pdo_pgsql
+
+# PHP Core Extensions
+RUN apk update && apk add --no-cache\
+		freetype-dev \
+		libjpeg-turbo-dev \
+		libpng-dev \
+        libzip-dev \
+	&& docker-php-ext-configure gd --with-freetype --with-jpeg \
+	&& docker-php-ext-install -j$(nproc) gd
+
+# PHP dependencies manager
 COPY --from=composer:lts /usr/bin/composer /usr/bin/composer
 
-WORKDIR /var/www
-
-RUN useradd -ms /bin/bash user
+RUN adduser -D -s /bin/sh user
 
 USER user
+
+EXPOSE 9000
 
 CMD ["php-fpm"]

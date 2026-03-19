@@ -63,7 +63,7 @@ services:
     container_name: gravel_dbadmin
     image: gravel:dbadmin
     volumes:
-      - ./database:/var/lib/postgresql/data:rw
+      - ./database/data:/var/lib/postgresql/data:rw
     restart: unless-stopped
     ports:
       - "5050:80"
