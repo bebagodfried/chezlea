@@ -1,6 +1,17 @@
 # !/bin/bash
 
-echo "Deploying ..."
+if [[ ! $1 == 'dev' && ! $1 == 'prod' && ! $1 == '' ]]; then
+    echo "Unexpected [$1] environment."
+    exit 1
+fi
+
+if [[ $1 == 'dev' || $1 == 'prod' ]]; then
+    APP_ENV=$1
+else
+    APP_ENV='prod'
+fi
+
+echo "Deploying [$APP_ENV] ..."
 
 echo
 # CHECK DOCKER AND DOCKER-COMPOSE
@@ -27,24 +38,24 @@ fi
 
 # CHECK IF DOCKER ENV EXISTS
 # -----------------------------------------------------------------------------
-if [ ! -f ../../apps/api/.env ]; then
-    cp ../../apps/api/.env.example ../../apps/api/.env
-    sed -i 's/^DB_HOST=127.0.0.1/DB_HOST=postgres/' ../../apps/api/.env
+if [ ! -f ./apps/api/.env ]; then
+    cp ./apps/api/.env.example ./apps/api/.env
+    sed -i 's/^DB_HOST=127.0.0.1/DB_HOST=postgres/' ./apps/api/.env
     echo " ✔  API env created"
 else
     echo " ✔  API env already exists" 
 fi
 
 if [ ! -f .docker/postgres/.env ]; then
-    cp ../docker/postgres/.env.example ../docker/postgres/.env
+    cp .docker/postgres/.env.example .docker/postgres/.env
     echo " ✔  Database env created"
 else
     echo " ✔  Database env already exists"
 fi  
 
-if [ -f ../docker/pgadmin/.env ]; then
-    cp ../docker/pgadmin/.env.example ../docker/pgadmin/.env
-    echo " ✔  PgAdmin env deleted"
+if [ ! -f .docker/pgadmin/.env ]; then
+    cp .docker/pgadmin/.env.example .docker/pgadmin/.env
+    echo " ✔  PgAdmin env created"
 else
     echo " ✔  PgAdmin env already exists" 
 fi
@@ -52,7 +63,15 @@ fi
 echo
 # START DOCKER
 # -----------------------------------------------------------------------------
-$DOCKER_COMPOSE_CMD -p gravel -f docker-compose.yml up --build -d
+echo -e "Mounting Gravel [$APP_ENV] containers."
+
+if [[ ! $APP_ENV == 'dev' ]]; then
+    DOCKER_COMPOSE_FILE='docker-compose.dev.yml'
+else
+    DOCKER_COMPOSE_FILE='docker-compose.yml'
+fi
+
+$DOCKER_COMPOSE_CMD -p gravel -f $DOCKER_COMPOSE_FILE up --build -d
 
 # INITIATE GRAVEL API
 # -----------------------------------------------------------------------------
@@ -65,3 +84,4 @@ docker exec -d gravel ./artisan migrate
 # "
 
 echo -e "\nCompleted"
+exit 0

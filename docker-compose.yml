@@ -19,7 +19,9 @@ services:
     container_name: gravel
     hostname: gravel
     working_dir: /var/www
-    restart: unless-stopped
+    restart: always
+    environment:
+      - APP_ENV=production
     volumes:
       - ./apps/api:/var/www:rw
     depends_on:
@@ -34,7 +36,7 @@ services:
       dockerfile: .docker/nginx/Dockerfile
     image: gravel:nginx
     container_name: gravel_nginx
-    restart: unless-stopped
+    restart: always
     ports:
       - "8000:80"
     volumes:
@@ -49,37 +51,9 @@ services:
       dockerfile: .docker/postgres/Dockerfile
     image: gravel:database
     container_name: gravel_database
-    restart: unless-stopped
+    restart: always
     env_file: .docker/postgres/.env
     ports:
       - "5432"
     volumes:
       - ./database/data:/var/lib/postgresql/data:rw
-
-  pgadmin:
-    build:
-      context: .
-      dockerfile: .docker/pgadmin/Dockerfile
-    container_name: gravel_dbadmin
-    image: gravel:dbadmin
-    volumes:
-      - ./database/data:/var/lib/postgresql/data:rw
-    restart: unless-stopped
-    ports:
-      - "5050:80"
-    env_file:
-      - .docker/pgadmin/.env
-    depends_on:
-      - postgres
-
-  mailpit:
-    build:
-      context: .
-      dockerfile: .docker/mailpit/Dockerfile
-    image: gravel:mailpit
-    restart: unless-stopped
-    container_name: gravel_mail
-    hostname: mailpit.test
-    ports:
-      - "1025:1025"
-      - "8025:8025"
