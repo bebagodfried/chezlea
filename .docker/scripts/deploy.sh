@@ -1,12 +1,13 @@
 # !/bin/bash
 
-if [[ ! $1 == 'dev' && ! $1 == 'prod' && ! $1 == '' ]]; then
+if [[ ! $1 == 'local' &&  ! $1 == 'dev' && ! $1 == 'prod' && ! $1 == '' ]]; then
     echo "Unexpected [$1] environment."
     exit 1
 fi
 
-if [[ $1 == 'dev' || $1 == 'prod' ]]; then
+if [[ ! $1 == 'local' && $1 == 'dev' || $1 == 'prod' ]]; then
     APP_ENV=$1
+
 else
     APP_ENV='prod'
 fi
@@ -18,6 +19,7 @@ echo
 # -----------------------------------------------------------------------------
 if (command -v docker >/dev/null 2>&1); then
     echo -e " ✔  $(docker --version)"
+
 else
     echo " ✘  Docker is not installed"
     exit 1
@@ -42,6 +44,7 @@ if [ ! -f ./apps/api/.env ]; then
     cp ./apps/api/.env.example ./apps/api/.env
     sed -i 's/^DB_HOST=127.0.0.1/DB_HOST=postgres/' ./apps/api/.env
     echo " ✔  API env created"
+
 else
     echo " ✔  API env already exists" 
 fi
@@ -49,6 +52,7 @@ fi
 if [ ! -f .docker/postgres/.env ]; then
     cp .docker/postgres/.env.example .docker/postgres/.env
     echo " ✔  Database env created"
+
 else
     echo " ✔  Database env already exists"
 fi  
@@ -56,6 +60,7 @@ fi
 if [ ! -f .docker/pgadmin/.env ]; then
     cp .docker/pgadmin/.env.example .docker/pgadmin/.env
     echo " ✔  PgAdmin env created"
+
 else
     echo " ✔  PgAdmin env already exists" 
 fi
@@ -65,8 +70,9 @@ echo
 # -----------------------------------------------------------------------------
 echo -e "Mounting Gravel [$APP_ENV] containers."
 
-if [[ ! $APP_ENV == 'dev' ]]; then
+if [[ $APP_ENV == 'local' || $APP_ENV == 'dev' ]]; then
     DOCKER_COMPOSE_FILE='docker-compose.dev.yml'
+
 else
     DOCKER_COMPOSE_FILE='docker-compose.yml'
 fi
@@ -78,9 +84,10 @@ $DOCKER_COMPOSE_CMD -p gravel -f $DOCKER_COMPOSE_FILE up --build -d
 # echo "To complete the deployment, run the following commands:"
 
 # echo "
-docker exec -d gravel chmod -R 777 storage bootstrap/cache
+docker exec -d gravel chmod -R 775 storage bootstrap/cache
+docker exec -u root gravel chown -R user:root vendor   
 docker exec -d gravel ./artisan key:generate --env $1
-docker exec -d gravel ./artisan migrate
+docker exec -d gravel ./artisan migrate:fresh --seed --force
 # "
 
 echo -e "\nCompleted"

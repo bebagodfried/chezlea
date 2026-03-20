@@ -46,7 +46,8 @@ RUN apk update && apk add --no-cache\
 # PHP dependencies manager
 COPY --from=composer:lts /usr/bin/composer /usr/bin/composer
 
-RUN adduser -D -s /bin/sh user
+RUN adduser -D -s /bin/sh user \
+    && addgroup user root
 
 USER user
 
