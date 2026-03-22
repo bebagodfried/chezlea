@@ -5,7 +5,7 @@ method: DELETE
 headers:
   Accept: application/json
 pathVariables:
-  id: "33"
+  id: "1"
 body:
   type: json
   content: |+

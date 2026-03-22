@@ -1,0 +1,31 @@
+$kind: http-request
+name: Create a user
+url: "{{API_BASE}}/{{API_VERSION}}/tests"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: json
+  content: |+
+    {
+        "username":"bebagodfried",
+        "firstname":"Beba Godfried",
+        "lastname":"A.",
+        "email": "dev@bebagodfried.com",
+        "password": "#...P@$$w0rd.",
+        "password_confirmation": "#...P@$$w0rd."
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+order: 4009569840368910

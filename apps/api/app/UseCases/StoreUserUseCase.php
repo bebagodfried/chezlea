@@ -2,7 +2,7 @@
 
 namespace App\UseCases;
 
-use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\CreateUserRequest;
 use App\Models\User;
 use App\Repositories\UserRepository;
 
@@ -16,14 +16,18 @@ class StoreUserUseCase
     ) {
     }
 
-    public function execute(StoreUserRequest $storeUserRequest): ?User
+    public function execute(CreateUserRequest $storeUserRequest): ?User
     {
         $user           = $this->userRepository->createUserInstance();
-        $userName       = $storeUserRequest['name'];
+        $userName       = $storeUserRequest['username'];
+        $firstName      = $storeUserRequest['firstname'];
+        $lastName       = $storeUserRequest['lastname'];
         $userEmail      = $storeUserRequest['email'];
         $userPassword   = bcrypt($storeUserRequest['password']);
 
-        $user->name     = $userName;
+        $user->username = $userName;
+        $user->firstname = $firstName;
+        $user->lastname = $lastName;
         $user->email    = $userEmail;
         $user->password = $userPassword;
 

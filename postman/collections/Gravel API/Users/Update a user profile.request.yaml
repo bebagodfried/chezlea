@@ -5,25 +5,16 @@ method: PATCH
 headers:
   Accept: application/json
 pathVariables:
-  id: "33"
+  id: "1"
 body:
   type: json
-  content: |+
+  content: |-
     {
-        "name":"Beba Godfried ABORA",
-        "email": "dev@bebagodfried.com"
+        "username": "bebagodfried",
+        "firstname": "Beba Godfried",
+        "lastname": "ABORA",
+        "email": "dev@bebagodfried.com",
+        "password": "#...P@$$w0rd.",
+        "password_confirmation": "#...P@$$w0rd."
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
 order: 4264609083965630

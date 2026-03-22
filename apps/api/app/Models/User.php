@@ -23,10 +23,15 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
-    protected $fillable = [
-        'name',
-        'email',
-        'password',
+    protected $fillable = [];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var list<string>
+     */
+    protected $casts = [
+        'active' => 'boolean'
     ];
 
     /**

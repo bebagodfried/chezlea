@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\CreateUserRequest;
 use App\Http\Requests\UpdateUserProfileRequest;
 use App\Http\Resources\UserResource;
 use App\UseCases\DeleteUserUseCase;
@@ -23,7 +23,9 @@ class UserController extends Controller
     public function index(Request $request, ListUsersUseCase $listUsersUseCase): JsonResponse
     {
         $filters = $request->only([
-            'name'
+            'username',
+            'firstname',
+            'lastname'
         ]);
 
         $perPage = $request->input('per_page', 12);
@@ -47,9 +49,9 @@ class UserController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreUserRequest $storeUserRequest, StoreUserUseCase $storeUserUseCase)
+    public function store(CreateUserRequest $createUserRequest, StoreUserUseCase $storeUserUseCase)
     {
-        $user = $storeUserUseCase->execute($storeUserRequest);
+        $user = $storeUserUseCase->execute($createUserRequest);
 
         return new JsonResponse(
             data   : new UserResource($user),

@@ -19,10 +19,14 @@ class UpdateUserProfileUseCase
     public function execute(UpdateUserProfileRequest $updateUserProfileRequest, int $userId): ?User
     {
         $user           = $this->userRepository->findById($userId);
-        $userName       = $updateUserProfileRequest['name'];
+        $userName       = $updateUserProfileRequest['username'];
+        $firstName      = $updateUserProfileRequest['firstname'];
+        $lastName       = $updateUserProfileRequest['lastname'];
         $userEmail      = $updateUserProfileRequest['email'];
 
-        $user->name     = $userName;
+        $user->username = $userName;
+        $user->firstname = $firstName;
+        $user->lastname = $lastName;
         $user->email    = $userEmail;
 
         $userUpdated    = $this->userRepository->update($user);

@@ -22,7 +22,9 @@ class UpdateUserProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'      => ['required', 'string', 'min:2', 'max:225', 'unique:users,name'],
+            // 'username'  => ['required', 'string', 'min:2', 'max:225', 'unique:users,name'],
+            'firstname' => ['required', 'string', 'min:2', 'max:225'],
+            'lastname'  => ['required', 'string', 'min:2', 'max:225'],
             'email'     => ['required', 'email', 'max:225'],
         ];
     }

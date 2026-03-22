@@ -10,8 +10,11 @@ class UserResource extends JsonApiResource
      * The resource's attributes.
      */
     public $attributes = [
-        'name',
+        'username',
+        'firstname',
+        'lastname',
         'email',
+        'active',
     ];
 
     /**

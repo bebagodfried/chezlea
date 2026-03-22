@@ -3,6 +3,5 @@ name: List of users
 url: "{{API_BASE}}/{{API_VERSION}}/tests"
 method: GET
 headers:
-  - key: Accept
-    value: application/json
+  Accept: application/json
 order: 1774178352478
