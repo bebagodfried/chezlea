@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class UpdateUserRequest extends FormRequest
+class UpdateUserProfileRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -23,7 +23,7 @@ class UpdateUserRequest extends FormRequest
     {
         return [
             'name'      => ['required', 'string', 'min:2', 'max:225', 'unique:users,name'],
-            'email'     => ['required', 'email', 'max:225', 'unique:users,email'],
+            'email'     => ['required', 'email', 'max:225'],
         ];
     }
 }

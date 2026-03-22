@@ -1,0 +1,29 @@
+$kind: http-request
+name: Update a user profile
+url: "{{API_BASE}}/{{API_VERSION}}/tests/:id"
+method: PATCH
+headers:
+  Accept: application/json
+pathVariables:
+  id: "33"
+body:
+  type: json
+  content: |+
+    {
+        "name":"Beba Godfried ABORA",
+        "email": "dev@bebagodfried.com"
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+order: 4264609083965630

@@ -26,6 +26,11 @@ class UserRepository implements UserRepositoryInterface
         return $user->save();
     }
 
+    public function update(User $user): bool
+    {
+        return $user->save();
+    }
+
     public function findById(int $userId): ?User
     {
         return $this->user->findOrFail($userId);

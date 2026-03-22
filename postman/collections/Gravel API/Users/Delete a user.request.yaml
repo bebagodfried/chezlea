@@ -1,0 +1,29 @@
+$kind: http-request
+name: Delete a user
+url: "{{API_BASE}}/{{API_VERSION}}/tests/:id"
+method: DELETE
+headers:
+  Accept: application/json
+pathVariables:
+  id: "33"
+body:
+  type: json
+  content: |+
+    {
+        "name":"Beba Godfried ABORA",
+        "email": "dev@bebagodfried.com"
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+order: 4417694776441316

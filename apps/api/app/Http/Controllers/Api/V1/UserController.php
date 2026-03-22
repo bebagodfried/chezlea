@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\UpdateUserProfileRequest;
 use App\Http\Resources\UserResource;
+use App\UseCases\DeleteUserUseCase;
 use App\UseCases\FindUsersUseCase;
 use App\UseCases\ListUsersUseCase;
 use App\UseCases\StoreUserUseCase;
+use App\UseCases\UpdateUserProfileUseCase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -70,16 +73,26 @@ class UserController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(UpdateUserProfileRequest $updateUserProfileRequest, int $id, UpdateUserProfileUseCase $updateUserProfileUseCase): JsonResponse
     {
-        //
+        $user = $updateUserProfileUseCase->execute($updateUserProfileRequest, $id);
+
+        return new JsonResponse(
+            data   : new UserResource($user),
+            status : Response::HTTP_OK
+        );
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(int $userId, DeleteUserUseCase $deleteUserUseCase)
     {
-        //
+        $user = $deleteUserUseCase->execute($userId);
+
+        return new JsonResponse(
+            data   : new UserResource($user),
+            status : Response::HTTP_NO_CONTENT
+        );
     }
 }

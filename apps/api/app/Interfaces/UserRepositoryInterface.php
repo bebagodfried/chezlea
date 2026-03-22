@@ -10,6 +10,7 @@ interface UserRepositoryInterface
 {
     public function createUserInstance(): User;
     public function create(User $user): bool;
+    public function update(User $user): bool;
 
     public function findById(int $userId): ?User;
     public function findByEmail(string $userEmail): ?User;
