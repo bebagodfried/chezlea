@@ -1,0 +1,7 @@
+$kind: http-request
+name: Test
+url: "{{API_BASE}}/{{API_VERSION}}/tests"
+method: GET
+headers:
+  Accept: application/json
+order: 3366517674868274
