@@ -21,7 +21,7 @@ class UserRepository implements UserRepositoryInterface
         return $this->user;
     }
 
-    public function save(User $user): bool
+    public function create(User $user): bool
     {
         return $user->save();
     }

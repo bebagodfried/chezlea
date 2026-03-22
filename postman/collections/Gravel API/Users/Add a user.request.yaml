@@ -1,0 +1,77 @@
+$kind: http-request
+name: Add a user
+url: "{{API_BASE}}/{{API_VERSION}}/tests"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: json
+  content: |+
+    // Required
+    // {
+    //     "name":"Godfried",
+    //     "email": "e@mail.com"
+    // }
+
+    // Min: 8
+    // {
+    //     "name":"Godfried",
+    //     "email": "e@mail.com",
+    //     "password": "aaaa"
+    // }
+
+    // Mixed: Aa
+    // {
+    //     "name":"Godfried",
+    //     "email": "e@mail.com",
+    //     "password": "aaaaaaaa"
+    // }
+
+    // Symbols: @
+    // {
+    //     "name":"Godfried",
+    //     "email": "e@mail.com",
+    //     "password": "Aaaaaaaa"
+    // }
+
+    // Symbols: 123
+    // {
+    //     "name":"Godfried",
+    //     "email": "e@mail.com",
+    //     "password": "A@aaaaaa"
+    // }
+
+    // confirmation
+    // {
+    //     "name":"Godfried",
+    //     "email": "e@mail.com",
+    //     "password": "A@0aaaaa"
+    // }
+
+    // {
+    //     "name":"Godfried",
+    //     "email": "e@mail.com",
+    //     "password": "A@0aaaaa",
+    //     "password_confirmation": "A@0aaaaa"
+    // }
+
+    {
+        "name":"Beba Godfried A.",
+        "email": "dev@bebagodfried.com",
+        "password": "A@0aaaaa",
+        "password_confirmation": "A@0aaaaa"
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+order: 4009569840368910

@@ -9,7 +9,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 interface UserRepositoryInterface
 {
     public function createUserInstance(): User;
-    public function save(User $user): bool;
+    public function create(User $user): bool;
 
     public function findById(int $userId): ?User;
     public function findByEmail(string $userEmail): ?User;

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreUserRequest;
 use App\Http\Resources\UserResource;
 use App\UseCases\FindUsersUseCase;
 use App\UseCases\ListUsersUseCase;
+use App\UseCases\StoreUserUseCase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,9 +44,14 @@ class UserController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StoreUserRequest $storeUserRequest, StoreUserUseCase $storeUserUseCase)
     {
-        //
+        $user = $storeUserUseCase->execute($storeUserRequest);
+
+        return new JsonResponse(
+            data   : new UserResource($user),
+            status : Response::HTTP_CREATED
+        );
     }
 
     /**
@@ -55,8 +62,8 @@ class UserController extends Controller
         $user = $findUsersUseCase->findById($userId);
 
         return new JsonResponse(
-            data: new UserResource($user),
-            status: Response::HTTP_OK
+            data   : new UserResource($user),
+            status : Response::HTTP_OK
         );
     }
 
