@@ -1,4 +1,4 @@
-name: Gravel Environment
+name: Production
 values:
   - key: API_BASE
     value: ''

@@ -1,2 +1,8 @@
 $kind: collection
 name: Gravel API
+auth:
+  - id: f1709bc8-fb32-4056-bb16-62fb5aed67fc
+    type: bearer
+    name: Bearer Token
+    credentials:
+      token: "{{API_TOKEN}}"
