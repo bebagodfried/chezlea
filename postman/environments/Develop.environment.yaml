@@ -1,11 +1,14 @@
 name: Develop
 values:
   - key: API_BASE
-    value: ''
     enabled: true
+    value: ''
   - key: API_VERSION
-    value: ''
     enabled: true
-  - key: API_TOKEN
     value: ''
+  - key: ACCESS_TOKEN
     enabled: true
+    value: ''
+  - key: REFRESH_TOKEN
+    enabled: true
+    value: ''

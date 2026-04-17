@@ -1,0 +1,11 @@
+$kind: http-request
+name: Refresh Token
+url: "{{API_BASE}}/{{API_VERSION}}/auth/refresh"
+method: POST
+headers:
+  Accept: application/json
+auth:
+  type: bearer
+  credentials:
+    token: "{{REFRESH_TOKEN}}"
+order: 4302918378899977

@@ -56,7 +56,7 @@ services:
     ports:
       - "5432"
     volumes:
-      - ./database/data:/var/lib/postgresql/data:rw
+      - ./database/data:/var/lib/postgresql
 
   pgadmin:
     build:

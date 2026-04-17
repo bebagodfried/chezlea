@@ -1,5 +1,14 @@
 $kind: http-request
 name: Get Token
-url: ""
-method: GET
+url: "{{API_BASE}}/{{API_VERSION}}/auth/token"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+        "username": "dev.admin",
+        "password": "password"
+    }
 order: 1774590232458

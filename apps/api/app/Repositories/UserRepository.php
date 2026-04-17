@@ -5,7 +5,6 @@ namespace App\Repositories;
 use App\Interfaces\UserRepositoryInterface;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Pagination\LengthAwarePaginator;
 
 class UserRepository implements UserRepositoryInterface
 {
@@ -15,51 +14,7 @@ class UserRepository implements UserRepositoryInterface
     public function __construct(protected User $user)
     {
     }
-
-    public function createUserInstance(): User
-    {
-        return $this->user;
-    }
-
-    public function create(User $user): bool
-    {
-        return $user->save();
-    }
-
-    public function update(User $user): bool
-    {
-        return $user->save();
-    }
-
-    public function findById(int $userId): ?User
-    {
-        return $this->user->findOrFail($userId);
-    }
-
-    public function findByEmail(string $userEmail): ?User
-    {
-        return $this->user->findOrFail($userEmail);
-    }
-
-    public function delete(User $user): bool
-    {
-        return $user->delete();
-    }
-
-    public function trashed(int $perPage = 12, array $filters = []): LengthAwarePaginator
-    {
-        $trashedUsers = $this->user->where('deleted_at', 'IS NOT NULL');
-
-        if (!empty($filters)) {
-            foreach ($filters as $key => $value) {
-                $trashedUsers = $trashedUsers->where($key, $value);
-            }
-        }
-
-        return $trashedUsers->paginate($perPage);
-    }
-
-    public function all(array $filters = []): Collection
+    public function getUsers(array $filters = []): Collection
     {
         $users = $this->user;
 
@@ -72,16 +27,58 @@ class UserRepository implements UserRepositoryInterface
         return $users->paginate();
     }
 
-    public function paginate(int $perPage = 12, array $filters = []): LengthAwarePaginator
+    public function store(array $storeUserRequest): User
     {
-        $users = $this->user;
+        $user               = new User();
 
-        if (!empty($filters)) {
-            foreach ($filters as $key => $value) {
-                $users = $users->where($key, $value);
-            }
-        }
+        $userName           = $storeUserRequest['username'];
+        $firstName          = $storeUserRequest['firstname'];
+        $lastName           = $storeUserRequest['lastname'];
+        $userEmail          = $storeUserRequest['email'];
+        $userPassword       = bcrypt($storeUserRequest['password']);
 
-        return $users->paginate($perPage);
+        $user->username     = $userName;
+        $user->firstname    = $firstName;
+        $user->lastname     = $lastName;
+        $user->email        = $userEmail;
+        $user->password     = $userPassword;
+
+        $user->save();
+        return $user;
+    }
+
+    public function update(User $user, array $updateUserRequest): bool
+    {
+        $userName           = $updateUserRequest['username'];
+        $firstName          = $updateUserRequest['firstname'];
+        $lastName           = $updateUserRequest['lastname'];
+        $userEmail          = $updateUserRequest['email'];
+
+        $user->username     = $userName  ?? $user->username;
+        $user->firstname    = $firstName ?? $user->firstname;
+        $user->lastname     = $lastName  ?? $user->lastname;
+        $user->email        = $userEmail ?? $user->email;
+
+        return $user->save();
+    }
+
+    public function findById(int $userId): ?User
+    {
+        return $this->user->query()->findOrFail($userId);
+    }
+
+    public function findByEmail(string $userEmail): ?User
+    {
+        return $this->user->query()->findOrFail($userEmail);
+    }
+
+    public function findByUsername(string $username): ?User
+    {
+        return $this->user->query()->where('username', $username)->first();
+    }
+
+    public function delete(User $user): void
+    {
+        $user->delete();
     }
 }

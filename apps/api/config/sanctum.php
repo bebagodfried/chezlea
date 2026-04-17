@@ -79,9 +79,11 @@ return [
     */
 
     'middleware' => [
-        'authenticate_session' => AuthenticateSession::class,
-        'encrypt_cookies' => EncryptCookies::class,
-        'validate_csrf_token' => ValidateCsrfToken::class,
+        'authenticate_session'  => AuthenticateSession::class,
+        'encrypt_cookies'       => EncryptCookies::class,
+        'validate_csrf_token'   => ValidateCsrfToken::class,
     ],
 
+    'ttl_access'    => (int) env('SANCTUM_TTL_ACCESS', config('session.lifetime')),
+    'ttl_refresh'   => (int) env('SANCTUM_TTL_ACCESS', config('session.lifetime')),
 ];

@@ -6,7 +6,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 
-class AuthRequest extends FormRequest
+class LoginRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -24,9 +24,15 @@ class AuthRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'username' => ['string|email', 'max:26', 'required'],
-            'password' => ['string', 'max:26', 'required'],
-            'remember' => ['string', 'max:26', 'nullable'],
+            'username'  => ['string', 'sometimes', 'max:25'],
+            'email'     => ['email', 'required_without:username', 'max:254'],
+            'password'  => ['string', 'required', 'max:100'],
+            'remember'  => ['boolean:false', 'sometimes'],
         ];
+    }
+
+    public function getIdentifier(): string
+    {
+        return $this->input('username') ?? $this->input('email');
     }
 }

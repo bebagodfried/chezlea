@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\CreateUserRequest;
-use App\Http\Requests\UpdateUserProfileRequest;
+use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use App\UseCases\DeleteUserUseCase;
 use App\UseCases\FindUsersUseCase;
 use App\UseCases\ListUsersUseCase;
 use App\UseCases\StoreUserUseCase;
-use App\UseCases\UpdateUserProfileUseCase;
+use App\UseCases\UpdateUserUseCase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,7 +49,7 @@ class UserController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(CreateUserRequest $createUserRequest, StoreUserUseCase $storeUserUseCase)
+    public function store(StoreUserRequest $createUserRequest, StoreUserUseCase $storeUserUseCase)
     {
         $user = $storeUserUseCase->execute($createUserRequest);
 
@@ -75,7 +75,7 @@ class UserController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateUserProfileRequest $updateUserProfileRequest, int $id, UpdateUserProfileUseCase $updateUserProfileUseCase): JsonResponse
+    public function update(UpdateUserRequest $updateUserProfileRequest, int $id, UpdateUserUseCase $updateUserProfileUseCase): JsonResponse
     {
         $user = $updateUserProfileUseCase->execute($updateUserProfileRequest, $id);
 

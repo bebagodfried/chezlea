@@ -1,7 +1,0 @@
-$kind: http-request
-name: List of users
-url: "{{API_BASE}}/{{API_VERSION}}/users"
-method: GET
-headers:
-  Accept: application/json
-order: 1774178352478

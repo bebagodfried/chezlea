@@ -5,4 +5,4 @@ auth:
     type: bearer
     name: Bearer Token
     credentials:
-      token: "{{API_TOKEN}}"
+      token: "{{ACCESS_TOKEN}}"

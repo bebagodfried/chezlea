@@ -3,8 +3,9 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('guest')->prefix('auth')->group(
-    function() {
-        Route::post('token', AuthController::class);
-    }
-);
+/**
+ * Guest routes
+ */
+Route::middleware('guest')->prefix('auth')->group(function () {
+    Route::post('token', [AuthController::class, 'login']);
+});
