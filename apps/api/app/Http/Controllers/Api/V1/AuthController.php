@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\LoginRequest;
-use App\Http\Resources\Auth\TokenResource;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Resources\TokenResource;
 use App\UseCases\Auth\LoginUseCase;
 use App\UseCases\Auth\RefreshTokenUseCase;
 use Illuminate\Http\JsonResponse;

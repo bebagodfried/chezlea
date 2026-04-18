@@ -2,7 +2,7 @@
 
 namespace App\UseCases;
 
-use App\Http\Requests\LoginRequest;
+use App\Http\Requests\Auth\LoginRequest;
 use App\Repositories\UserRepository;
 use Illuminate\Auth\Authenticatable;
 
