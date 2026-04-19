@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AuthLoginRequest;
 use App\Http\Resources\TokenResource;
-use App\UseCases\Auth\LoginUseCase;
-use App\UseCases\Auth\LogoutUseCase;
-use App\UseCases\Auth\RefreshTokenUseCase;
+use app\UseCases\AuthLoginUseCase;
+use app\UseCases\AuthLogoutUseCase;
+use app\UseCases\AuthRefreshTokenUseCase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,9 +15,9 @@ use Symfony\Component\HttpFoundation\Response;
 class AuthController extends Controller
 {
     public function __construct(
-        private readonly LoginUseCase $loginUseCase,
-        private readonly LogoutUseCase $logoutUseCase,
-        private readonly RefreshTokenUseCase $refreshTokenUseCase,
+        private readonly AuthLoginUseCase        $loginUseCase,
+        private readonly AuthLogoutUseCase       $logoutUseCase,
+        private readonly AuthRefreshTokenUseCase $refreshTokenUseCase,
     ) {
     }
 
@@ -26,20 +26,16 @@ class AuthController extends Controller
         $identifier = $loginRequest->getIdentifier();
         $password   = $loginRequest->input('password');
 
-        $authTokens = $this->loginUseCase->execute($identifier, $password);
-
         return new JsonResponse(
-            data    : new TokenResource($authTokens),
+            data    : new TokenResource($this->loginUseCase->execute($identifier, $password)),
             status  : Response::HTTP_CREATED,
         );
     }
 
     public function refresh(Request $request): JsonResponse
     {
-        $refreshToken = $this->refreshTokenUseCase->execute($request->user(), $request->bearerToken());
-
         return new JsonResponse(
-            data    : new TokenResource($refreshToken),
+            data    : new TokenResource($this->refreshTokenUseCase->execute($request->user(), $request->bearerToken())),
             status  : Response::HTTP_OK,
         );
     }

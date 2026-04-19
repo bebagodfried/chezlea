@@ -12,10 +12,6 @@ use Symfony\Component\Finder\Exception\AccessDeniedException;
 
 class TokenRepository implements TokenRepositoryInterface
 {
-    public function __construct()
-    {
-    }
-
     public function createToken(User $user, string $name, array $abilities = [], ?DateTimeInterface $expiryAt = null): NewAccessToken
     {
         return $user->createToken($name, $abilities, $expiryAt);

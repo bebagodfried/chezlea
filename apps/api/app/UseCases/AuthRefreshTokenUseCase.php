@@ -1,6 +1,6 @@
 <?php
 
-namespace App\UseCases\Auth;
+namespace app\UseCases;
 
 use App\Interfaces\TokenRepositoryInterface;
 use App\Models\User;
@@ -8,17 +8,16 @@ use Illuminate\Validation\UnauthorizedException;
 use Symfony\Component\Finder\Exception\AccessDeniedException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
-class RefreshTokenUseCase
+class AuthRefreshTokenUseCase
 {
     /**
      * Create a new class instance.
      */
     public function __construct(
         private readonly TokenRepositoryInterface $tokenRepository,
-    ) {
-    }
+    ) {}
 
-    public function execute(User $user, string $refreshToken): RefreshResult
+    public function execute(User $user, string $refreshToken): AuthRefreshResult
     {
         if (empty($refreshToken)) {
             throw new UnprocessableEntityHttpException(__('validation.required', ['attribute' => 'refresh_token']));
@@ -67,6 +66,6 @@ class RefreshTokenUseCase
             $refreshExpiryAt
         )->plainTextToken;
 
-        return new RefreshResult(success: true, accessToken: $newAccessToken, refreshToken: $newRefreshToken, user: $user);
+        return new AuthRefreshResult(success: true, accessToken: $newAccessToken, refreshToken: $newRefreshToken, user: $user);
     }
 }

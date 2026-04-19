@@ -1,10 +1,10 @@
 <?php
 
-namespace App\UseCases\Auth;
+namespace app\UseCases;
 
 use App\Models\User;
 
-class RefreshResult
+readonly class AuthRefreshResult
 {
     /**
      * Create a new class instance.

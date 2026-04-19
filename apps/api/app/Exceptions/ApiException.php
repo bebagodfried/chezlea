@@ -11,8 +11,8 @@ class ApiException extends Exception
     {
         return new JsonResponse(
             data: [
-                'message' => $this->message,
-                'code' => $this->code,
+                'message'   => $this->message,
+                'code'      => $this->code,
             ],
             status: $this->code,
         );

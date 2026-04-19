@@ -1,12 +1,12 @@
 <?php
 
-namespace App\UseCases\Auth;
+namespace app\UseCases;
 
 use App\Interfaces\TokenRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
 use Illuminate\Support\Facades\Hash;
 
-class LoginUseCase
+class AuthLoginUseCase
 {
     /**
      * Create a new class instance.
@@ -14,19 +14,19 @@ class LoginUseCase
     public function __construct(
         private readonly TokenRepositoryInterface $tokenRepository,
         private readonly UserRepositoryInterface $userRepository,
-    ) {
-    }
+    ) {}
 
     /**
-     * @param array $credentials
-     * @return LoginResult
+     * @param string $identifier
+     * @param string $password
+     * @return AuthLoginResult
      */
-    public function execute(string $identifier, string $password): LoginResult
+    public function execute(string $identifier, string $password): AuthLoginResult
     {
         $user = $this->userRepository->findByUsername($identifier) ?? $this->userRepository->findByEmail($identifier);
 
         if (!$user || !Hash::check($password, $user->password)) {
-            return new LoginResult(success: false, errorMessage: __('auth.failed'));
+            return new AuthLoginResult(success: false, errorMessage: __('auth.failed'));
         }
 
         $this->tokenRepository->revokeAllUserTokens($user);
@@ -50,6 +50,6 @@ class LoginUseCase
             $refreshExpiryAt
         )->plainTextToken;
 
-        return new LoginResult(success: true, accessToken: $accessToken, refreshToken: $refreshToken, user: $user);
+        return new AuthLoginResult(success: true, accessToken: $accessToken, refreshToken: $refreshToken, user: $user);
     }
 }

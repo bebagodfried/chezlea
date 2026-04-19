@@ -13,15 +13,12 @@ class SessionController extends Controller
 {
     public function __construct(
         private readonly SessionUseCase $sessionUseCase
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
-        $sessions = $this->sessionUseCase->execute($request->user());
-
         return new JsonResponse(
-            data    : SessionResource::collection($sessions),
+            data    : SessionResource::collection($this->sessionUseCase->execute($request->user())),
             status  : Response::HTTP_OK
         );
     }

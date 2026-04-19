@@ -1,10 +1,10 @@
 <?php
 
-namespace app\UseCases\Auth;
+namespace app\UseCases;
 
 use App\Models\User;
 
-readonly class LoginResult
+readonly class AuthLoginResult
 {
     public function __construct(
         public bool     $success,

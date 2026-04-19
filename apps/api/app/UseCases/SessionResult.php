@@ -4,7 +4,7 @@ namespace App\UseCases;
 
 use Carbon\Carbon;
 
-class SessionResult
+readonly class SessionResult
 {
     public function __construct(
         public int $id,
