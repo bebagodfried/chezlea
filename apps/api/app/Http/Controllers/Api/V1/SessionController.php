@@ -13,7 +13,8 @@ class SessionController extends Controller
 {
     public function __construct(
         private readonly SessionUseCase $sessionUseCase
-    ) {}
+    ) {
+    }
 
     public function index(Request $request): JsonResponse
     {

@@ -14,7 +14,8 @@ class AuthLoginUseCase
     public function __construct(
         private readonly TokenRepositoryInterface $tokenRepository,
         private readonly UserRepositoryInterface $userRepository,
-    ) {}
+    ) {
+    }
 
     /**
      * @param string $identifier

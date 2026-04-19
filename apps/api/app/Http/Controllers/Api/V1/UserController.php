@@ -13,7 +13,8 @@ class UserController extends Controller
 {
     public function __construct(
         private readonly GetAuthenticatedUserUseCase $getAuthenticatedUserUseCase
-    ) {}
+    ) {
+    }
 
     public function me(Request $request): JsonResponse
     {

@@ -15,7 +15,8 @@ class AuthRefreshTokenUseCase
      */
     public function __construct(
         private readonly TokenRepositoryInterface $tokenRepository,
-    ) {}
+    ) {
+    }
 
     public function execute(User $user, string $refreshToken): AuthRefreshResult
     {
