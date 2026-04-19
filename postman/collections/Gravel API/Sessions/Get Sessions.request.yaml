@@ -1,0 +1,11 @@
+$kind: http-request
+name: Get Sessions
+url: "{{API_BASE}}/{{API_VERSION}}/sessions"
+method: GET
+headers:
+  Accept: application/json
+auth:
+  credentials:
+    id: f1709bc8-fb32-4056-bb16-62fb5aed67fc
+  type: inherit
+order: 1776490874536

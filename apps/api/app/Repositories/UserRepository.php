@@ -4,7 +4,9 @@ namespace App\Repositories;
 
 use App\Interfaces\UserRepositoryInterface;
 use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 
 class UserRepository implements UserRepositoryInterface
 {
@@ -14,6 +16,7 @@ class UserRepository implements UserRepositoryInterface
     public function __construct(protected User $user)
     {
     }
+
     public function getUsers(array $filters = []): Collection
     {
         $users = $this->user;

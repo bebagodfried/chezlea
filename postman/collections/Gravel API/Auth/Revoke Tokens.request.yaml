@@ -1,0 +1,15 @@
+$kind: http-request
+name: Revoke Tokens
+url: "{{API_BASE}}/{{API_VERSION}}/auth/logout"
+method: DELETE
+headers:
+  - key: Accept
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+        "username": "dev.admin",
+        "password": "password"
+    }
+order: 2942971607467947

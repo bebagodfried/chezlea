@@ -1,7 +1,8 @@
 $kind: http-request
-name: User details
+name: User profil
 url: "{{API_BASE}}/{{API_VERSION}}/user"
 method: GET
 headers:
-  Accept: application/json
+  - key: Accept
+    value: application/json
 order: 1980823934954793

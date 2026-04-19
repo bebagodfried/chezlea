@@ -2,7 +2,7 @@
 
 namespace App\UseCases;
 
-use App\Http\Requests\Auth\LoginRequest;
+use app\Http\Requests\AuthLoginRequest;
 use App\Repositories\UserRepository;
 use Illuminate\Auth\Authenticatable;
 
@@ -16,7 +16,7 @@ class AuthUseCases
     ) {
     }
 
-    public function login(LoginRequest $authRequest): Authenticatable
+    public function login(AuthLoginRequest $authRequest): Authenticatable
     {
         $credentials = $authRequest->only([]);
     }

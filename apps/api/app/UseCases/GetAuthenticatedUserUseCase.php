@@ -1,0 +1,13 @@
+<?php
+
+namespace App\UseCases;
+
+use App\Models\User;
+
+class GetAuthenticatedUserUseCase
+{
+    public function execute(User $user): User
+    {
+        return $user;
+    }
+}

@@ -1,7 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\V1\SessionController;
+use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -13,10 +14,19 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('refresh', [AuthController::class, 'refresh']);
     });
 
-    // Auth resource access sample
+    // auth sessions
     Route::middleware('abilities:api:access')->prefix('')->group(function () {
-        Route::get('user', function (Request $request) {
-            return $request->user();
-        });
+        Route::get('sessions', [SessionController::class, 'index']);
     });
+
+    // auth logout
+    Route::middleware('abilities:api:access')->prefix('auth')->group(function () {
+        Route::delete('logout', [AuthController::class, 'logout']);
+    });
+
+    // Auth resource access
+    Route::middleware('abilities:api:access')->prefix('')->group(function () {
+        Route::get('user', [UserController::class, 'me']);
+    });
+
 });
