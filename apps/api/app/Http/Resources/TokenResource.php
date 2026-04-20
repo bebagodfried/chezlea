@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -19,12 +21,12 @@ class TokenResource extends JsonResource
             'token_type'    => 'Bearer',
             'expires_in'    => config('sanctum.ttl_access'),
             'user'          => [
-                "id"        => $this->user->id,
-                "username"  => $this->user->username,
-                "firstname" => $this->user->firstname,
-                "lastname"  => $this->user->lastname,
-                "email"     => $this->user->email,
-            ]
+                'id'        => $this->user->id,
+                'username'  => $this->user->username,
+                'firstname' => $this->user->firstname,
+                'lastname'  => $this->user->lastname,
+                'email'     => $this->user->email,
+            ],
         ];
     }
 }

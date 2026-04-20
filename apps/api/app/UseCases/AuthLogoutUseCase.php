@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace app\UseCases;
 
 use App\Interfaces\TokenRepositoryInterface;
@@ -14,8 +16,7 @@ readonly class AuthLogoutUseCase
      */
     public function __construct(
         private TokenRepositoryInterface $tokenRepository,
-    ) {
-    }
+    ) {}
 
     public function execute(User $user, string $accessToken): void
     {

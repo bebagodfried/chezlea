@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\UseCases;
 
 use App\Interfaces\TokenRepositoryInterface;
@@ -12,13 +14,12 @@ class SessionUseCase
      */
     public function __construct(
         private readonly TokenRepositoryInterface $tokenRepository,
-    ) {
-    }
+    ) {}
 
     public function execute(User $user): array
     {
-        $tokens     = $this->tokenRepository->findAllTokens($user);
-        $sessions   = [];
+        $tokens   = $this->tokenRepository->findAllTokens($user);
+        $sessions = [];
 
         foreach ($tokens as $token) {
             $sessions[] = new SessionResult(

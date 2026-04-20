@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
@@ -12,9 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
 class UserController extends Controller
 {
     public function __construct(
-        private readonly GetAuthenticatedUserUseCase $getAuthenticatedUserUseCase
-    ) {
-    }
+        private readonly GetAuthenticatedUserUseCase $getAuthenticatedUserUseCase,
+    ) {}
 
     public function me(Request $request): JsonResponse
     {

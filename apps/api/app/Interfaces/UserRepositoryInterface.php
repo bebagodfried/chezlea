@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Interfaces;
 
 use App\Models\User;
@@ -8,10 +10,16 @@ use Illuminate\Database\Eloquent\Collection;
 interface UserRepositoryInterface
 {
     public function getUsers(array $filters = []): Collection;
+
     public function store(array $storeUserRequest): User;
+
     public function update(User $user, array $updateUserRequest): bool;
+
     public function findById(int $userId): ?User;
+
     public function findByEmail(string $userEmail): ?User;
+
     public function findByUsername(string $username): ?User;
+
     public function delete(User $user): void;
 }

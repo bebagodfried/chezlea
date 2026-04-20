@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace app\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -24,10 +26,10 @@ class AuthLoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'username'  => ['string', 'sometimes', 'max:25'],
-            'email'     => ['email', 'required_without:username', 'max:254'],
-            'password'  => ['string', 'required', 'max:100'],
-            'remember'  => ['boolean:false', 'sometimes'],
+            'username' => ['string', 'sometimes', 'max:25'],
+            'email'    => ['email', 'required_without:username', 'max:254'],
+            'password' => ['string', 'required', 'max:100'],
+            'remember' => ['boolean:false', 'sometimes'],
         ];
     }
 

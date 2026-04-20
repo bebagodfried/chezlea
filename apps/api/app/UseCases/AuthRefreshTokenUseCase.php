@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace app\UseCases;
 
 use App\Interfaces\TokenRepositoryInterface;
@@ -15,8 +17,7 @@ class AuthRefreshTokenUseCase
      */
     public function __construct(
         private readonly TokenRepositoryInterface $tokenRepository,
-    ) {
-    }
+    ) {}
 
     public function execute(User $user, string $refreshToken): AuthRefreshResult
     {
@@ -32,12 +33,12 @@ class AuthRefreshTokenUseCase
 
         $tokenHasRefreshAbilities = in_array('api:refresh', $currentRefreshToken->abilities, true);
 
-        if (!$tokenHasRefreshAbilities) {
+        if (! $tokenHasRefreshAbilities) {
             throw new AccessDeniedException(__('auth.failed'));
         }
 
-        $username               = $currentRefreshToken->name;
-        $isExpiredRefreshToken  = $currentRefreshToken->expires_at->isPast();
+        $username              = $currentRefreshToken->name;
+        $isExpiredRefreshToken = $currentRefreshToken->expires_at->isPast();
 
         if ($isExpiredRefreshToken) {
             throw new UnauthorizedException(__('auth.failed'));
@@ -49,22 +50,22 @@ class AuthRefreshTokenUseCase
 
         $this->tokenRepository->deleteUserToken($user, $currentRefreshToken);
 
-        $accessExpiryAt         = now()->addMinutes(config('sanctum.ttl_access'));
-        $refreshExpiryAt        = now()->addMinutes(config('sanctum.ttl_refresh'));
-        $accessAbilities        = ['api:access'];
-        $refreshAbilities       = ['api:refresh'];
+        $accessExpiryAt   = now()->addMinutes(config('sanctum.ttl_access'));
+        $refreshExpiryAt  = now()->addMinutes(config('sanctum.ttl_refresh'));
+        $accessAbilities  = ['api:access'];
+        $refreshAbilities = ['api:refresh'];
 
         $newAccessToken = $this->tokenRepository->createToken(
             $user,
             "access_token:{$username}",
             $accessAbilities,
-            $accessExpiryAt
+            $accessExpiryAt,
         )->plainTextToken;
         $newRefreshToken = $this->tokenRepository->createToken(
             $user,
             "refresh_token:{$username}",
             $refreshAbilities,
-            $refreshExpiryAt
+            $refreshExpiryAt,
         )->plainTextToken;
 
         return new AuthRefreshResult(success: true, accessToken: $newAccessToken, refreshToken: $newRefreshToken, user: $user);

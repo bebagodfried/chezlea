@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
 use App\Interfaces\UserRepositoryInterface;
@@ -11,15 +13,13 @@ class UserRepository implements UserRepositoryInterface
     /**
      * Create a new class instance.
      */
-    public function __construct(protected User $user)
-    {
-    }
+    public function __construct(protected User $user) {}
 
     public function getUsers(array $filters = []): Collection
     {
         $users = $this->user;
 
-        if (!empty($filters)) {
+        if (! empty($filters)) {
             foreach ($filters as $key => $value) {
                 $users = $users->where($key, $value);
             }
@@ -30,35 +30,36 @@ class UserRepository implements UserRepositoryInterface
 
     public function store(array $storeUserRequest): User
     {
-        $user               = new User();
+        $user = new User;
 
-        $userName           = $storeUserRequest['username'];
-        $firstName          = $storeUserRequest['firstname'];
-        $lastName           = $storeUserRequest['lastname'];
-        $userEmail          = $storeUserRequest['email'];
-        $userPassword       = bcrypt($storeUserRequest['password']);
+        $userName     = $storeUserRequest['username'];
+        $firstName    = $storeUserRequest['firstname'];
+        $lastName     = $storeUserRequest['lastname'];
+        $userEmail    = $storeUserRequest['email'];
+        $userPassword = bcrypt($storeUserRequest['password']);
 
-        $user->username     = $userName;
-        $user->firstname    = $firstName;
-        $user->lastname     = $lastName;
-        $user->email        = $userEmail;
-        $user->password     = $userPassword;
+        $user->username  = $userName;
+        $user->firstname = $firstName;
+        $user->lastname  = $lastName;
+        $user->email     = $userEmail;
+        $user->password  = $userPassword;
 
         $user->save();
+
         return $user;
     }
 
     public function update(User $user, array $updateUserRequest): bool
     {
-        $userName           = $updateUserRequest['username'];
-        $firstName          = $updateUserRequest['firstname'];
-        $lastName           = $updateUserRequest['lastname'];
-        $userEmail          = $updateUserRequest['email'];
+        $userName  = $updateUserRequest['username'];
+        $firstName = $updateUserRequest['firstname'];
+        $lastName  = $updateUserRequest['lastname'];
+        $userEmail = $updateUserRequest['email'];
 
-        $user->username     = $userName  ?? $user->username;
-        $user->firstname    = $firstName ?? $user->firstname;
-        $user->lastname     = $lastName  ?? $user->lastname;
-        $user->email        = $userEmail ?? $user->email;
+        $user->username  = $userName ?? $user->username;
+        $user->firstname = $firstName ?? $user->firstname;
+        $user->lastname  = $lastName ?? $user->lastname;
+        $user->email     = $userEmail ?? $user->email;
 
         return $user->save();
     }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
@@ -12,15 +14,14 @@ use Symfony\Component\HttpFoundation\Response;
 class SessionController extends Controller
 {
     public function __construct(
-        private readonly SessionUseCase $sessionUseCase
-    ) {
-    }
+        private readonly SessionUseCase $sessionUseCase,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
         return new JsonResponse(
             data    : SessionResource::collection($this->sessionUseCase->execute($request->user())),
-            status  : Response::HTTP_OK
+            status  : Response::HTTP_OK,
         );
     }
 }

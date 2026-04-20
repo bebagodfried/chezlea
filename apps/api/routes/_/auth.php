@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\UserController;
@@ -28,5 +30,4 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('abilities:api:access')->prefix('')->group(function () {
         Route::get('user', [UserController::class, 'me']);
     });
-
 });
