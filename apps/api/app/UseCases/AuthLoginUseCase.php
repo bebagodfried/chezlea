@@ -1,6 +1,6 @@
 <?php
 
-namespace app\UseCases;
+namespace App\UseCases;
 
 use App\Interfaces\TokenRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
