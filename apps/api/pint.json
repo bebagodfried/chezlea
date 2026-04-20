@@ -1,32 +1,113 @@
 {
-    "preset": "psr12",
+    "preset": "laravel",
     "rules": {
-        "simplified_null_return": true,
-        "array_indentation": true,
-        "blank_line_after_namespace": true,
-        "declare_parentheses": true,
-        "explicit_string_variable": true,
-        "combine_consecutive_issets": true,
-        "combine_consecutive_unsets": true,
-        "no_trailing_whitespace": false,
-        "indentation_type": true,
-        "align_multiline_comment": true,
-
-        "new_with_parentheses": {
-            "anonymous_class": false,
-            "named_class": true
+        "array_syntax": {
+            "syntax": "short"
         },
+        "binary_operator_spaces": {
+            "default": "single_space",
+            "operators": {
+                "=>": "align_single_space_minimal",
+                "=": "align_single_space_minimal"
+            }
+        },
+        "blank_line_after_opening_tag": true,
+        "blank_line_between_import_groups": true,
+        "class_attributes_separation": {
+            "elements": {
+                "const": "one",
+                "method": "one",
+                "property": "one",
+                "trait_import": "none"
+            }
+        },
+        "clean_namespace": true,
         "concat_space": {
             "spacing": "one"
         },
-        "fully_qualified_strict_types": {
-            "import_symbols": true
+        "declare_strict_types": true,
+        "explicit_string_variable": true,
+        "fully_qualified_strict_types": true,
+        "global_namespace_import": {
+            "import_classes": true,
+            "import_constants": true,
+            "import_functions": true
         },
-        "statement_indentation": {
-            "stick_comment_to_next_continuous_control_statement": true
-        }
-    },
-    "indent_style": "space",
-    "indent_size": 4,
-    "indent_with_tabs": false
+        "logical_operators": true,
+        "method_chaining_indentation": true,
+        "multiline_whitespace_before_semicolons": {
+            "strategy": "no_multi_line"
+        },
+        "no_blank_lines_after_class_opening": true,
+        "no_blank_lines_after_phpdoc": true,
+        "no_empty_phpdoc": true,
+        "no_extra_blank_lines": {
+            "tokens": [
+                "break",
+                "case",
+                "continue",
+                "curly_brace_block",
+                "default",
+                "extra",
+                "parenthesis_brace_block",
+                "return",
+                "square_brace_block",
+                "switch",
+                "throw",
+                "use",
+                "use_trait"
+            ]
+        },
+        "no_superfluous_phpdoc_tags": {
+            "allow_mixed": true,
+            "allow_unused_params": false
+        },
+        "no_unused_imports": true,
+        "not_operator_with_successor_space": true,
+        "nullable_type_declaration_for_default_null_value": true,
+        "ordered_imports": {
+            "sort_algorithm": "alpha",
+            "imports_order": [
+                "class",
+                "function",
+                "const"
+            ]
+        },
+        "php_unit_method_casing": {
+            "case": "snake_case"
+        },
+        "php_unit_test_annotation": {
+            "style": "prefix"
+        },
+        "phpdoc_align": {
+            "align": "left"
+        },
+        "phpdoc_no_empty_return": true,
+        "phpdoc_order": true,
+        "phpdoc_scalar": true,
+        "phpdoc_separation": true,
+        "phpdoc_summary": false,
+        "phpdoc_trim": true,
+        "phpdoc_trim_consecutive_blank_line_separation": true,
+        "phpdoc_var_without_name": true,
+        "single_blank_line_at_eof": true,
+        "single_class_element_per_statement": {
+            "elements": ["property"]
+        },
+        "single_import_per_statement": true,
+        "single_line_comment_style": {
+            "comment_types": ["hash"]
+        },
+        "single_quote": true,
+        "strict_comparison": true,
+        "trailing_comma_in_multiline": {
+            "elements": ["arrays", "arguments", "parameters"]
+        },
+        "trim_array_spaces": true,
+        "unary_operator_spaces": true,
+        "visibility_required": {
+            "elements": ["method", "property"]
+        },
+        "whitespace_after_comma_in_array": true
+    }
 }
