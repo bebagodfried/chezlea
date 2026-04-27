@@ -18,4 +18,8 @@ return [
     'revoked' => 'The provided credentials have been revoked.',
     'success' => 'The provided credentials have been successfully confirmed.',
     'invalid' => 'The provided credentials do not match our records.',
+
+    'request' => [
+        'failed' => 'Unable to send otp token.',
+    ],
 ];

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\UseCases;
 
-use App\Interfaces\TokenRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
+use App\Services\TokenCreationService;
 use Illuminate\Support\Facades\Hash;
 
 class AuthLoginUseCase
@@ -14,8 +14,8 @@ class AuthLoginUseCase
      * Create a new class instance.
      */
     public function __construct(
-        private readonly TokenRepositoryInterface $tokenRepository,
         private readonly UserRepositoryInterface $userRepository,
+        private readonly TokenCreationService    $tokenCreationService,
     ) {}
 
     public function execute(string $identifier, string $password): AuthLoginResult
@@ -26,27 +26,13 @@ class AuthLoginUseCase
             return new AuthLoginResult(success: false, errorMessage: __('auth.failed'));
         }
 
-        $this->tokenRepository->revokeAllUserTokens($user);
+        $auth = $this->tokenCreationService->createNewTokenPair($user);
 
-        $accessExpiryAt   = now()->addMinutes(config('sanctum.ttl_access'));
-        $refreshExpiryAt  = now()->addMinutes(config('sanctum.ttl_refresh'));
-        $accessAbilities  = ['api:access'];
-        $refreshAbilities = ['api:refresh'];
-
-        $accessToken = $this->tokenRepository->createToken(
-            $user,
-            "access_token:{$identifier}",
-            $accessAbilities,
-            $accessExpiryAt,
-        )->plainTextToken;
-
-        $refreshToken = $this->tokenRepository->createToken(
-            $user,
-            "refresh_token:{$identifier}",
-            $refreshAbilities,
-            $refreshExpiryAt,
-        )->plainTextToken;
-
-        return new AuthLoginResult(success: true, accessToken: $accessToken, refreshToken: $refreshToken, user: $user);
+        return new AuthLoginResult(
+            success: true,
+            accessToken: $auth->accessToken,
+            refreshToken: $auth->refreshToken,
+            user: $user,
+        );
     }
 }
