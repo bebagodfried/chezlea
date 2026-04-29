@@ -10,4 +10,6 @@ use Illuminate\Support\Facades\Route;
  */
 Route::middleware('guest')->prefix('auth')->group(function () {
     Route::post('token', [AuthController::class, 'login']);
+    Route::post('request-otp', [AuthController::class, 'requestOtp']);
+    Route::post('verify-otp', [AuthController::class, 'verifyOtp']);
 });

@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Otp;
+namespace App\Dto;
 
-class OtpVerifyResult
+class OtpRequiredResult
 {
+    /**
+     * Create a new class instance.
+     */
     public function __construct(
         public bool $success,
+        public string $otpToken,
         public string $message,
     ) {}
 }

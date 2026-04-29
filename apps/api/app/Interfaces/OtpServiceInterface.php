@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Interfaces;
 
+use App\Dto\OtpTokenResult;
+use App\Dto\OtpVerifyResult;
 use App\Models\User;
-use App\Services\Otp\OtpTokenResult;
-use App\Services\Otp\OtpVerifyResult;
 
 interface OtpServiceInterface
 {

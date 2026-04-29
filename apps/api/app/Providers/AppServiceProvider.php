@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Interfaces\OtpServiceInterface;
+use App\Interfaces\TokenCreationServiceInterface;
 use App\Interfaces\TokenRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
 use App\Repositories\TokenRepository;
 use App\Repositories\UserRepository;
 use App\Services\RedisOtpService;
+use App\Services\TokenCreationService;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,9 +21,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(OtpServiceInterface::class, RedisOtpService::class);
         $this->app->bind(UserRepositoryInterface::class, UserRepository::class);
         $this->app->bind(TokenRepositoryInterface::class, TokenRepository::class);
-        $this->app->bind(OtpServiceInterface::class, RedisOtpService::class);
+        $this->app->bind(TokenCreationServiceInterface::class, TokenCreationService::class);
     }
 
     /**

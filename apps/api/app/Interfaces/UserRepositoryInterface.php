@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Interfaces;
 
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 interface UserRepositoryInterface
 {
-    public function getUsers(array $filters = []): Collection;
+    public function getUsers(array $filters = []): LengthAwarePaginator;
 
     public function store(array $storeUserRequest): User;
 
@@ -20,6 +20,8 @@ interface UserRepositoryInterface
     public function findByEmail(string $userEmail): ?User;
 
     public function findByUsername(string $username): ?User;
+
+    public function findByIdentifier(string $identifier): ?User;
 
     public function delete(User $user): void;
 }

@@ -20,6 +20,7 @@ return [
     'invalid' => 'The provided credentials do not match our records.',
 
     'request' => [
-        'failed' => 'Unable to send otp token.',
+        'failed' => 'Unable to send otp code.',
+        'sent'   => 'Your otp sent.',
     ],
 ];

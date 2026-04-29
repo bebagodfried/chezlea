@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Dto\OtpTokenResult;
+use App\Dto\OtpVerifyResult;
 use App\Interfaces\OtpServiceInterface;
 use App\Models\User;
 use App\Notifications\OtpNotification;
-use App\Services\Otp\OtpTokenResult;
-use App\Services\Otp\OtpVerifyResult;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Log;
@@ -40,7 +40,7 @@ class RedisOtpService implements OtpServiceInterface
 
         Redis::expire($key, config('otp.ttl_seconds'));
 
-        return new OtpTokenResult($otpToken, $otpCode, Carbon::parse($otpExpires));
+        return new OtpTokenResult($otpToken, (string) $otpCode, Carbon::parse($otpExpires));
     }
 
     public function send(User $user, string $code): bool
@@ -96,7 +96,7 @@ class RedisOtpService implements OtpServiceInterface
             $this->revoke($otpToken);
         }
 
-        return new OtpVerifyResult($success, $message);
+        return new OtpVerifyResult($success, $message, (int) $otp['user_id']);
     }
 
     public function incrementAttempts(string $otpToken): int

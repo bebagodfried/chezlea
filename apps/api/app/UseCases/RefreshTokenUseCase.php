@@ -2,24 +2,27 @@
 
 declare(strict_types=1);
 
-namespace app\UseCases;
+namespace App\UseCases;
 
+use App\Dto\AuthTokenResult;
+use App\Interfaces\TokenCreationServiceInterface;
 use App\Interfaces\TokenRepositoryInterface;
 use App\Models\User;
 use Illuminate\Validation\UnauthorizedException;
 use Symfony\Component\Finder\Exception\AccessDeniedException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
-class AuthRefreshTokenUseCase
+class RefreshTokenUseCase
 {
     /**
      * Create a new class instance.
      */
     public function __construct(
         private readonly TokenRepositoryInterface $tokenRepository,
+        private readonly TokenCreationServiceInterface $tokenCreationService,
     ) {}
 
-    public function execute(User $user, string $refreshToken): AuthRefreshResult
+    public function execute(User $user, string $refreshToken): AuthTokenResult
     {
         if (empty($refreshToken)) {
             throw new UnprocessableEntityHttpException(__('validation.required', ['attribute' => 'refresh_token']));
@@ -50,24 +53,13 @@ class AuthRefreshTokenUseCase
 
         $this->tokenRepository->deleteUserToken($user, $currentRefreshToken);
 
-        $accessExpiryAt   = now()->addMinutes(config('sanctum.ttl_access'));
-        $refreshExpiryAt  = now()->addMinutes(config('sanctum.ttl_refresh'));
-        $accessAbilities  = ['api:access'];
-        $refreshAbilities = ['api:refresh'];
+        $auth = $this->tokenCreationService->createNewTokenPair($user);
 
-        $newAccessToken = $this->tokenRepository->createToken(
-            $user,
-            "access_token:{$username}",
-            $accessAbilities,
-            $accessExpiryAt,
-        )->plainTextToken;
-        $newRefreshToken = $this->tokenRepository->createToken(
-            $user,
-            "refresh_token:{$username}",
-            $refreshAbilities,
-            $refreshExpiryAt,
-        )->plainTextToken;
-
-        return new AuthRefreshResult(success: true, accessToken: $newAccessToken, refreshToken: $newRefreshToken, user: $user);
+        return new AuthTokenResult(
+            success: true,
+            accessToken: $auth->accessToken,
+            refreshToken: $auth->refreshToken,
+            user: $user,
+        );
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Dto\TokenPairResult;
 use App\Interfaces\TokenCreationServiceInterface;
 use App\Interfaces\TokenRepositoryInterface;
 use App\Models\User;
@@ -14,13 +15,11 @@ class TokenCreationService implements TokenCreationServiceInterface
      * Create a new class instance.
      */
     public function __construct(
-        private TokenRepositoryInterface $tokenRepository,
+        private readonly TokenRepositoryInterface $tokenRepository,
     ) {}
 
-    public function createNewTokenPair(User $user): TokenPair
+    public function createNewTokenPair(User $user): TokenPairResult
     {
-        $this->tokenRepository->revokeAllUserTokens($user);
-
         $accessExpiryAt   = now()->addMinutes(config('sanctum.ttl_access'));
         $refreshExpiryAt  = now()->addMinutes(config('sanctum.ttl_refresh'));
         $accessAbilities  = ['api:access'];
@@ -42,6 +41,6 @@ class TokenCreationService implements TokenCreationServiceInterface
             $refreshExpiryAt,
         )->plainTextToken;
 
-        return new TokenPair(accessToken: $accessToken, refreshToken: $refreshToken);
+        return new TokenPairResult(accessToken: $accessToken, refreshToken: $refreshToken);
     }
 }

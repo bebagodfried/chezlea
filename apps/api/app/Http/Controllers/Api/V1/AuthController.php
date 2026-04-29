@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Dto\AuthTokenResult;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\AuthLoginRequest;
+use App\Http\Requests\LoginRequest;
+use App\Http\Requests\OtpRequest;
+use App\Http\Requests\OtpVerifyRequest;
 use App\Http\Resources\TokenResource;
-use App\UseCases\AuthLoginUseCase;
-use App\UseCases\AuthLogoutUseCase;
-use App\UseCases\AuthRefreshTokenUseCase;
+use App\UseCases\LoginUseCase;
+use App\UseCases\LoginWithOtpUseCase;
+use App\UseCases\LogoutUseCase;
+use App\UseCases\OtpRequestUseCase;
+use App\UseCases\OtpVerifyUseCase;
+use App\UseCases\RefreshTokenUseCase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,18 +23,56 @@ use Symfony\Component\HttpFoundation\Response;
 class AuthController extends Controller
 {
     public function __construct(
-        private readonly AuthLoginUseCase $loginUseCase,
-        private readonly AuthLogoutUseCase $logoutUseCase,
-        private readonly AuthRefreshTokenUseCase $refreshTokenUseCase,
+        private readonly LoginUseCase $loginUseCase,
+        private readonly LogoutUseCase $logoutUseCase,
+        private readonly LoginWithOtpUseCase $loginWithOtpUseCase,
+        private readonly OtpRequestUseCase $otpRequestUseCase,
+        private readonly OtpVerifyUseCase $otpVerifyUseCase,
+        private readonly RefreshTokenUseCase $refreshTokenUseCase,
     ) {}
 
-    public function login(AuthLoginRequest $loginRequest): JsonResponse
+    public function login(LoginRequest $loginRequest): JsonResponse
     {
         $identifier = $loginRequest->getIdentifier();
         $password   = $loginRequest->input('password');
 
+        if (config('auth.2fa.enabled')) {
+            $result = $this->loginWithOtpUseCase->execute($identifier, $password);
+
+            if ($result instanceof AuthTokenResult && ! $result->success) {
+                return new JsonResponse(
+                    data : [
+                        'success' => $result->success,
+                        'message' => $result->errorMessage,
+                    ],
+                    status : Response::HTTP_UNAUTHORIZED,
+                );
+            }
+
+            return new JsonResponse(
+                data : [
+                    'success'  => $result->success,
+                    'otpToken' => $result->otpToken,
+                    'message'  => $result->message,
+                ],
+                status : Response::HTTP_OK,
+            );
+        }
+
+        $authTokens = $this->loginUseCase->execute($identifier, $password);
+
+        if (! $authTokens->success) {
+            return new JsonResponse(
+                data    : [
+                    'success' => $authTokens->success,
+                    'message' => $authTokens->errorMessage,
+                ],
+                status  : Response::HTTP_UNAUTHORIZED,
+            );
+        }
+
         return new JsonResponse(
-            data    : new TokenResource($this->loginUseCase->execute($identifier, $password)),
+            data    : new TokenResource($authTokens),
             status  : Response::HTTP_CREATED,
         );
     }
@@ -47,6 +91,52 @@ class AuthController extends Controller
 
         return new JsonResponse(
             status: Response::HTTP_NO_CONTENT,
+        );
+    }
+
+    public function requestOtp(OtpRequest $otpRequest): JsonResponse
+    {
+        $otpRequestResult = $this->otpRequestUseCase->execute($otpRequest->input('username'));
+
+        if (! $otpRequestResult->success) {
+            return new JsonResponse(
+                data    : [
+                    'success' => $otpRequestResult->success,
+                    'message' => $otpRequestResult->message,
+                ],
+                status  : Response::HTTP_BAD_REQUEST,
+            );
+        }
+
+        return new JsonResponse(
+            data    : [
+                'success'  => $otpRequestResult->success,
+                'otpToken' => $otpRequestResult->otpToken,
+                'message'  => $otpRequestResult->message,
+            ],
+            status  : Response::HTTP_OK,
+        );
+    }
+
+    public function verifyOtp(OtpVerifyRequest $otpVerifyRequest): JsonResponse
+    {
+        $otpToken    = $otpVerifyRequest->input('otpToken');
+        $otpCode     = $otpVerifyRequest->input('otpCode');
+        $otpVerified = $this->otpVerifyUseCase->execute($otpToken, $otpCode);
+
+        if (! $otpVerified->success) {
+            return new JsonResponse(
+                data    : [
+                    'success' => $otpVerified->success,
+                    'message' => $otpVerified->errorMessage,
+                ],
+                status  : Response::HTTP_UNAUTHORIZED,
+            );
+        }
+
+        return new JsonResponse(
+            data    : new TokenResource($otpVerified),
+            status  : Response::HTTP_CREATED,
         );
     }
 }

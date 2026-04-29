@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\UseCases;
+namespace App\Dto;
 
-class RequestOtpResult
+readonly class OtpRequestResult
 {
     public function __construct(
         public bool $success,

@@ -6,7 +6,7 @@ namespace App\Repositories;
 
 use App\Interfaces\UserRepositoryInterface;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class UserRepository implements UserRepositoryInterface
 {
@@ -15,7 +15,7 @@ class UserRepository implements UserRepositoryInterface
      */
     public function __construct(protected User $user) {}
 
-    public function getUsers(array $filters = []): Collection
+    public function getUsers(array $filters = []): LengthAwarePaginator
     {
         $users = $this->user;
 
@@ -71,12 +71,19 @@ class UserRepository implements UserRepositoryInterface
 
     public function findByEmail(string $userEmail): ?User
     {
-        return $this->user->query()->findOrFail($userEmail);
+        return $this->user->query()->where('email', $userEmail)->first();
     }
 
     public function findByUsername(string $username): ?User
     {
         return $this->user->query()->where('username', $username)->first();
+    }
+
+    public function findByIdentifier(string $identifier): ?User
+    {
+        return $this->user->where('username', $identifier)
+            ->orWhere('email', $identifier)
+            ->first();
     }
 
     public function delete(User $user): void

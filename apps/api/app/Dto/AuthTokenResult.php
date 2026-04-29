@@ -2,15 +2,12 @@
 
 declare(strict_types=1);
 
-namespace app\UseCases;
+namespace App\Dto;
 
 use App\Models\User;
 
-readonly class AuthRefreshResult
+readonly class AuthTokenResult
 {
-    /**
-     * Create a new class instance.
-     */
     public function __construct(
         public bool $success,
         public ?string $accessToken = null,

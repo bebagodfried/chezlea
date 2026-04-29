@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace app\UseCases;
+namespace App\UseCases;
 
 use App\Interfaces\TokenRepositoryInterface;
 use App\Models\User;
 use Illuminate\Validation\UnauthorizedException;
 use Symfony\Component\Finder\Exception\AccessDeniedException;
 
-readonly class AuthLogoutUseCase
+class LogoutUseCase
 {
     /**
      * Create a new class instance.
      */
     public function __construct(
-        private TokenRepositoryInterface $tokenRepository,
+        private readonly TokenRepositoryInterface $tokenRepository,
     ) {}
 
     public function execute(User $user, string $accessToken): void

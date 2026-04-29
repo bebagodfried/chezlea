@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\UseCases;
+
+use App\Dto\AuthTokenResult;
+use App\Interfaces\OtpServiceInterface;
+use App\Interfaces\TokenCreationServiceInterface;
+use App\Interfaces\TokenRepositoryInterface;
+use App\Interfaces\UserRepositoryInterface;
+
+class OtpVerifyUseCase
+{
+    /**
+     * Create a new class instance.
+     */
+    public function __construct(
+        private readonly OtpServiceInterface $otpService,
+        private readonly UserRepositoryInterface $userRepository,
+        private readonly TokenRepositoryInterface $tokenRepository,
+        private readonly TokenCreationServiceInterface $tokenCreationService,
+    ) {}
+
+    public function execute(string $otpToken, string $code): AuthTokenResult
+    {
+        $otpVerifyResult = $this->otpService->verify($otpToken, $code);
+
+        if (! $otpVerifyResult->success) {
+            return new AuthTokenResult(success: false, errorMessage: $otpVerifyResult->message);
+        }
+
+        $userId = $otpVerifyResult->userId;
+        $user   = $this->userRepository->findById($userId);
+
+        $this->tokenRepository->revokeAllUserTokens($user);
+
+        $tokenPair = $this->tokenCreationService->createNewTokenPair($user);
+
+        return new AuthTokenResult(
+            success: true,
+            accessToken: $tokenPair->accessToken,
+            refreshToken: $tokenPair->refreshToken,
+            user: $user,
+        );
+    }
+}

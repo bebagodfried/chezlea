@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\UseCases;
 
+use App\Dto\SessionResult;
 use App\Interfaces\TokenRepositoryInterface;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 class SessionUseCase
 {
@@ -16,7 +18,7 @@ class SessionUseCase
         private readonly TokenRepositoryInterface $tokenRepository,
     ) {}
 
-    public function execute(User $user): array
+    public function execute(User $user): Collection
     {
         $tokens   = $this->tokenRepository->findAllTokens($user);
         $sessions = [];
@@ -32,6 +34,6 @@ class SessionUseCase
             );
         }
 
-        return $sessions;
+        return collect($sessions);
     }
 }

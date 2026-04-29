@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Otp;
+namespace App\Dto;
 
 use Carbon\Carbon;
 
-class OtpTokenResult
+readonly class OtpTokenResult
 {
     public function __construct(
         public string $otpToken,
