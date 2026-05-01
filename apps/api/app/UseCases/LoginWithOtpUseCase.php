@@ -11,7 +11,7 @@ use App\Interfaces\UserRepositoryInterface;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
-class LoginWithOtpUseCase
+readonly class LoginWithOtpUseCase
 {
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,
@@ -23,7 +23,10 @@ class LoginWithOtpUseCase
         $user = $this->userRepository->findByIdentifier($identifier);
 
         if (! $user || ! Hash::check($password, $user->password)) {
-            return new AuthTokenResult(success: false, errorMessage: __('auth.failed'));
+            return new AuthTokenResult(
+                success     : false,
+                errorMessage: __('auth.failed')
+            );
         }
 
         $otpTokenResult = $this->otpService->generate($user);

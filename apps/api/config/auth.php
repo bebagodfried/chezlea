@@ -15,7 +15,7 @@ return [
     */
 
     '2fa' => [
-        'enabled' => (bool) env('TWO_FA_ENABLED', false),
+        'enabled' => (bool) env('TWO_FA_ENABLED.', false),
     ],
 
     /*

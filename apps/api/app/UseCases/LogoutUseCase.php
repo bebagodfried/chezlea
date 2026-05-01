@@ -4,30 +4,36 @@ declare(strict_types=1);
 
 namespace App\UseCases;
 
+use App\Exceptions\GravelException;
 use App\Interfaces\TokenRepositoryInterface;
 use App\Models\User;
-use Illuminate\Validation\UnauthorizedException;
-use Symfony\Component\Finder\Exception\AccessDeniedException;
+use Symfony\Component\HttpFoundation\Response;
 
-class LogoutUseCase
+readonly class LogoutUseCase
 {
-    /**
-     * Create a new class instance.
-     */
     public function __construct(
         private readonly TokenRepositoryInterface $tokenRepository,
     ) {}
 
+    /**
+     * @throws GravelException
+     */
     public function execute(User $user, string $accessToken): void
     {
         $personalAccessToken = $this->tokenRepository->findToken($accessToken);
 
         if ($personalAccessToken === null) {
-            throw new UnauthorizedException(__('auth.failed'));
+            throw new GravelException(
+                message : __('auth.failed'),
+                code    : Response::HTTP_UNAUTHORIZED
+            );
         }
 
         if ($user->id !== $personalAccessToken->tokenable_id) {
-            throw new AccessDeniedException(__('auth.failed'));
+            throw new GravelException(
+                message : __('auth.failed'),
+                code    : Response::HTTP_FORBIDDEN
+            );
         }
 
         $this->tokenRepository->deleteUserToken($user, $personalAccessToken);

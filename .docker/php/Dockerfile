@@ -41,7 +41,7 @@ RUN apk update && apk add --no-cache\
 		libpng-dev \
         libzip-dev \
 	&& docker-php-ext-configure gd --with-freetype --with-jpeg \
-	&& docker-php-ext-install -j$(nproc) gd
+	&& docker-php-ext-install -j$(nproc) gd bcmath
 
 # PHP dependencies manager
 COPY --from=composer:lts /usr/bin/composer /usr/bin/composer

@@ -1,8 +1,0 @@
-$kind: http-request
-name: User profil
-url: "{{API_BASE}}/{{API_VERSION}}/user"
-method: GET
-headers:
-  - key: Accept
-    value: application/json
-order: 1980823934954793

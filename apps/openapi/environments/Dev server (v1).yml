@@ -1,0 +1,11 @@
+name: Dev server (v1)
+color: "#346AB2"
+variables:
+  - name: API_BASE
+    value: http://localhost:8000/api
+  - name: API_VERSION
+    value: v1
+  - secret: true
+    name: API_ACCESS_TOKEN
+  - secret: true
+    name: API_REFRESH_TOKEN

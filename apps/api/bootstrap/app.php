@@ -2,11 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Exceptions\GravelException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -22,5 +27,40 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->renderable(function (NotFoundHttpException $e, $request) {
+            if ($request->is('api/*')) {
+                throw new GravelException(
+                    message : __('auth.required'),
+                    code    : Response::HTTP_NOT_FOUND,
+                );
+            }
+        });
+
+        $exceptions->renderable(function (AuthenticationException $e, $request) {
+            if ($request->is('api/*')) {
+                throw new GravelException(
+                    message : __('auth.required'),
+                    code    : Response::HTTP_UNAUTHORIZED
+                );
+            }
+        });
+
+        $exceptions->renderable(function (ValidationException $e, $request) {
+            if ($request->is('api/*')) {
+                throw new GravelException(
+                    message : __('http-statuses.422'),
+                    code    : Response::HTTP_UNPROCESSABLE_ENTITY,
+                    errors  : json_encode($e->errors())
+                );
+            }
+        });
+
+        $exceptions->renderable(function (ValidationException $e, $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'message' => __('The given data was invalid.'),
+                    'errors' => $e->errors()
+                ], 422);
+            }
+        });
     })->create();

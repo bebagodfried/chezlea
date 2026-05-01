@@ -1,0 +1,126 @@
+info:
+  name: Verify OTP and obtain token pair
+  type: http
+  seq: 1
+  tags:
+    - Authentication
+
+http:
+  method: POST
+  url: "{{API_BASE}}/{{API_VERSION}}/auth/verify-otp"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |
+      {
+        "otpToken": "12312bc2-31f9-4a60-8c4a-a2a81baaa049",
+        "otpCode": "481811"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 201 Response
+    description: Token pair returned
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/verify-otp"
+      method: POST
+      headers:
+        - name: Accept
+          value: application/json
+      body:
+        type: json
+        data: |
+          {
+            "otpToken": "12312bc2-31f9-4a60-8c4a-a2a81baaa049",
+            "otpCode": "481811"
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: server
+          value: nginx/1.29.8
+        - name: content-type
+          value: application/json
+        - name: transfer-encoding
+          value: chunked
+        - name: connection
+          value: keep-alive
+        - name: x-powered-by
+          value: PHP/8.4.20
+        - name: cache-control
+          value: no-cache, private
+        - name: date
+          value: Fri, 01 May 2026 12:39:02 GMT
+        - name: access-control-allow-origin
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "access_token": "3|QOL8BuPVypPwvTMOEuSMtch0sURCshemModjbl8i63354f23",
+            "refresh_token": "4|EAxRWnM32KP3fFbdTf0gmnJsiNUG6ADqT04POevo933fb99e",
+            "token_type": "Bearer",
+            "expires_in": 120,
+            "user": {
+              "id": 1,
+              "username": "dev.admin",
+              "firstname": "Watson",
+              "lastname": "Buckridge",
+              "email": "dev@bebagodfried.com"
+            }
+          }
+  - name: 401 Response
+    description: OTP invalid, expired, or revoked
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/verify-otp"
+      method: POST
+      headers:
+        - name: Accept
+          value: application/json
+      body:
+        type: json
+        data: |
+          {
+            "otpToken": "12312bc2-31f9-4a60-8c4a-a2a81baaa049",
+            "otpCode": "481811"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: server
+          value: nginx/1.29.8
+        - name: content-type
+          value: application/json
+        - name: transfer-encoding
+          value: chunked
+        - name: connection
+          value: keep-alive
+        - name: x-powered-by
+          value: PHP/8.4.20
+        - name: cache-control
+          value: no-cache, private
+        - name: date
+          value: Fri, 01 May 2026 12:41:42 GMT
+        - name: access-control-allow-origin
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "The provided Token not found or expired"
+          }
+
+docs: |
+  After receiving an OTP token, submit the code to complete authentication.
+  On success, a full token pair is returned.

@@ -10,11 +10,8 @@ use App\Interfaces\TokenRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
 use Illuminate\Support\Facades\Hash;
 
-class LoginUseCase
+readonly class LoginUseCase
 {
-    /**
-     * Create a new class instance.
-     */
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,
         private readonly TokenCreationServiceInterface $tokenCreationService,
@@ -26,7 +23,10 @@ class LoginUseCase
         $user = $this->userRepository->findByIdentifier($identifier);
 
         if (! $user || ! Hash::check($password, $user->password)) {
-            return new AuthTokenResult(success: false, errorMessage: __('auth.failed'));
+            return new AuthTokenResult(
+                success     : false,
+                errorMessage: __('auth.failed')
+            );
         }
 
         $this->tokenRepository->revokeAllUserTokens($user);
@@ -34,10 +34,10 @@ class LoginUseCase
         $auth = $this->tokenCreationService->createNewTokenPair($user);
 
         return new AuthTokenResult(
-            success: true,
-            accessToken: $auth->accessToken,
+            success     : true,
+            accessToken : $auth->accessToken,
             refreshToken: $auth->refreshToken,
-            user: $user,
+            user        : $user,
         );
     }
 }

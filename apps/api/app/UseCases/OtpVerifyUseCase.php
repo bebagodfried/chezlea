@@ -10,11 +10,8 @@ use App\Interfaces\TokenCreationServiceInterface;
 use App\Interfaces\TokenRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
 
-class OtpVerifyUseCase
+readonly class OtpVerifyUseCase
 {
-    /**
-     * Create a new class instance.
-     */
     public function __construct(
         private readonly OtpServiceInterface $otpService,
         private readonly UserRepositoryInterface $userRepository,
@@ -27,7 +24,10 @@ class OtpVerifyUseCase
         $otpVerifyResult = $this->otpService->verify($otpToken, $code);
 
         if (! $otpVerifyResult->success) {
-            return new AuthTokenResult(success: false, errorMessage: $otpVerifyResult->message);
+            return new AuthTokenResult(
+                success     : false,
+                errorMessage: $otpVerifyResult->message
+            );
         }
 
         $userId = $otpVerifyResult->userId;
@@ -38,10 +38,10 @@ class OtpVerifyUseCase
         $tokenPair = $this->tokenCreationService->createNewTokenPair($user);
 
         return new AuthTokenResult(
-            success: true,
-            accessToken: $tokenPair->accessToken,
+            success     : true,
+            accessToken : $tokenPair->accessToken,
             refreshToken: $tokenPair->refreshToken,
-            user: $user,
+            user        : $user,
         );
     }
 }

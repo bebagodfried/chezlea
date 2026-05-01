@@ -9,11 +9,8 @@ use App\Interfaces\TokenRepositoryInterface;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
-class SessionUseCase
+readonly class SessionUseCase
 {
-    /**
-     * Create a new class instance.
-     */
     public function __construct(
         private readonly TokenRepositoryInterface $tokenRepository,
     ) {}

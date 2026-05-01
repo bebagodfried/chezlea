@@ -79,8 +79,10 @@ class AuthController extends Controller
 
     public function refresh(Request $request): JsonResponse
     {
+        $refreshTokens = $this->refreshTokenUseCase->execute($request->user(), $request->bearerToken());
+
         return new JsonResponse(
-            data    : new TokenResource($this->refreshTokenUseCase->execute($request->user(), $request->bearerToken())),
+            data    : new TokenResource($refreshTokens),
             status  : Response::HTTP_OK,
         );
     }
@@ -96,7 +98,7 @@ class AuthController extends Controller
 
     public function requestOtp(OtpRequest $otpRequest): JsonResponse
     {
-        $otpRequestResult = $this->otpRequestUseCase->execute($otpRequest->input('username'));
+        $otpRequestResult = $this->otpRequestUseCase->execute($otpRequest->getIdentifier());
 
         if (! $otpRequestResult->success) {
             return new JsonResponse(
