@@ -6,16 +6,20 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Dto\AuthTokenResult;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ForgetPasswordRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\OtpRequest;
 use App\Http\Requests\OtpVerifyRequest;
+use App\Http\Requests\ResetPasswordRequest;
 use App\Http\Resources\TokenResource;
+use App\UseCases\ForgetPasswordUseCase;
 use App\UseCases\LoginUseCase;
 use App\UseCases\LoginWithOtpUseCase;
 use App\UseCases\LogoutUseCase;
 use App\UseCases\OtpRequestUseCase;
 use App\UseCases\OtpVerifyUseCase;
 use App\UseCases\RefreshTokenUseCase;
+use App\UseCases\ResetPasswordUseCase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,6 +33,8 @@ class AuthController extends Controller
         private readonly OtpRequestUseCase $otpRequestUseCase,
         private readonly OtpVerifyUseCase $otpVerifyUseCase,
         private readonly RefreshTokenUseCase $refreshTokenUseCase,
+        private readonly ForgetPasswordUseCase $forgetPasswordUseCase,
+        private readonly ResetPasswordUseCase $resetPasswordUseCase,
     ) {}
 
     public function login(LoginRequest $loginRequest): JsonResponse
@@ -139,6 +145,36 @@ class AuthController extends Controller
         return new JsonResponse(
             data    : new TokenResource($otpVerified),
             status  : Response::HTTP_CREATED,
+        );
+    }
+
+    public function forgetPassword(ForgetPasswordRequest $request): JsonResponse
+    {
+        $result = $this->forgetPasswordUseCase->execute($request->getEmail());
+
+        return new JsonResponse(
+            data    : [
+                'success' => $result->success,
+                'message' => $result->message,
+            ],
+            status  : $result->success ? Response::HTTP_OK : Response::HTTP_BAD_REQUEST,
+        );
+    }
+
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        $result = $this->resetPasswordUseCase->execute(
+            $request->getEmail(),
+            $request->getToken(),
+            $request->getPassword()
+        );
+
+        return new JsonResponse(
+            data    : [
+                'success' => $result->success,
+                'message' => $result->message ?? $result->errorMessage,
+            ],
+            status  : $result->success ? Response::HTTP_OK : Response::HTTP_BAD_REQUEST,
         );
     }
 }

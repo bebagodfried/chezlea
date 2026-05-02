@@ -12,4 +12,6 @@ Route::middleware('guest')->prefix('auth')->group(function () {
     Route::post('token', [AuthController::class, 'login']);
     Route::post('request-otp', [AuthController::class, 'requestOtp']);
     Route::post('verify-otp', [AuthController::class, 'verifyOtp']);
+    Route::post('forget-password', [AuthController::class, 'forgetPassword']);
+    Route::post('reset-password', [AuthController::class, 'resetPassword']);
 });
