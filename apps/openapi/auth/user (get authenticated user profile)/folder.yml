@@ -1,0 +1,7 @@
+info:
+  name: user (get authenticated user profile)
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit

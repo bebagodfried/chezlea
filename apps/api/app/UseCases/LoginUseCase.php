@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\Hash;
 readonly class LoginUseCase
 {
     public function __construct(
-        private readonly UserRepositoryInterface $userRepository,
         private readonly TokenCreationServiceInterface $tokenCreationService,
         private readonly TokenRepositoryInterface $tokenRepository,
+        private readonly UserRepositoryInterface $userRepository,
     ) {}
 
     public function execute(string $identifier, string $password): AuthTokenResult
@@ -25,7 +25,7 @@ readonly class LoginUseCase
         if (! $user || ! Hash::check($password, $user->password)) {
             return new AuthTokenResult(
                 success     : false,
-                errorMessage: __('auth.failed')
+                errorMessage: __('auth.failed'),
             );
         }
 

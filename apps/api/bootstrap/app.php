@@ -10,8 +10,8 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -40,7 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('api/*')) {
                 throw new GravelException(
                     message : __('auth.required'),
-                    code    : Response::HTTP_UNAUTHORIZED
+                    code    : Response::HTTP_UNAUTHORIZED,
                 );
             }
         });
@@ -50,7 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 throw new GravelException(
                     message : __('http-statuses.422'),
                     code    : Response::HTTP_UNPROCESSABLE_ENTITY,
-                    errors  : json_encode($e->errors())
+                    errors  : json_encode($e->errors()),
                 );
             }
         });
@@ -59,7 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('api/*')) {
                 return response()->json([
                     'message' => __('The given data was invalid.'),
-                    'errors' => $e->errors()
+                    'errors'  => $e->errors(),
                 ], 422);
             }
         });

@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\Log;
 readonly class LoginWithOtpUseCase
 {
     public function __construct(
-        private readonly UserRepositoryInterface $userRepository,
         private readonly OtpServiceInterface $otpService,
+        private readonly UserRepositoryInterface $userRepository,
     ) {}
 
     public function execute(string $identifier, string $password): AuthTokenResult|OtpRequiredResult
@@ -25,7 +25,7 @@ readonly class LoginWithOtpUseCase
         if (! $user || ! Hash::check($password, $user->password)) {
             return new AuthTokenResult(
                 success     : false,
-                errorMessage: __('auth.failed')
+                errorMessage: __('auth.failed'),
             );
         }
 

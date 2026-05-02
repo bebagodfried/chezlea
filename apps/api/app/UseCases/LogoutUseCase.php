@@ -25,14 +25,14 @@ readonly class LogoutUseCase
         if ($personalAccessToken === null) {
             throw new GravelException(
                 message : __('auth.failed'),
-                code    : Response::HTTP_UNAUTHORIZED
+                code    : Response::HTTP_UNAUTHORIZED,
             );
         }
 
         if ($user->id !== $personalAccessToken->tokenable_id) {
             throw new GravelException(
                 message : __('auth.failed'),
-                code    : Response::HTTP_FORBIDDEN
+                code    : Response::HTTP_FORBIDDEN,
             );
         }
 

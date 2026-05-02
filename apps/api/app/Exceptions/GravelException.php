@@ -24,8 +24,8 @@ class GravelException extends Exception
     public function render(): JsonResponse
     {
         $render = [
-            'success'   => false,
-            'message'   => $this->message,
+            'success' => false,
+            'message' => $this->message,
         ];
 
         if ($this->errors) {

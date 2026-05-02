@@ -14,9 +14,9 @@ readonly class OtpVerifyUseCase
 {
     public function __construct(
         private readonly OtpServiceInterface $otpService,
-        private readonly UserRepositoryInterface $userRepository,
-        private readonly TokenRepositoryInterface $tokenRepository,
         private readonly TokenCreationServiceInterface $tokenCreationService,
+        private readonly TokenRepositoryInterface $tokenRepository,
+        private readonly UserRepositoryInterface $userRepository,
     ) {}
 
     public function execute(string $otpToken, string $code): AuthTokenResult
@@ -26,7 +26,7 @@ readonly class OtpVerifyUseCase
         if (! $otpVerifyResult->success) {
             return new AuthTokenResult(
                 success     : false,
-                errorMessage: $otpVerifyResult->message
+                errorMessage: $otpVerifyResult->message,
             );
         }
 

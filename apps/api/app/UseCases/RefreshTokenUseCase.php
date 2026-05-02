@@ -9,16 +9,13 @@ use App\Exceptions\GravelException;
 use App\Interfaces\TokenCreationServiceInterface;
 use App\Interfaces\TokenRepositoryInterface;
 use App\Models\User;
-use Illuminate\Validation\UnauthorizedException;
-use Symfony\Component\Finder\Exception\AccessDeniedException;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 readonly class RefreshTokenUseCase
 {
     public function __construct(
-        private readonly TokenRepositoryInterface $tokenRepository,
         private readonly TokenCreationServiceInterface $tokenCreationService,
+        private readonly TokenRepositoryInterface $tokenRepository,
     ) {}
 
     /**

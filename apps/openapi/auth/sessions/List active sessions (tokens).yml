@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: "{{API_BASE}}/{{API_VERSION}}/sessions"
+  url: "{{API_BASE}}/{{API_VERSION}}/auth/sessions"
   headers:
     - name: Accept
       value: application/json
