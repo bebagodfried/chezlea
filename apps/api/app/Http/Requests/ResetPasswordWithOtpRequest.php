@@ -7,7 +7,7 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class ResetPasswordRequest extends FormRequest
+class ResetPasswordWithOtpRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -25,20 +25,20 @@ class ResetPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email', 'max:254'],
-            'token' => ['required', 'string', 'min:1'],
+            'otpToken' => ['required', 'string', 'min:1'],
+            'otpCode' => ['required', 'string', 'size:6'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
     }
 
-    public function getEmail(): string
+    public function getOtpToken(): string
     {
-        return $this->input('email');
+        return $this->input('otpToken');
     }
 
-    public function getToken(): string
+    public function getOtpCode(): string
     {
-        return $this->input('token');
+        return $this->input('otpCode');
     }
 
     public function getPassword(): string

@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('forget password sends email for existing user', function () {
+test('forget password sends OTP for existing user', function () {
     $user = User::factory()->create();
 
     $response = $this->postJson('/v1/auth/forget-password', [
@@ -17,7 +17,12 @@ test('forget password sends email for existing user', function () {
     $response->assertStatus(200)
              ->assertJson([
                  'success' => true,
-                 'message' => 'We have emailed your password reset link.',
+                 'message' => 'OTP sent to ' . $user->email,
+             ])
+             ->assertJsonStructure([
+                 'success',
+                 'otpToken',
+                 'message',
              ]);
 });
 
@@ -29,8 +34,9 @@ test('forget password returns success for non-existing user', function () {
     $response->assertStatus(200)
              ->assertJson([
                  'success' => true,
-                 'message' => 'We have emailed your password reset link.',
-             ]);
+                 'message' => 'OTP sent to nonexisting@example.com',
+             ])
+             ->assertJsonMissing(['otpToken']);
 });
 
 test('forget password validates email', function () {

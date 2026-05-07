@@ -4,37 +4,43 @@ declare(strict_types=1);
 
 namespace App\UseCases;
 
-use App\Dto\ForgetPasswordResult;
-use App\Interfaces\PasswordResetServiceInterface;
+use App\Dto\OtpRequestResult;
+use App\Interfaces\OtpServiceInterface;
 use App\Interfaces\UserRepositoryInterface;
-use App\Notifications\ResetPasswordNotification;
 
 readonly class ForgetPasswordUseCase
 {
     public function __construct(
+        private readonly OtpServiceInterface $otpService,
         private readonly UserRepositoryInterface $userRepository,
-        private readonly PasswordResetServiceInterface $passwordResetService,
     ) {}
 
-    public function execute(string $email): ForgetPasswordResult
+    public function execute(string $email): OtpRequestResult
     {
         $user = $this->userRepository->findByEmail($email);
 
         if (!$user) {
             // Return success to prevent email enumeration attacks
-            return new ForgetPasswordResult(
+            return new OtpRequestResult(
                 success: true,
-                message: __('passwords.sent')
+                otpToken: null,
+                message: __('otp.request.sent', ['email' => $email])
             );
         }
 
-        $token = $this->passwordResetService->createToken($email);
+        $otpTokenResult = $this->otpService->generate($user);
 
-        $user->notify(new ResetPasswordNotification($token));
+        if (!$this->otpService->send($user, $otpTokenResult->code)) {
+            return new OtpRequestResult(
+                success: false,
+                message: __('otp.request.failed', ['email' => $user->email])
+            );
+        }
 
-        return new ForgetPasswordResult(
+        return new OtpRequestResult(
             success: true,
-            message: __('passwords.sent')
+            otpToken: $otpTokenResult->otpToken,
+            message: __('otp.request.sent', ['email' => $user->email])
         );
     }
 }

@@ -29,7 +29,7 @@ class GravelException extends Exception
         ];
 
         if ($this->errors) {
-            $render['errors'] = $this->errors;
+            $render['errors'] = json_decode($this->errors);
         }
 
         return new JsonResponse(
