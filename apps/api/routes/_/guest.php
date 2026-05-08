@@ -13,5 +13,6 @@ Route::middleware('guest')->prefix('auth')->group(function () {
     Route::post('request-otp', [AuthController::class, 'requestOtp']);
     Route::post('verify-otp', [AuthController::class, 'verifyOtp']);
     Route::post('forget-password', [AuthController::class, 'forgetPassword']);
-    Route::post('reset-password', [AuthController::class, 'resetPasswordWithOtp']);
+    Route::post('verify-otp-for-password-reset', [AuthController::class, 'verifyOtpForPasswordReset']);
+    Route::post('reset-password', [AuthController::class, 'resetPassword']);
 });

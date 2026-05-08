@@ -10,7 +10,8 @@ use App\Http\Requests\ForgetPasswordRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\OtpRequest;
 use App\Http\Requests\OtpVerifyRequest;
-use App\Http\Requests\ResetPasswordWithOtpRequest;
+use App\Http\Requests\ResetPasswordRequest;
+use App\Http\Requests\VerifyOtpForPasswordResetRequest;
 use App\Http\Resources\TokenResource;
 use App\UseCases\ForgetPasswordUseCase;
 use App\UseCases\LoginUseCase;
@@ -19,7 +20,8 @@ use App\UseCases\LogoutUseCase;
 use App\UseCases\OtpRequestUseCase;
 use App\UseCases\OtpVerifyUseCase;
 use App\UseCases\RefreshTokenUseCase;
-use App\UseCases\ResetPasswordWithOtpUseCase;
+use App\UseCases\ResetPasswordUseCase;
+use App\UseCases\VerifyOtpForPasswordResetUseCase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,7 +36,8 @@ class AuthController extends Controller
         private readonly OtpVerifyUseCase $otpVerifyUseCase,
         private readonly RefreshTokenUseCase $refreshTokenUseCase,
         private readonly ForgetPasswordUseCase $forgetPasswordUseCase,
-        private readonly ResetPasswordWithOtpUseCase $resetPasswordWithOtpUseCase,
+        private readonly VerifyOtpForPasswordResetUseCase $verifyOtpForPasswordResetUseCase,
+        private readonly ResetPasswordUseCase $resetPasswordUseCase,
     ) {}
 
     public function login(LoginRequest $loginRequest): JsonResponse
@@ -172,12 +175,38 @@ class AuthController extends Controller
         );
     }
 
-    public function resetPasswordWithOtp(ResetPasswordWithOtpRequest $request): JsonResponse
+    public function verifyOtpForPasswordReset(VerifyOtpForPasswordResetRequest $request): JsonResponse
     {
-        $result = $this->resetPasswordWithOtpUseCase->execute(
-            $request->getOtpToken(),
-            $request->getOtpCode(),
-            $request->getPassword()
+        $result = $this->verifyOtpForPasswordResetUseCase->execute(
+            $request->input('otpToken'),
+            $request->input('otpCode'),
+        );
+
+        if (! $result->success) {
+            return new JsonResponse(
+                data    : [
+                    'success' => $result->success,
+                    'message' => $result->message,
+                ],
+                status  : Response::HTTP_UNAUTHORIZED,
+            );
+        }
+
+        return new JsonResponse(
+            data    : [
+                'success'    => $result->success,
+                'resetToken' => $result->resetToken,
+                'message'    => $result->message,
+            ],
+            status  : Response::HTTP_OK,
+        );
+    }
+
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        $result = $this->resetPasswordUseCase->execute(
+            $request->input('resetToken'),
+            $request->input('password'),
         );
 
         return new JsonResponse(

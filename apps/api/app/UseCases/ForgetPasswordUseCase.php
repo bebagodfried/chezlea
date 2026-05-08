@@ -19,28 +19,28 @@ readonly class ForgetPasswordUseCase
     {
         $user = $this->userRepository->findByEmail($email);
 
-        if (!$user) {
+        if (! $user) {
             // Return success to prevent email enumeration attacks
             return new OtpRequestResult(
                 success: true,
                 otpToken: null,
-                message: __('otp.request.sent', ['email' => $email])
+                message: __('otp.request.sent', ['email' => $email]),
             );
         }
 
         $otpTokenResult = $this->otpService->generate($user);
 
-        if (!$this->otpService->send($user, $otpTokenResult->code)) {
+        if (! $this->otpService->send($user, $otpTokenResult->code)) {
             return new OtpRequestResult(
                 success: false,
-                message: __('otp.request.failed', ['email' => $user->email])
+                message: __('otp.request.failed', ['email' => $user->email]),
             );
         }
 
         return new OtpRequestResult(
             success: true,
             otpToken: $otpTokenResult->otpToken,
-            message: __('otp.request.sent', ['email' => $user->email])
+            message: __('otp.request.sent', ['email' => $user->email]),
         );
     }
 }

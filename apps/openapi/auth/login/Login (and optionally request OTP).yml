@@ -16,9 +16,7 @@ http:
     data: |-
       {
         "username": "dev.admin",
-        "password": "password"
-        
-        
+        "password": "newpassword"
       }
   auth: inherit
 

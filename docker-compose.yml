@@ -9,7 +9,7 @@ services:
     container_name: gravel_worker
     volumes:
       - ./apps/api:/app
-    command: install
+    command: install --ignore-platform-req=ext-bcmath
 
   api:
     build:

@@ -26,7 +26,7 @@ class ResetPasswordWithOtpRequest extends FormRequest
     {
         return [
             'otpToken' => ['required', 'string', 'min:1'],
-            'otpCode' => ['required', 'string', 'size:6'],
+            'otpCode'  => ['required', 'string', 'size:6'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
     }
