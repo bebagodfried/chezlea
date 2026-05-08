@@ -16,4 +16,5 @@ Route::middleware(['guest', 'throttle:10,1'])->prefix('auth')->group(function ()
     Route::post('forget-password', [AuthController::class, 'forgetPassword']);
     Route::post('verify-otp-for-password-reset', [AuthController::class, 'verifyOtpForPasswordReset']);
     Route::post('reset-password', [AuthController::class, 'resetPassword']);
+    Route::get('available', [AuthController::class, 'checkAvailability']);
 });

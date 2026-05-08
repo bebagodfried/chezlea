@@ -7,4 +7,9 @@ return [
     'password' => 'The provided password is incorrect.',
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
     'required' => 'Unauthenticated',
+    'inactive' => 'Your account has been deactivated.',
+
+    'email_already_verified' => 'Your email address is already verified.',
+    'email_not_verified'     => 'Your email address is not verified.',
+    'email_verified'         => 'Your email address has been verified successfully.',
 ];

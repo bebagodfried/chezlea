@@ -29,6 +29,13 @@ readonly class LoginUseCase
             );
         }
 
+        if (! $user->active) {
+            return new AuthTokenResult(
+                success     : false,
+                errorMessage: __('auth.inactive'),
+            );
+        }
+
         $this->tokenRepository->revokeAllUserTokens($user);
 
         $auth = $this->tokenCreationService->createNewTokenPair($user);

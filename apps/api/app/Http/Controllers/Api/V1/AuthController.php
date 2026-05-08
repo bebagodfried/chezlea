@@ -14,8 +14,8 @@ use App\Http\Requests\ResetPasswordRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\VerifyOtpForPasswordResetRequest;
 use App\Http\Resources\TokenResource;
+use App\UseCases\CheckAvailabilityUseCase;
 use App\UseCases\ForgetPasswordUseCase;
-use App\UseCases\LoginUseCase;
 use App\UseCases\LoginWithOtpUseCase;
 use App\UseCases\LogoutUseCase;
 use App\UseCases\OtpRequestUseCase;
@@ -32,15 +32,15 @@ class AuthController extends Controller
 {
     public function __construct(
         private readonly RegisterUseCase $registerUseCase,
-        private readonly LoginUseCase $loginUseCase,
-        private readonly LogoutUseCase $logoutUseCase,
         private readonly LoginWithOtpUseCase $loginWithOtpUseCase,
+        private readonly LogoutUseCase $logoutUseCase,
         private readonly OtpRequestUseCase $otpRequestUseCase,
         private readonly OtpVerifyUseCase $otpVerifyUseCase,
         private readonly RefreshTokenUseCase $refreshTokenUseCase,
         private readonly ForgetPasswordUseCase $forgetPasswordUseCase,
         private readonly VerifyOtpForPasswordResetUseCase $verifyOtpForPasswordResetUseCase,
         private readonly ResetPasswordUseCase $resetPasswordUseCase,
+        private readonly CheckAvailabilityUseCase $checkAvailabilityUseCase,
     ) {}
 
     public function register(StoreUserRequest $request): JsonResponse
@@ -58,44 +58,25 @@ class AuthController extends Controller
         $identifier = $loginRequest->getIdentifier();
         $password   = $loginRequest->input('password');
 
-        if (config('auth.2fa.enabled')) {
-            $result = $this->loginWithOtpUseCase->execute($identifier, $password);
+        $result = $this->loginWithOtpUseCase->execute($identifier, $password);
 
-            if ($result instanceof AuthTokenResult && ! $result->success) {
+        if ($result instanceof AuthTokenResult) {
+            if (! $result->success) {
                 return new JsonResponse(
-                    data : [
-                        'success' => $result->success,
-                        'message' => $result->errorMessage,
-                    ],
-                    status : Response::HTTP_UNAUTHORIZED,
+                    data  : ['success' => $result->success, 'message' => $result->errorMessage],
+                    status: Response::HTTP_UNAUTHORIZED,
                 );
             }
 
             return new JsonResponse(
-                data : [
-                    'success'  => $result->success,
-                    'otpToken' => $result->otpToken,
-                    'message'  => $result->message,
-                ],
-                status : Response::HTTP_OK,
-            );
-        }
-
-        $authTokens = $this->loginUseCase->execute($identifier, $password);
-
-        if (! $authTokens->success) {
-            return new JsonResponse(
-                data    : [
-                    'success' => $authTokens->success,
-                    'message' => $authTokens->errorMessage,
-                ],
-                status  : Response::HTTP_UNAUTHORIZED,
+                data  : new TokenResource($result),
+                status: Response::HTTP_CREATED,
             );
         }
 
         return new JsonResponse(
-            data    : new TokenResource($authTokens),
-            status  : Response::HTTP_CREATED,
+            data  : ['success' => $result->success, 'otpToken' => $result->otpToken, 'message' => $result->message],
+            status: Response::HTTP_OK,
         );
     }
 
@@ -223,11 +204,24 @@ class AuthController extends Controller
         );
 
         return new JsonResponse(
-            data    : [
-                'success' => $result->success,
-                'message' => $result->message,
-            ],
-            status  : $result->success ? Response::HTTP_OK : Response::HTTP_BAD_REQUEST,
+            data  : ['success' => $result->success, 'message' => $result->message],
+            status: $result->success ? Response::HTTP_OK : Response::HTTP_BAD_REQUEST,
+        );
+    }
+
+    public function checkAvailability(Request $request): JsonResponse
+    {
+        if ($email = $request->query('email')) {
+            return new JsonResponse(['available' => $this->checkAvailabilityUseCase->checkEmail((string) $email)]);
+        }
+
+        if ($username = $request->query('username')) {
+            return new JsonResponse(['available' => $this->checkAvailabilityUseCase->checkUsername((string) $username)]);
+        }
+
+        return new JsonResponse(
+            data  : ['message' => __('validation.required', ['attribute' => 'email or username'])],
+            status: Response::HTTP_UNPROCESSABLE_ENTITY,
         );
     }
 }

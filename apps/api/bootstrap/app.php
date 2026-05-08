@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Exceptions\GravelException;
+use App\Http\Middleware\EnsureEmailIsVerified;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,8 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'abilities' => CheckAbilities::class,
-            'ability'   => CheckForAnyAbility::class,
+            'abilities'      => CheckAbilities::class,
+            'ability'        => CheckForAnyAbility::class,
+            'email.verified' => EnsureEmailIsVerified::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

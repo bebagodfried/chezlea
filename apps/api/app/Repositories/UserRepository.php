@@ -41,6 +41,7 @@ class UserRepository implements UserRepositoryInterface
         $user->lastname  = $lastName;
         $user->email     = $userEmail;
         $user->password  = $userPassword;
+        $user->active    = true;
 
         $user->save();
 
@@ -89,6 +90,30 @@ class UserRepository implements UserRepositoryInterface
         $user->password = $hashedPassword;
 
         return $user->save();
+    }
+
+    public function verifyEmail(User $user): bool
+    {
+        $user->email_verified_at = now();
+
+        return $user->save();
+    }
+
+    public function setTwoFA(User $user, bool $enabled): bool
+    {
+        $user->two_fa_enabled = $enabled;
+
+        return $user->save();
+    }
+
+    public function existsByEmail(string $email): bool
+    {
+        return $this->user->query()->where('email', $email)->exists();
+    }
+
+    public function existsByUsername(string $username): bool
+    {
+        return $this->user->query()->where('username', $username)->exists();
     }
 
     public function delete(User $user): void

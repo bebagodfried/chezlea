@@ -33,7 +33,8 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $casts = [
-        'active' => 'boolean',
+        'active'         => 'boolean',
+        'two_fa_enabled' => 'boolean',
     ];
 
     /**

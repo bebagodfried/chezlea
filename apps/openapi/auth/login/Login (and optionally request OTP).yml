@@ -16,7 +16,7 @@ http:
     data: |-
       {
         "username": "dev.admin",
-        "password": "newpassword"
+        "password": "Secret@123"
       }
   auth: inherit
 
@@ -168,5 +168,11 @@ examples:
 
 docs: |
   Authenticates a user with identifier (username or email) and password.
-  If 2FA is enabled in the backend (`config('auth.2fa.enabled')`), an OTP token is returned instead of access tokens.
-  Otherwise, a full token pair is returned.
+
+  OTP is triggered when **either** the global `TWO_FA_ENABLED` config is `true` **or** the user
+  has personally enabled 2FA via `PUT /auth/user/2fa`. In that case a `200` is returned with an
+  `otpToken` that must be verified at `POST /auth/verify-otp` to obtain access tokens.
+
+  When 2FA is not required, a `201` with a full token pair is returned directly.
+
+  Inactive accounts are rejected with `401` regardless of credentials.

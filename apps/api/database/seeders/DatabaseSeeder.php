@@ -22,6 +22,8 @@ class DatabaseSeeder extends Seeder
         User::factory()->create([
             'username' => 'dev.admin',
             'email'    => 'dev@bebagodfried.com',
+            'password' => 'Secret@123',
+            'active'   => true,
         ]);
     }
 }

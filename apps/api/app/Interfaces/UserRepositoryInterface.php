@@ -25,5 +25,13 @@ interface UserRepositoryInterface
 
     public function updatePassword(User $user, string $hashedPassword): bool;
 
+    public function verifyEmail(User $user): bool;
+
+    public function setTwoFA(User $user, bool $enabled): bool;
+
+    public function existsByEmail(string $email): bool;
+
+    public function existsByUsername(string $username): bool;
+
     public function delete(User $user): void;
 }
