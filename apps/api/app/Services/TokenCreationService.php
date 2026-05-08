@@ -11,9 +11,6 @@ use App\Models\User;
 
 class TokenCreationService implements TokenCreationServiceInterface
 {
-    /**
-     * Create a new class instance.
-     */
     public function __construct(
         private readonly TokenRepositoryInterface $tokenRepository,
     ) {}

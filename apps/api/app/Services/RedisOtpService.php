@@ -60,7 +60,6 @@ class RedisOtpService implements OtpServiceInterface
         $success = false;
         $message = __('otp.failed');
 
-        // Expiry check
         if (empty($otp) || $otp['expires_at'] < now()->timestamp) {
             $message = __('otp.expired');
             $this->revoke($otpToken);
@@ -68,7 +67,6 @@ class RedisOtpService implements OtpServiceInterface
             return new OtpVerifyResult(false, $message);
         }
 
-        // Attempts reach limit check
         if ((int) $otp['attempts'] === config('otp.allowed_attempts')) {
             $message = __('otp.revoked');
             $this->revoke($otpToken);
@@ -76,7 +74,6 @@ class RedisOtpService implements OtpServiceInterface
             return new OtpVerifyResult(false, $message);
         }
 
-        // Validation check
         if (! hash_equals($otp['code'], $code)) {
             $attempts = (int) $this->incrementAttempts($otpToken);
 

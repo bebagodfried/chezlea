@@ -11,9 +11,6 @@ use Illuminate\Support\Facades\Hash;
 
 class UserRepository implements UserRepositoryInterface
 {
-    /**
-     * Create a new class instance.
-     */
     public function __construct(protected User $user) {}
 
     public function getUsers(array $filters = []): LengthAwarePaginator
