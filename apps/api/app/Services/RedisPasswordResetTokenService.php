@@ -12,8 +12,6 @@ class RedisPasswordResetTokenService implements PasswordResetTokenServiceInterfa
 {
     private const TTL_SECONDS = 600; // 10 minutes
 
-    public function __construct() {}
-
     public function generate(int $userId): string
     {
         $resetToken = Str::uuid()->toString();
@@ -33,9 +31,6 @@ class RedisPasswordResetTokenService implements PasswordResetTokenServiceInterfa
         if (! $userId) {
             return null;
         }
-
-        // Extend expiry on verification to allow time for password reset
-        Redis::expire($key, 300); // 5 more minutes
 
         return (int) $userId;
     }

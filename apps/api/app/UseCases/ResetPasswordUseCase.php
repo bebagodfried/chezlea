@@ -22,8 +22,8 @@ readonly class ResetPasswordUseCase
 
         if (! $userId) {
             return new ResetPasswordResult(
-                success     : false,
-                errorMessage: __('Invalid or expired reset token.'),
+                success : false,
+                message : __('passwords.token'),
             );
         }
 
@@ -31,19 +31,18 @@ readonly class ResetPasswordUseCase
 
         if (! $user) {
             return new ResetPasswordResult(
-                success     : false,
-                errorMessage: __('User not found.'),
+                success : false,
+                message : __('passwords.user'),
             );
         }
 
-        $user->password = Hash::make($newPassword);
-        $user->save();
+        $this->userRepository->updatePassword($user, Hash::make($newPassword));
 
         $this->passwordResetTokenService->revoke($resetToken);
 
         return new ResetPasswordResult(
-            success: true,
-            message: __('passwords.reset'),
+            success : true,
+            message : __('passwords.reset'),
         );
     }
 }

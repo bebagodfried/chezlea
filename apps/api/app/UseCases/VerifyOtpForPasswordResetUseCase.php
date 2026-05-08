@@ -30,9 +30,9 @@ readonly class VerifyOtpForPasswordResetUseCase
         $resetToken = $this->passwordResetTokenService->generate($userId);
 
         return new VerifyOtpForPasswordResetResult(
-            success     : true,
-            message     : __('OTP verified successfully. You can now reset your password.'),
-            resetToken  : $resetToken,
+            success    : true,
+            message    : __('otp.verified'),
+            resetToken : $resetToken,
         );
     }
 }

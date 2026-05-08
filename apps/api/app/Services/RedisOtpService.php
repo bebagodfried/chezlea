@@ -18,8 +18,6 @@ use Str;
 
 class RedisOtpService implements OtpServiceInterface
 {
-    public function __construct() {}
-
     /**
      * @throws RandomException
      */

@@ -26,10 +26,10 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'username' => ['string', 'sometimes', 'max:25'],
-            'email'    => ['email', 'required_without:username', 'max:254'],
-            'password' => ['string', 'required', 'max:100'],
-            'remember' => ['boolean:false', 'sometimes'],
+            'username' => ['sometimes', 'required_without:email', 'string', 'max:25'],
+            'email'    => ['sometimes', 'required_without:username', 'email', 'max:254'],
+            'password' => ['required', 'string', 'max:100'],
+            'remember' => ['sometimes', 'boolean'],
         ];
     }
 

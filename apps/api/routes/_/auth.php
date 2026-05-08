@@ -17,13 +17,7 @@ Route::middleware('auth:sanctum')->prefix('auth')->group(function () {
 
     Route::middleware('abilities:api:access')->group(function () {
         Route::get('sessions', [SessionController::class, 'index']);
-    });
-
-    Route::middleware('abilities:api:access')->group(function () {
         Route::delete('logout', [AuthController::class, 'logout']);
-    });
-
-    Route::middleware('abilities:api:access')->group(function () {
         Route::get('user', [UserController::class, 'me']);
     });
 });

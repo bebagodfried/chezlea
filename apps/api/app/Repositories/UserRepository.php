@@ -7,6 +7,7 @@ namespace App\Repositories;
 use App\Interfaces\UserRepositoryInterface;
 use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Hash;
 
 class UserRepository implements UserRepositoryInterface
 {
@@ -36,7 +37,7 @@ class UserRepository implements UserRepositoryInterface
         $firstName    = $storeUserRequest['firstname'];
         $lastName     = $storeUserRequest['lastname'];
         $userEmail    = $storeUserRequest['email'];
-        $userPassword = bcrypt($storeUserRequest['password']);
+        $userPassword = Hash::make($storeUserRequest['password']);
 
         $user->username  = $userName;
         $user->firstname = $firstName;
@@ -66,7 +67,7 @@ class UserRepository implements UserRepositoryInterface
 
     public function findById(int $userId): ?User
     {
-        return $this->user->query()->findOrFail($userId);
+        return $this->user->query()->find($userId);
     }
 
     public function findByEmail(string $userEmail): ?User
@@ -84,6 +85,13 @@ class UserRepository implements UserRepositoryInterface
         return $this->user->where('username', $identifier)
             ->orWhere('email', $identifier)
             ->first();
+    }
+
+    public function updatePassword(User $user, string $hashedPassword): bool
+    {
+        $user->password = $hashedPassword;
+
+        return $user->save();
     }
 
     public function delete(User $user): void

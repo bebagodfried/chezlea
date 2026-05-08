@@ -23,5 +23,7 @@ interface UserRepositoryInterface
 
     public function findByIdentifier(string $identifier): ?User;
 
+    public function updatePassword(User $user, string $hashedPassword): bool;
+
     public function delete(User $user): void;
 }

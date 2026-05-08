@@ -33,6 +33,13 @@ readonly class OtpVerifyUseCase
         $userId = $otpVerifyResult->userId;
         $user   = $this->userRepository->findById($userId);
 
+        if (! $user) {
+            return new AuthTokenResult(
+                success     : false,
+                errorMessage: __('auth.failed'),
+            );
+        }
+
         $this->tokenRepository->revokeAllUserTokens($user);
 
         $tokenPair = $this->tokenCreationService->createNewTokenPair($user);

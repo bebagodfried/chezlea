@@ -19,7 +19,7 @@ class TokenResource extends JsonResource
             'access_token'  => $this->accessToken,
             'refresh_token' => $this->refreshToken,
             'token_type'    => 'Bearer',
-            'expires_in'    => config('sanctum.ttl_access'),
+            'expires_in'    => config('sanctum.ttl_access') * 60,
             'user'          => [
                 'id'        => $this->user->id,
                 'username'  => $this->user->username,

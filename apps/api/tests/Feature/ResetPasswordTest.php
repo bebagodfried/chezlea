@@ -30,7 +30,7 @@ test('verify OTP for password reset with valid OTP', function () {
     $response->assertStatus(200)
         ->assertJson([
             'success' => true,
-            'message' => 'OTP verified successfully. You can now reset your password.',
+            'message' => __('otp.verified'),
         ])
         ->assertJsonStructure([
             'success',
@@ -97,7 +97,7 @@ test('reset password with invalid reset token', function () {
     $response->assertStatus(400)
         ->assertJson([
             'success' => false,
-            'message' => 'Invalid or expired reset token.',
+            'message' => __('passwords.token'),
         ]);
 });
 

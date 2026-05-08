@@ -9,6 +9,5 @@ readonly class ResetPasswordResult
     public function __construct(
         public bool $success,
         public ?string $message = null,
-        public ?string $errorMessage = null,
     ) {}
 }

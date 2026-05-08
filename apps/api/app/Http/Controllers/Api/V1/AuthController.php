@@ -212,7 +212,7 @@ class AuthController extends Controller
         return new JsonResponse(
             data    : [
                 'success' => $result->success,
-                'message' => $result->message ?? $result->errorMessage,
+                'message' => $result->message,
             ],
             status  : $result->success ? Response::HTTP_OK : Response::HTTP_BAD_REQUEST,
         );

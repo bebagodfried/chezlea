@@ -25,8 +25,8 @@ class OtpRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'username' => ['string', 'sometimes', 'max:25'],
-            'email'    => ['email', 'required_without:username', 'max:254'],
+            'username' => ['sometimes', 'required_without:email', 'string', 'max:25'],
+            'email'    => ['sometimes', 'required_without:username', 'email', 'max:254'],
         ];
     }
 
