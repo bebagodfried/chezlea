@@ -31,6 +31,11 @@ class TokenRepository implements TokenRepositoryInterface
         return PersonalAccessToken::findToken($token);
     }
 
+    public function findTokenById(int $id): ?PersonalAccessToken
+    {
+        return PersonalAccessToken::find($id);
+    }
+
     public function deleteUserToken(User $user, PersonalAccessToken $personalAccessToken): void
     {
         if ($personalAccessToken->tokenable_id === $user->id) {

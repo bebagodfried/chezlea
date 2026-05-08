@@ -1,5 +1,5 @@
 info:
-  name: user (get authenticated user profile)
+  name: user
   type: folder
   seq: 2
 

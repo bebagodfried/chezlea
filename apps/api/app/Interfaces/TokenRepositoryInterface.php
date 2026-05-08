@@ -16,6 +16,8 @@ interface TokenRepositoryInterface
 
     public function findToken(string $token): ?PersonalAccessToken;
 
+    public function findTokenById(int $id): ?PersonalAccessToken;
+
     public function findAllTokens(User $user): Collection;
 
     public function deleteUserToken(User $user, PersonalAccessToken $personalAccessToken): void;

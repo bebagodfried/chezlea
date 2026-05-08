@@ -11,6 +11,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\OtpRequest;
 use App\Http\Requests\OtpVerifyRequest;
 use App\Http\Requests\ResetPasswordRequest;
+use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\VerifyOtpForPasswordResetRequest;
 use App\Http\Resources\TokenResource;
 use App\UseCases\ForgetPasswordUseCase;
@@ -20,6 +21,7 @@ use App\UseCases\LogoutUseCase;
 use App\UseCases\OtpRequestUseCase;
 use App\UseCases\OtpVerifyUseCase;
 use App\UseCases\RefreshTokenUseCase;
+use App\UseCases\RegisterUseCase;
 use App\UseCases\ResetPasswordUseCase;
 use App\UseCases\VerifyOtpForPasswordResetUseCase;
 use Illuminate\Http\JsonResponse;
@@ -29,6 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
 class AuthController extends Controller
 {
     public function __construct(
+        private readonly RegisterUseCase $registerUseCase,
         private readonly LoginUseCase $loginUseCase,
         private readonly LogoutUseCase $logoutUseCase,
         private readonly LoginWithOtpUseCase $loginWithOtpUseCase,
@@ -39,6 +42,16 @@ class AuthController extends Controller
         private readonly VerifyOtpForPasswordResetUseCase $verifyOtpForPasswordResetUseCase,
         private readonly ResetPasswordUseCase $resetPasswordUseCase,
     ) {}
+
+    public function register(StoreUserRequest $request): JsonResponse
+    {
+        $result = $this->registerUseCase->execute($request->validated());
+
+        return new JsonResponse(
+            data  : new TokenResource($result),
+            status: Response::HTTP_CREATED,
+        );
+    }
 
     public function login(LoginRequest $loginRequest): JsonResponse
     {

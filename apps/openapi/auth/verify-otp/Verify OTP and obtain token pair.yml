@@ -39,8 +39,8 @@ examples:
         type: json
         data: |
           {
-            "otpToken": "12312bc2-31f9-4a60-8c4a-a2a81baaa049",
-            "otpCode": "481811"
+            "otpToken": "valid-uuid-token",
+            "otpCode": "123456"
           }
     response:
       status: 201
@@ -90,8 +90,8 @@ examples:
         type: json
         data: |
           {
-            "otpToken": "12312bc2-31f9-4a60-8c4a-a2a81baaa049",
-            "otpCode": "481811"
+            "otpToken": "valid-uuid-token",
+            "otpCode": "123456"
           }
     response:
       status: 401

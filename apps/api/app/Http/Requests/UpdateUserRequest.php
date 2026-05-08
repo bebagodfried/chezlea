@@ -6,6 +6,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateUserRequest extends FormRequest
 {
@@ -25,10 +26,9 @@ class UpdateUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // 'username'  => ['required', 'string', 'min:2', 'max:225', 'unique:users,name'],
             'firstname' => ['required', 'string', 'min:2', 'max:225'],
             'lastname'  => ['required', 'string', 'min:2', 'max:225'],
-            'email'     => ['required', 'email', 'max:225'],
+            'email'     => ['required', 'email', 'max:225', Rule::unique('users', 'email')->ignore($this->user()->id)],
         ];
     }
 }

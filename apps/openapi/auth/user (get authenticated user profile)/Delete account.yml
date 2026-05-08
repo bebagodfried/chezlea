@@ -1,0 +1,102 @@
+info:
+  name: Delete account
+  type: http
+  seq: 4
+  tags:
+    - User
+
+http:
+  method: DELETE
+  url: "{{API_BASE}}/{{API_VERSION}}/auth/user"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "password": "Secret@123"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 204 Response
+    description: Account deleted successfully
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/user"
+      method: DELETE
+      headers:
+        - name: Accept
+          value: application/json
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "password": "Secret@123"
+          }
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: 403 Response - Wrong password
+    description: The provided password does not match
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/user"
+      method: DELETE
+      body:
+        type: json
+        data: |-
+          {
+            "password": "WrongPassword"
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "The provided password is incorrect."
+          }
+  - name: 401 Response
+    description: Unauthorized (invalid or missing token)
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/user"
+      method: DELETE
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Unauthenticated."
+          }
+
+docs: |
+  Permanently deletes the authenticated user's account. Requires password confirmation.
+
+  On success, all active sessions are revoked before the account is deleted (soft delete).
+  This action is irreversible.
+
+  Requires an access token with ability `api:access`.
