@@ -19,13 +19,16 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
+        $this->call(RoleSeeder::class);
+
+        $admin = User::factory()->create([
             'username' => 'dev.admin',
             'email'    => 'dev@bebagodfried.com',
             'password' => 'Secret@123',
             'active'   => true,
-            'is_admin' => true,
         ]);
+
+        $admin->assignRole('admin');
 
         $this->call(SettingSeeder::class);
     }

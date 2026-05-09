@@ -24,6 +24,8 @@ class UserResource extends JsonResource
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),
             'active'            => $this->active,
             'two_fa_enabled'    => $this->two_fa_enabled,
+            'roles'             => $this->getRoleNames(),
+            'permissions'       => $this->getAllPermissions()->pluck('name'),
         ];
     }
 }

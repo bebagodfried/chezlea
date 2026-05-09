@@ -21,6 +21,8 @@ readonly class RegisterUseCase
     {
         $user = $this->userRepository->store($data);
 
+        $user->assignRole('user');
+
         $this->tokenRepository->revokeAllUserTokens($user);
 
         $auth = $this->tokenCreationService->createNewTokenPair($user);

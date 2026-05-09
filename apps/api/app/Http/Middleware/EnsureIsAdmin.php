@@ -12,7 +12,7 @@ class EnsureIsAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user()?->is_admin) {
+        if (! $request->user()?->hasRole('admin')) {
             return response()->json(
                 [
                     'message' => __('auth.not_admin'),
