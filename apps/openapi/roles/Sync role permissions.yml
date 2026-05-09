@@ -1,0 +1,154 @@
+info:
+  name: Sync role permissions
+  type: http
+  seq: 5
+  tags:
+    - Roles
+
+http:
+  method: PUT
+  url: "{{API_BASE}}/{{API_VERSION}}/roles/:id/permissions"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: id
+      value: "3"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "permissions": [
+          "settings:read", 
+          "settings:write"
+        ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: Permissions synced — role now has exactly the supplied set
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles/3/permissions"
+      method: PUT
+      headers:
+        - name: Accept
+          value: application/json
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "permissions": ["settings:read", "settings:write"]
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": {
+              "id": 3,
+              "name": "editor",
+              "guard_name": "web",
+              "permissions": ["settings:read", "settings:write"]
+            }
+          }
+  - name: 200 Response - clear all permissions
+    description: Empty array removes all permissions from the role
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles/3/permissions"
+      method: PUT
+      headers:
+        - name: Accept
+          value: application/json
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "permissions": []
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": {
+              "id": 3,
+              "name": "editor",
+              "guard_name": "web",
+              "permissions": []
+            }
+          }
+  - name: 422 Response - unknown permission
+    description: One or more permission names do not exist
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles/3/permissions"
+      method: PUT
+      body:
+        type: json
+        data: |-
+          {
+            "permissions": ["does-not-exist"]
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "The selected permissions.0 is invalid.",
+            "errors": {
+              "permissions.0": ["The selected permissions.0 is invalid."]
+            }
+          }
+  - name: 404 Response
+    description: Role not found
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles/9999/permissions"
+      method: PUT
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "The selected value is invalid."
+          }
+
+docs: |
+  Replaces the full permission set of a role with the supplied list (sync, not append).
+  Sending an empty array removes all permissions from the role.
+
+  Permission names must exist in the `permissions` table — create them first via
+  `POST /permissions` if needed. Requires an admin access token.

@@ -1,0 +1,167 @@
+info:
+  name: Create role
+  type: http
+  seq: 2
+  tags:
+    - Roles
+
+http:
+  method: POST
+  url: "{{API_BASE}}/{{API_VERSION}}/roles"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "editor",
+        "permissions": [
+          "settings:read"
+        ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 201 Response
+    description: Role created and permissions assigned
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles"
+      method: POST
+      headers:
+        - name: Accept
+          value: application/json
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "name": "editor",
+            "permissions": ["settings:read"]
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": {
+              "id": 3,
+              "name": "editor",
+              "guard_name": "web",
+              "permissions": ["settings:read"]
+            }
+          }
+  - name: 201 Response - no permissions
+    description: Role created without permissions
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles"
+      method: POST
+      headers:
+        - name: Accept
+          value: application/json
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "name": "viewer"
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": {
+              "id": 4,
+              "name": "viewer",
+              "guard_name": "web",
+              "permissions": []
+            }
+          }
+  - name: 422 Response - name taken
+    description: A role with that name already exists
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "name": "admin"
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "The name has already been taken.",
+            "errors": {
+              "name": ["The name has already been taken."]
+            }
+          }
+  - name: 403 Response
+    description: Forbidden — authenticated but not an admin
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles"
+      method: POST
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "You do not have permission to perform this action."
+          }
+  - name: 401 Response
+    description: Unauthorized (invalid or missing token)
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles"
+      method: POST
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Unauthenticated."
+          }
+
+docs: |
+  Creates a new role. Optionally accepts a `permissions` array of existing permission
+  names to assign immediately.
+
+  Role names must be unique. Requires an admin access token.

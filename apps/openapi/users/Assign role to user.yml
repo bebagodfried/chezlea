@@ -1,0 +1,147 @@
+info:
+  name: Assign role to user
+  type: http
+  seq: 1
+  tags:
+    - Users
+
+http:
+  method: POST
+  url: "{{API_BASE}}/{{API_VERSION}}/users/:id/roles"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: id
+      value: "5"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "role": "editor"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: Role assigned — full user profile returned with updated roles and permissions
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users/5/roles"
+      method: POST
+      headers:
+        - name: Accept
+          value: application/json
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "role": "editor"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": {
+              "id": 5,
+              "username": "john_doe",
+              "firstname": "John",
+              "lastname": "Doe",
+              "email": "john.doe@example.com",
+              "email_verified_at": null,
+              "active": true,
+              "two_fa_enabled": false,
+              "roles": ["user", "editor"],
+              "permissions": ["settings:read"]
+            }
+          }
+  - name: 422 Response - unknown role
+    description: The specified role does not exist
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users/5/roles"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "role": "ghost"
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "The selected role is invalid.",
+            "errors": {
+              "role": ["The selected role is invalid."]
+            }
+          }
+  - name: 404 Response
+    description: User not found
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users/9999/roles"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "role": "editor"
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "The selected value is invalid."
+          }
+  - name: 403 Response
+    description: Forbidden — authenticated but not an admin
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users/5/roles"
+      method: POST
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "You do not have permission to perform this action."
+          }
+
+docs: |
+  Assigns an existing role to a user by user ID. If the user already has the role,
+  Spatie's `assignRole` is idempotent and the call succeeds without duplicating it.
+
+  Returns the full user profile with the updated `roles` and `permissions` arrays.
+  Requires an admin access token.

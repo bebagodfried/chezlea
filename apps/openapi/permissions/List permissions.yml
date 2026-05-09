@@ -1,0 +1,94 @@
+info:
+  name: List permissions
+  type: http
+  seq: 1
+  tags:
+    - Permissions
+
+http:
+  method: GET
+  url: "{{API_BASE}}/{{API_VERSION}}/permissions"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: All registered permissions
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/permissions"
+      method: GET
+      headers:
+        - name: Accept
+          value: application/json
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": [
+              {
+                "id": 1,
+                "name": "settings:read",
+                "guard_name": "web"
+              },
+              {
+                "id": 2,
+                "name": "settings:write",
+                "guard_name": "web"
+              }
+            ]
+          }
+  - name: 403 Response
+    description: Forbidden — authenticated but not an admin
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/permissions"
+      method: GET
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "You do not have permission to perform this action."
+          }
+  - name: 401 Response
+    description: Unauthorized (invalid or missing token)
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/permissions"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Unauthenticated."
+          }
+
+docs: |
+  Returns all registered permissions. Use permission names from this list when
+  assigning permissions to roles via `PUT /roles/{role}/permissions`.
+
+  Requires an admin access token.

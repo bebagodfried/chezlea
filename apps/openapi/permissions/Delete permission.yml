@@ -1,0 +1,96 @@
+info:
+  name: Delete permission
+  type: http
+  seq: 4
+  tags:
+    - Permissions
+
+http:
+  method: DELETE
+  url: "{{API_BASE}}/{{API_VERSION}}/permissions/:id"
+  headers:
+    - name: Accept
+      value: application/json
+  params:
+    - name: id
+      value: "3"
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 204 Response
+    description: Permission deleted successfully
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/permissions/3"
+      method: DELETE
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: 403 Response - protected permission
+    description: Seed-defined permissions (settings:read, settings:write) cannot be deleted
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/permissions/1"
+      method: DELETE
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "You do not have permission to perform this action."
+          }
+  - name: 404 Response
+    description: Permission not found
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/permissions/9999"
+      method: DELETE
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "The selected value is invalid."
+          }
+  - name: 403 Response - not admin
+    description: Forbidden — authenticated but not an admin
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/permissions/3"
+      method: DELETE
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "You do not have permission to perform this action."
+          }
+
+docs: |
+  Deletes a permission by ID. It is automatically detached from any roles that held it.
+
+  The seed-defined permissions `settings:read` and `settings:write` are protected
+  and cannot be deleted. Requires an admin access token.
