@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\UseCases;
 
 use App\Dto\AuthTokenResult;
+use App\Enums\Role;
 use App\Interfaces\TokenCreationServiceInterface;
 use App\Interfaces\TokenRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
@@ -21,7 +22,7 @@ readonly class RegisterUseCase
     {
         $user = $this->userRepository->store($data);
 
-        $user->assignRole('user');
+        $user->assignRole(Role::User->value);
 
         $this->tokenRepository->revokeAllUserTokens($user);
 

@@ -4,36 +4,35 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Enums\Permission;
+use App\Enums\Role;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission as PermissionModel;
+use Spatie\Permission\Models\Role as RoleModel;
 
 class RoleSeeder extends Seeder
 {
     public function run(): void
     {
-        $permissions = [
-            'settings:read',
-            'settings:write',
-        ];
+        $permissions = Permission::cases();
 
         foreach ($permissions as $permission) {
-            Permission::query()->firstOrCreate([
-                'name'       => $permission,
+            PermissionModel::query()->firstOrCreate([
+                'name'       => $permission->value,
                 'guard_name' => 'web',
             ]);
         }
 
-        $adminRole = Role::query()->firstOrCreate([
-            'name'       => 'admin',
+        $adminRole = RoleModel::query()->firstOrCreate([
+            'name'       => Role::Admin->value,
             'guard_name' => 'web',
         ]);
-        $userRole = Role::query()->firstOrCreate([
-            'name'       => 'user',
+        $userRole = RoleModel::query()->firstOrCreate([
+            'name'       => Role::User->value,
             'guard_name' => 'web',
         ]);
 
-        $adminRole->syncPermissions($permissions);
+        $adminRole->syncPermissions(array_column($permissions, 'value'));
         $userRole->syncPermissions([]);
     }
 }
