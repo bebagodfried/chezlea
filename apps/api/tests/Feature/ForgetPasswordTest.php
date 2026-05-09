@@ -17,7 +17,7 @@ test('forget password sends OTP for existing user', function () {
     $response->assertStatus(200)
         ->assertJson([
             'success' => true,
-            'message' => 'OTP sent to ' . $user->email,
+            'message' => __('otp.request.sent', ['email' => $user->email]),
         ])
         ->assertJsonStructure([
             'success',
@@ -34,7 +34,7 @@ test('forget password returns success for non-existing user', function () {
     $response->assertStatus(200)
         ->assertJson([
             'success' => true,
-            'message' => 'OTP sent to nonexisting@example.com',
+            'message' => __('otp.request.sent', ['email' => 'nonexisting@example.com']),
         ])
         ->assertJsonMissing(['otpToken']);
 });

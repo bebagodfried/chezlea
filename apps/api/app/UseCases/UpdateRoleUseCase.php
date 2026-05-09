@@ -25,7 +25,7 @@ readonly class UpdateRoleUseCase
         if ($role === null) {
             throw new GravelException(
                 message: __('validation.exists'),
-                code   : Response::HTTP_NOT_FOUND
+                code   : Response::HTTP_NOT_FOUND,
             );
         }
 

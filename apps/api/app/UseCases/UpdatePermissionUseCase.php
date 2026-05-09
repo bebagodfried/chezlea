@@ -25,7 +25,7 @@ readonly class UpdatePermissionUseCase
         if ($permission === null) {
             throw new GravelException(
                 message: __('validation.exists'),
-                code   : Response::HTTP_NOT_FOUND
+                code   : Response::HTTP_NOT_FOUND,
             );
         }
 

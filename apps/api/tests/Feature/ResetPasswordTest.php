@@ -39,11 +39,11 @@ test('verify OTP for password reset with valid OTP', function () {
         ]);
 
     // Verify OTP token was revoked
-    expect(Redis::exists('otp:' . $otpToken))->toBeFalse();
+    expect((bool) Redis::exists('otp:' . $otpToken))->toBeFalse();
 
     // Verify reset token was created
     $resetToken = $response->json('resetToken');
-    expect(Redis::exists('password_reset:' . $resetToken))->toBeTrue();
+    expect((bool) Redis::exists('password_reset:' . $resetToken))->toBeTrue();
 });
 
 test('verify OTP for password reset with invalid OTP', function () {
@@ -55,7 +55,7 @@ test('verify OTP for password reset with invalid OTP', function () {
     $response->assertStatus(401)
         ->assertJson([
             'success' => false,
-            'message' => 'OTP expired',
+            'message' => __('otp.expired'),
         ]);
 });
 
@@ -84,7 +84,7 @@ test('reset password with valid reset token', function () {
     expect(password_verify('newpassword123', $user->password))->toBeTrue();
 
     // Verify reset token was revoked
-    expect(Redis::exists('password_reset:' . $resetToken))->toBeFalse();
+    expect((bool) Redis::exists('password_reset:' . $resetToken))->toBeFalse();
 });
 
 test('reset password with invalid reset token', function () {

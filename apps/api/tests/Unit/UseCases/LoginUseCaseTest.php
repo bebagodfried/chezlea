@@ -9,31 +9,28 @@ use App\Interfaces\TokenRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
 use App\Models\User;
 use App\UseCases\LoginUseCase;
-use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Contracts\Translation\Translator;
+use Illuminate\Support\Facades\Hash;
 
 beforeEach(function () {
-    // Mock Translator so __() works without errors
     $this->mock(Translator::class, function ($mock) {
         $mock->shouldReceive('get')
             ->andReturnUsing(fn ($key) => $key);
     });
 
-    $this->hasher = $this->mock(Hasher::class);
-
-    $this->userRepo             = $this->mock(UserRepositoryInterface::class);
-    $this->tokenRepo            = $this->mock(TokenRepositoryInterface::class);
+    $this->userRepository       = $this->mock(UserRepositoryInterface::class);
+    $this->tokenRepository      = $this->mock(TokenRepositoryInterface::class);
     $this->tokenCreationService = $this->mock(TokenCreationServiceInterface::class);
 
     $this->useCase = new LoginUseCase(
-        $this->userRepo,
         $this->tokenCreationService,
-        $this->tokenRepo,
+        $this->tokenRepository,
+        $this->userRepository,
     );
 });
 
 it('returns failure when user not found', function () {
-    $this->userRepo
+    $this->userRepository
         ->shouldReceive('findByIdentifier')
         ->with('john_doe')
         ->andReturn(null);
@@ -46,21 +43,16 @@ it('returns failure when user not found', function () {
 });
 
 it('returns failure when password is wrong', function () {
-    $user = new User([
-        'id'       => 1,
-        'username' => 'jane',
-        'password' => 'hashed-secret',
-    ]);
+    $user           = new User;
+    $user->id       = 1;
+    $user->username = 'jane';
+    $user->password = Hash::make('correct-password');
+    $user->active   = true;
 
-    $this->userRepo
+    $this->userRepository
         ->shouldReceive('findByIdentifier')
         ->with('jane')
         ->andReturn($user);
-
-    $this->hasher
-        ->shouldReceive('check')
-        ->with('wrong-password', $user->password)
-        ->andReturn(false);
 
     $result = $this->useCase->execute('jane', 'wrong-password');
 
@@ -69,23 +61,18 @@ it('returns failure when password is wrong', function () {
 });
 
 it('succeeds with valid credentials', function () {
-    $user = new User([
-        'id'       => 1,
-        'username' => 'jane',
-        'password' => 'hashed-correct',
-    ]);
+    $user           = new User;
+    $user->id       = 1;
+    $user->username = 'jane';
+    $user->password = Hash::make('correct');
+    $user->active   = true;
 
-    $this->userRepo
+    $this->userRepository
         ->shouldReceive('findByIdentifier')
         ->with('jane')
         ->andReturn($user);
 
-    $this->hasher
-        ->shouldReceive('check')
-        ->with('correct', $user->password)
-        ->andReturn(true);
-
-    $this->tokenRepo
+    $this->tokenRepository
         ->shouldReceive('revokeAllUserTokens')
         ->with($user)
         ->once();
