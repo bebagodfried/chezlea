@@ -23,6 +23,16 @@ jobs:
         php: [8.4]
 
     services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
       postgres:
         image: postgres:16
         env:
@@ -45,7 +55,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, bcmath, pdo_pgsql, pgsql
+          extensions: mbstring, bcmath, pdo_pgsql, pgsql, redis
           tools: pest, pint
 
       - name: Cache vendor
@@ -71,6 +81,8 @@ jobs:
 
       - name: Run tests
         run: php artisan test
+        env:
+          REDIS_HOST: 127.0.0.1
       
       - name: Run Pint
         run: pint
