@@ -85,6 +85,6 @@ return [
         'validate_csrf_token'  => ValidateCsrfToken::class,
     ],
 
-    'ttl_access'  => (int) env('SANCTUM_TTL_ACCESS', config('session.lifetime')),
-    'ttl_refresh' => (int) env('SANCTUM_TTL_ACCESS', config('session.lifetime')),
+    'ttl_access'  => (int) env('SANCTUM_TTL_ACCESS', 120),
+    'ttl_refresh' => (int) env('SANCTUM_TTL_REFRESH', 10080),
 ];

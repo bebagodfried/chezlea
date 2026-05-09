@@ -24,6 +24,9 @@ class DatabaseSeeder extends Seeder
             'email'    => 'dev@bebagodfried.com',
             'password' => 'Secret@123',
             'active'   => true,
+            'is_admin' => true,
         ]);
+
+        $this->call(SettingSeeder::class);
     }
 }

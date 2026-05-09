@@ -35,6 +35,7 @@ class User extends Authenticatable
     protected $casts = [
         'active'         => 'boolean',
         'two_fa_enabled' => 'boolean',
+        'is_admin'       => 'boolean',
     ];
 
     /**
