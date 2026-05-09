@@ -9,7 +9,7 @@ services:
     container_name: gravel_worker
     volumes:
       - ./apps/api:/app
-    command: install
+    command: install --ignore-platform-req=ext-bcmath
 
   api:
     build:
@@ -56,4 +56,11 @@ services:
     ports:
       - "5432"
     volumes:
-      - ./database/data:/var/lib/postgresql/data:rw
+      - ./database/data:/var/lib/postgresql
+
+  redis:
+    image: redis:alpine
+    restart: unless-stopped
+    container_name: gravel_redis
+    ports:
+       - "6379"

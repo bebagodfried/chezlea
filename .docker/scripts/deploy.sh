@@ -5,7 +5,7 @@ if [[ ! $1 == 'local' &&  ! $1 == 'dev' && ! $1 == 'prod' && ! $1 == '' ]]; then
     exit 1
 fi
 
-if [[ ! $1 == 'local' && $1 == 'dev' || $1 == 'prod' ]]; then
+if [[ $1 == 'local' || $1 == 'dev' || $1 == 'prod' ]]; then
     APP_ENV=$1
 
 else
@@ -46,7 +46,7 @@ if [ ! -f ./apps/api/.env ]; then
     echo " ✔  API env created"
 
 else
-    echo " ✔  API env already exists" 
+    echo " ✔  API env already exists"
 fi
 
 if [ ! -f .docker/postgres/.env ]; then
@@ -55,14 +55,14 @@ if [ ! -f .docker/postgres/.env ]; then
 
 else
     echo " ✔  Database env already exists"
-fi  
+fi
 
 if [ ! -f .docker/pgadmin/.env ]; then
     cp .docker/pgadmin/.env.example .docker/pgadmin/.env
     echo " ✔  PgAdmin env created"
 
 else
-    echo " ✔  PgAdmin env already exists" 
+    echo " ✔  PgAdmin env already exists"
 fi
 
 echo
@@ -77,7 +77,7 @@ else
     DOCKER_COMPOSE_FILE='docker-compose.yml'
 fi
 
-$DOCKER_COMPOSE_CMD -p gravel -f $DOCKER_COMPOSE_FILE up --build -d
+APP_ENV=$($APP_ENV) $DOCKER_COMPOSE_CMD -p gravel -f $DOCKER_COMPOSE_FILE up --build -d
 
 # INITIATE GRAVEL API
 # -----------------------------------------------------------------------------
@@ -85,7 +85,7 @@ $DOCKER_COMPOSE_CMD -p gravel -f $DOCKER_COMPOSE_FILE up --build -d
 
 # echo "
 docker exec -d gravel chmod -R 775 storage bootstrap/cache
-docker exec -u root gravel chown -R user:root vendor   
+docker exec -u root gravel chown -R user:root vendor
 docker exec -d gravel ./artisan key:generate --env $1
 docker exec -d gravel ./artisan migrate:fresh --seed --force
 # "

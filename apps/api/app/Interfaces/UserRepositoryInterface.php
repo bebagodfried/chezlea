@@ -1,23 +1,37 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Interfaces;
 
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 interface UserRepositoryInterface
 {
-    public function createUserInstance(): User;
-    public function create(User $user): bool;
-    public function update(User $user): bool;
+    public function getUsers(array $filters = []): LengthAwarePaginator;
+
+    public function store(array $storeUserRequest): User;
+
+    public function update(User $user, array $updateUserRequest): bool;
 
     public function findById(int $userId): ?User;
+
     public function findByEmail(string $userEmail): ?User;
 
-    public function delete(User $user): bool;
-    public function trashed(int $perPage = 12, array $filters = []): LengthAwarePaginator;
+    public function findByUsername(string $username): ?User;
 
-    public function all(array $filters = []): Collection;
-    public function paginate(int $perPage = 12, array $filters = []): LengthAwarePaginator;
+    public function findByIdentifier(string $identifier): ?User;
+
+    public function updatePassword(User $user, string $hashedPassword): bool;
+
+    public function verifyEmail(User $user): bool;
+
+    public function setTwoFA(User $user, bool $enabled): bool;
+
+    public function existsByEmail(string $email): bool;
+
+    public function existsByUsername(string $username): bool;
+
+    public function delete(User $user): void;
 }

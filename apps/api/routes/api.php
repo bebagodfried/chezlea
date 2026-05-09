@@ -1,13 +1,11 @@
 <?php
 
-use App\Http\Controllers\Api\V1\UserController;
-use Illuminate\Http\Request;
+declare(strict_types=1);
+
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
-    Route::apiResource('tests', UserController::class);
-
-    Route::get('/user', function (Request $request) {
-        return $request->user();
-    })->middleware('auth:sanctum');
+    include __DIR__ . '/_/auth.php';
+    include __DIR__ . '/_/guest.php';
+    include __DIR__ . '/_/admin.php';
 });

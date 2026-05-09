@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use App\Models\User;
@@ -18,8 +20,13 @@ class DatabaseSeeder extends Seeder
         // User::factory(10)->create();
 
         User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            'username' => 'dev.admin',
+            'email'    => 'dev@bebagodfried.com',
+            'password' => 'Secret@123',
+            'active'   => true,
+            'is_admin' => true,
         ]);
+
+        $this->call(SettingSeeder::class);
     }
 }

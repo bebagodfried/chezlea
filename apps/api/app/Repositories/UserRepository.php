@@ -1,69 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
 use App\Interfaces\UserRepositoryInterface;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Hash;
 
 class UserRepository implements UserRepositoryInterface
 {
-    /**
-     * Create a new class instance.
-     */
-    public function __construct(protected User $user)
-    {
-    }
+    public function __construct(protected User $user) {}
 
-    public function createUserInstance(): User
-    {
-        return $this->user;
-    }
-
-    public function create(User $user): bool
-    {
-        return $user->save();
-    }
-
-    public function update(User $user): bool
-    {
-        return $user->save();
-    }
-
-    public function findById(int $userId): ?User
-    {
-        return $this->user->findOrFail($userId);
-    }
-
-    public function findByEmail(string $userEmail): ?User
-    {
-        return $this->user->findOrFail($userEmail);
-    }
-
-    public function delete(User $user): bool
-    {
-        return $user->delete();
-    }
-
-    public function trashed(int $perPage = 12, array $filters = []): LengthAwarePaginator
-    {
-        $trashedUsers = $this->user->where('deleted_at', 'IS NOT NULL');
-
-        if (!empty($filters)) {
-            foreach ($filters as $key => $value) {
-                $trashedUsers = $trashedUsers->where($key, $value);
-            }
-        }
-
-        return $trashedUsers->paginate($perPage);
-    }
-
-    public function all(array $filters = []): Collection
+    public function getUsers(array $filters = []): LengthAwarePaginator
     {
         $users = $this->user;
 
-        if (!empty($filters)) {
+        if (! empty($filters)) {
             foreach ($filters as $key => $value) {
                 $users = $users->where($key, $value);
             }
@@ -72,16 +26,98 @@ class UserRepository implements UserRepositoryInterface
         return $users->paginate();
     }
 
-    public function paginate(int $perPage = 12, array $filters = []): LengthAwarePaginator
+    public function store(array $storeUserRequest): User
     {
-        $users = $this->user;
+        $user = new User;
 
-        if (!empty($filters)) {
-            foreach ($filters as $key => $value) {
-                $users = $users->where($key, $value);
-            }
-        }
+        $userName     = $storeUserRequest['username'];
+        $firstName    = $storeUserRequest['firstname'];
+        $lastName     = $storeUserRequest['lastname'];
+        $userEmail    = $storeUserRequest['email'];
+        $userPassword = Hash::make($storeUserRequest['password']);
 
-        return $users->paginate($perPage);
+        $user->username  = $userName;
+        $user->firstname = $firstName;
+        $user->lastname  = $lastName;
+        $user->email     = $userEmail;
+        $user->password  = $userPassword;
+        $user->active    = true;
+
+        $user->save();
+
+        return $user;
+    }
+
+    public function update(User $user, array $updateUserRequest): bool
+    {
+        $userName  = $updateUserRequest['username'];
+        $firstName = $updateUserRequest['firstname'];
+        $lastName  = $updateUserRequest['lastname'];
+        $userEmail = $updateUserRequest['email'];
+
+        $user->username  = $userName ?? $user->username;
+        $user->firstname = $firstName ?? $user->firstname;
+        $user->lastname  = $lastName ?? $user->lastname;
+        $user->email     = $userEmail ?? $user->email;
+
+        return $user->save();
+    }
+
+    public function findById(int $userId): ?User
+    {
+        return $this->user->query()->find($userId);
+    }
+
+    public function findByEmail(string $userEmail): ?User
+    {
+        return $this->user->query()->where('email', $userEmail)->first();
+    }
+
+    public function findByUsername(string $username): ?User
+    {
+        return $this->user->query()->where('username', $username)->first();
+    }
+
+    public function findByIdentifier(string $identifier): ?User
+    {
+        return $this->user->where('username', $identifier)
+            ->orWhere('email', $identifier)
+            ->first();
+    }
+
+    public function updatePassword(User $user, string $hashedPassword): bool
+    {
+        $user->password = $hashedPassword;
+
+        return $user->save();
+    }
+
+    public function verifyEmail(User $user): bool
+    {
+        $user->email_verified_at = now();
+
+        return $user->save();
+    }
+
+    public function setTwoFA(User $user, bool $enabled): bool
+    {
+        $user->two_fa_enabled = $enabled;
+
+        return $user->save();
+    }
+
+    public function existsByEmail(string $email): bool
+    {
+        return $this->user->query()->where('email', $email)->exists();
+    }
+
+    public function existsByUsername(string $username): bool
+    {
+        return $this->user->query()->where('username', $username)->exists();
+    }
+
+    public function delete(User $user): void
+    {
+        $user->delete();
     }
 }

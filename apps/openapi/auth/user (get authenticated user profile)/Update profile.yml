@@ -1,0 +1,121 @@
+info:
+  name: Update profile
+  type: http
+  seq: 2
+  tags:
+    - User
+
+http:
+  method: PUT
+  url: "{{API_BASE}}/{{API_VERSION}}/auth/user"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "firstname": "John",
+        "lastname": "Doe",
+        "email": "john.doe@example.com"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: Profile updated successfully
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/user"
+      method: PUT
+      headers:
+        - name: Accept
+          value: application/json
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "firstname": "John",
+            "lastname": "Doe",
+            "email": "john.doe@example.com"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "id": 42,
+            "username": "john_doe",
+            "firstname": "John",
+            "lastname": "Doe",
+            "email": "john.doe@example.com"
+          }
+  - name: 422 Response - Validation error
+    description: Email already taken by another account
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/user"
+      method: PUT
+      body:
+        type: json
+        data: |-
+          {
+            "firstname": "John",
+            "lastname": "Doe",
+            "email": "taken@example.com"
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "The email has already been taken.",
+            "errors": {
+              "email": [
+                "The email has already been taken."
+              ]
+            }
+          }
+  - name: 401 Response
+    description: Unauthorized (invalid or missing token)
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/user"
+      method: PUT
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Unauthenticated."
+          }
+
+docs: |
+  Updates the authenticated user's profile. Only `firstname`, `lastname`, and `email` can be changed.
+  Username is intentionally locked after registration.
+
+  The email uniqueness check ignores the current user's own address, so submitting the same email is valid.
+  Requires an access token with ability `api:access`.

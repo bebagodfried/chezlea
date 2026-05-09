@@ -1,0 +1,230 @@
+<mxfile host="Electron" pages="3">
+  <diagram id="gK9Fzv5IGHrdVPklrpqw" name="Auth : login desciption">
+    <mxGraphModel dx="2066" dy="1105" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="AVAWgRJmBuK-dh-Oln4E-19" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=180;height=40;strokeColor=#33FFFF;rounded=1;" value="&lt;span style=&quot;text-align: left;&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;b style=&quot;text-align: left;&quot;&gt;NOMINAL SCENARIO&lt;/b&gt;" vertex="1">
+          <mxGeometry height="160" width="700" x="380" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="AVAWgRJmBuK-dh-Oln4E-20" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=180;height=40;strokeColor=#33FFFF;rounded=1;" value="&lt;span style=&quot;text-align: left;&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;b style=&quot;text-align: left;&quot;&gt;ALTERNATIVE SCENARIO&lt;/b&gt;" vertex="1">
+          <mxGeometry height="424" width="700" x="380" y="296" as="geometry" />
+        </mxCell>
+        <mxCell id="AVAWgRJmBuK-dh-Oln4E-21" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=180;height=40;strokeColor=#33FFFF;rounded=1;" value="&lt;span style=&quot;text-align: left;&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;b style=&quot;text-align: left;&quot;&gt;EXCEPTIONAL SCENARIO&lt;/b&gt;" vertex="1">
+          <mxGeometry height="350" width="700" x="380" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="AVAWgRJmBuK-dh-Oln4E-3" parent="1" style="whiteSpace=wrap;html=1;align=left;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;UC:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;Auth login" vertex="1">
+          <mxGeometry height="60" width="260" x="80" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="AVAWgRJmBuK-dh-Oln4E-9" parent="1" style="whiteSpace=wrap;html=1;align=left;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;ACTORS:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;User" vertex="1">
+          <mxGeometry height="60" width="260" x="80" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="AVAWgRJmBuK-dh-Oln4E-10" parent="1" style="whiteSpace=wrap;html=1;align=left;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;OBJECT:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;Allow users to authenticate themselves" vertex="1">
+          <mxGeometry height="60" width="260" x="80" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="AVAWgRJmBuK-dh-Oln4E-11" parent="1" style="whiteSpace=wrap;html=1;align=left;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;SUMMARY:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;- The user enter her credentials&lt;div&gt;&amp;nbsp;- The user identify her self to get auth tokens&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="260" x="80" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="AVAWgRJmBuK-dh-Oln4E-16" parent="1" style="whiteSpace=wrap;html=1;align=left;verticalAlign=top;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;COMMENTS:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;- Each access token expire in 2 hours&lt;div&gt;&amp;nbsp;- Each refresh token expire in 1 week&lt;/div&gt;&lt;div&gt;&amp;nbsp;- Each device must be logged&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="260" x="80" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="AVAWgRJmBuK-dh-Oln4E-17" parent="1" style="whiteSpace=wrap;html=1;align=left;verticalAlign=top;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;PRECONDITIONS:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;- The user is regitred (has an identifier)&lt;div&gt;&amp;nbsp;- The user is active and unrestricted&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="260" x="80" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="AVAWgRJmBuK-dh-Oln4E-12" parent="1" style="whiteSpace=wrap;html=1;align=left;verticalAlign=top;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;POST CONDITIONS:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;- The user is authenticated&lt;div&gt;&amp;nbsp;- The user has his tokens (access &amp;amp; refresh)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="260" x="80" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="sRr6RcW0YaaGzdHDhAFT-1" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;verticalAlign=middle;overflow=hidden;fontSize=15;rounded=1;" value="&lt;ol&gt;&lt;li&gt;The user logs in.&lt;/li&gt;&lt;li&gt;The system checks if the user exists in the user list.&lt;/li&gt;&lt;li&gt;The system checks if the user is authorized to log in.&lt;/li&gt;&lt;li&gt;The system records the user&#39;s device connection information.&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="120" width="700" x="380" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="sRr6RcW0YaaGzdHDhAFT-4" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fontSize=16;width=160;height=40;rounded=1;strokeColor=#FF8000;" value="Unknown user" vertex="1">
+          <mxGeometry height="150" width="660" x="400" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="sRr6RcW0YaaGzdHDhAFT-5" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;verticalAlign=middle;overflow=hidden;fontSize=16;rounded=1;" value="&lt;ol&gt;&lt;li&gt;The system indicates that the credentials are incorrect.&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;The system prompts you to enter your login details again.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;Resumption of the sequence of events in the nominal scenario at point 1.&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="110" width="660" x="400" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="sRr6RcW0YaaGzdHDhAFT-9" connectable="0" parent="1" style="group;rounded=1;strokeColor=default;arcSize=0;" value="" vertex="1">
+          <mxGeometry height="130" width="660" x="400" y="788" as="geometry" />
+        </mxCell>
+        <mxCell id="sRr6RcW0YaaGzdHDhAFT-10" parent="sRr6RcW0YaaGzdHDhAFT-9" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fontSize=16;width=160;height=40;rounded=1;strokeColor=#FF8000;" value="Invalid password &amp;lt;= 3" vertex="1">
+          <mxGeometry height="130" width="660" as="geometry" />
+        </mxCell>
+        <mxCell id="sRr6RcW0YaaGzdHDhAFT-11" parent="sRr6RcW0YaaGzdHDhAFT-9" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;verticalAlign=middle;overflow=hidden;fontSize=16;rounded=1;" value="&lt;ol&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent;&quot;&gt;The system indicates to user the attempts left before block his account.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;The system prompts user to enter your login details again.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Resumption of the sequence of events in the nominal scenario at point 1.&lt;/span&gt;&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="80" width="660" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="6OaEFwpWWG5dVabUdmDI-3" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="1069" width="1080" x="40" y="41" as="geometry" />
+        </mxCell>
+        <mxCell id="6OaEFwpWWG5dVabUdmDI-1" parent="6OaEFwpWWG5dVabUdmDI-3" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=300;height=40;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;&lt;b&gt;Auth&lt;/b&gt; : login description&lt;/font&gt;" vertex="1">
+          <mxGeometry height="1069" width="1080" as="geometry" />
+        </mxCell>
+        <mxCell id="6OaEFwpWWG5dVabUdmDI-2" parent="6OaEFwpWWG5dVabUdmDI-3" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontStyle=1;opacity=50;fontColor=light-dark(#666666,#FFFFFF);" value="Gravel v1.0.0&lt;br&gt;&lt;span style=&quot;font-size: 10px; font-weight: normal; background-color: transparent; line-height: 100%;&quot;&gt;&lt;font style=&quot;color: rgb(128, 128, 128);&quot;&gt;©️2026 - by Béba Godfried A.&lt;/font&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="42.19736842105263" width="260" x="40" y="1009.5527183342974" as="geometry" />
+        </mxCell>
+        <mxCell id="NGcrB_luO9yLEYSa2vRb-1" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fontSize=16;width=160;height=40;rounded=1;strokeColor=#FF8000;" value="Invalid password" vertex="1">
+          <mxGeometry height="180" width="660" x="400" y="522" as="geometry" />
+        </mxCell>
+        <mxCell id="NGcrB_luO9yLEYSa2vRb-2" parent="1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;verticalAlign=middle;overflow=hidden;fontSize=16;rounded=1;" value="&lt;ol&gt;&lt;li&gt;The system indicates that the credentials are incorrect.&lt;/li&gt;&lt;li&gt;The system increments the user&#39;s unsuccessful attempt.&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;The system prompts user to enter your login details again.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;Resumption of the sequence of events in the nominal scenario at point 1.&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="117.63619575253924" width="660" x="400" y="571.0049584487534" as="geometry" />
+        </mxCell>
+        <mxCell id="YoRWN_nOsld6l8RsevLl-1" connectable="0" parent="1" style="group;rounded=1;strokeColor=default;arcSize=0;" value="" vertex="1">
+          <mxGeometry height="130" width="660" x="400" y="940" as="geometry" />
+        </mxCell>
+        <mxCell id="YoRWN_nOsld6l8RsevLl-2" parent="YoRWN_nOsld6l8RsevLl-1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fontSize=16;width=160;height=40;rounded=1;strokeColor=#FF8000;" value="Unauthorized user" vertex="1">
+          <mxGeometry height="130" width="660" as="geometry" />
+        </mxCell>
+        <mxCell id="YoRWN_nOsld6l8RsevLl-3" parent="YoRWN_nOsld6l8RsevLl-1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;verticalAlign=middle;overflow=hidden;fontSize=16;rounded=1;" value="&lt;ol&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent;&quot;&gt;The system indicates that the user is not authorized or is inactive.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Resumption of the sequence of events in the nominal scenario at point 1.&lt;/span&gt;&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="80" width="660" y="40" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Auth : login with OTP desciption" id="nyKie1STK1XCwtMTc_Hv">
+    <mxGraphModel dx="1837" dy="982" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-0" />
+        <mxCell id="1i8B9n_KENf3lodZcrNR-1" parent="1i8B9n_KENf3lodZcrNR-0" />
+        <mxCell id="1i8B9n_KENf3lodZcrNR-2" parent="1i8B9n_KENf3lodZcrNR-1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=180;height=40;strokeColor=#33FFFF;rounded=1;" value="&lt;span style=&quot;text-align: left;&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;b style=&quot;text-align: left;&quot;&gt;NOMINAL SCENARIO&lt;/b&gt;" vertex="1">
+          <mxGeometry height="170" width="700" x="380" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-3" parent="1i8B9n_KENf3lodZcrNR-1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=180;height=40;strokeColor=#33FFFF;rounded=1;" value="&lt;span style=&quot;text-align: left;&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;b style=&quot;text-align: left;&quot;&gt;ALTERNATIVE SCENARIO&lt;/b&gt;" vertex="1">
+          <mxGeometry height="654" width="700" x="380" y="306" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-4" parent="1i8B9n_KENf3lodZcrNR-1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=180;height=40;strokeColor=#33FFFF;rounded=1;" value="&lt;span style=&quot;text-align: left;&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;b style=&quot;text-align: left;&quot;&gt;EXCEPTIONAL SCENARIO&lt;/b&gt;" vertex="1">
+          <mxGeometry height="510" width="700" x="380" y="980" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-5" parent="1i8B9n_KENf3lodZcrNR-1" style="whiteSpace=wrap;html=1;align=left;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;UC:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;Auth login" vertex="1">
+          <mxGeometry height="60" width="260" x="80" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-6" parent="1i8B9n_KENf3lodZcrNR-1" style="whiteSpace=wrap;html=1;align=left;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;ACTORS:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;User" vertex="1">
+          <mxGeometry height="60" width="260" x="80" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-7" parent="1i8B9n_KENf3lodZcrNR-1" style="whiteSpace=wrap;html=1;align=left;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;OBJECT:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;Allow users to authenticate themselves trough&amp;nbsp; &amp;nbsp;an OTP verification" vertex="1">
+          <mxGeometry height="60" width="260" x="80" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-8" parent="1i8B9n_KENf3lodZcrNR-1" style="whiteSpace=wrap;html=1;align=left;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;SUMMARY:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;- The user enter her credentials&lt;div&gt;&amp;nbsp;- The user identify her self to get auth tokens&lt;/div&gt;&lt;div&gt;&amp;nbsp;- The user verify her one time password (OTP)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="62" width="260" x="80" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-9" parent="1i8B9n_KENf3lodZcrNR-1" style="whiteSpace=wrap;html=1;align=left;verticalAlign=top;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;COMMENTS:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;- Each access token expire in 2 hours&lt;div&gt;&amp;nbsp;- Each refresh token expire in 1 week&lt;/div&gt;&lt;div&gt;&amp;nbsp;- Each device must be logged&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="260" x="80" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-10" parent="1i8B9n_KENf3lodZcrNR-1" style="whiteSpace=wrap;html=1;align=left;verticalAlign=top;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;PRECONDITIONS:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;- The user is regitred (has an identifier)&lt;div&gt;&amp;nbsp;- The user is active and unrestricted&lt;/div&gt;&lt;div&gt;&amp;nbsp;- The user has a valid email&lt;/div&gt;" vertex="1">
+          <mxGeometry height="66" width="260" x="80" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-11" parent="1i8B9n_KENf3lodZcrNR-1" style="whiteSpace=wrap;html=1;align=left;verticalAlign=top;rounded=1;" value="&lt;font style=&quot;color: rgb(51, 255, 255);&quot;&gt;&amp;nbsp;&lt;b&gt;POST CONDITIONS:&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&amp;nbsp;- The user is authenticated&lt;div&gt;&amp;nbsp;- The user has his tokens (access &amp;amp; refresh)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="260" x="80" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-12" parent="1i8B9n_KENf3lodZcrNR-1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;verticalAlign=middle;overflow=hidden;fontSize=15;rounded=1;" value="&lt;ol&gt;&lt;li&gt;The user logs in.&lt;/li&gt;&lt;li&gt;The system checks if the user exists in the user list.&lt;/li&gt;&lt;li&gt;The system checks if the user is authorized to log in.&lt;/li&gt;&lt;li&gt;The system send a one time password (OTP) to that user.&lt;/li&gt;&lt;li&gt;The user confirms their connection by entering the OTP received by email/SMS&amp;nbsp;&lt;/li&gt;&lt;li&gt;The system records the user&#39;s device connection information.&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="130" width="700" x="380" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-13" parent="1i8B9n_KENf3lodZcrNR-1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fontSize=16;width=160;height=40;rounded=1;strokeColor=#FF8000;" value="Unknown user" vertex="1">
+          <mxGeometry height="180" width="660" x="400" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-14" parent="1i8B9n_KENf3lodZcrNR-1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;verticalAlign=middle;overflow=hidden;fontSize=16;rounded=1;" value="&lt;ol&gt;&lt;li&gt;The system indicates that the credentials are incorrect.&lt;/li&gt;&lt;li&gt;The system prompts you to enter your login details again.&lt;/li&gt;&lt;li&gt;Resumption of the sequence of events in the nominal scenario at point 1.&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="140" width="660" x="400" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-15" connectable="0" parent="1i8B9n_KENf3lodZcrNR-1" style="group;rounded=1;strokeColor=default;arcSize=0;" value="" vertex="1">
+          <mxGeometry height="130" width="660" x="400" y="1340" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-16" parent="1i8B9n_KENf3lodZcrNR-15" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fontSize=16;width=160;height=40;rounded=1;strokeColor=#FF8000;" value="Unauthorized user" vertex="1">
+          <mxGeometry height="130" width="660" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-17" parent="1i8B9n_KENf3lodZcrNR-15" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;verticalAlign=middle;overflow=hidden;fontSize=16;rounded=1;" value="&lt;ol&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent;&quot;&gt;The system indicates that the user is not authorized or is inactive.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Resumption of the sequence of events in the nominal scenario at point 1.&lt;/span&gt;&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="80" width="660" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="CaguHmDMZhRuZoDukE6R-0" parent="1i8B9n_KENf3lodZcrNR-1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fontSize=16;width=160;height=40;rounded=1;strokeColor=#FF8000;" value="Invalid OTP" vertex="1">
+          <mxGeometry height="179.27565392354126" width="660" x="400" y="761.907444668008" as="geometry" />
+        </mxCell>
+        <mxCell id="CaguHmDMZhRuZoDukE6R-1" parent="1i8B9n_KENf3lodZcrNR-1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;verticalAlign=middle;overflow=hidden;fontSize=16;rounded=1;" value="&lt;ol&gt;&lt;li&gt;The system indicates that the OTP is invald or expired.&lt;/li&gt;&lt;li&gt;The system increments the user&#39;s unsuccessful OTP attempt.&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;The system prompts you to enter your login details again.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;Resumption of the sequence of events in the nominal scenario at point 1.&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="139.43661971830986" width="660" x="400" y="802.7464788732394" as="geometry" />
+        </mxCell>
+        <mxCell id="qkWN_s4cCX8EDFEl-Yqa-0" connectable="0" parent="1i8B9n_KENf3lodZcrNR-1" style="group" value="" vertex="1">
+          <mxGeometry height="1470" width="1080" x="40" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-19" parent="qkWN_s4cCX8EDFEl-Yqa-0" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=300;height=40;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;&lt;b&gt;Auth&lt;/b&gt; : login with OTP description&lt;/font&gt;" vertex="1">
+          <mxGeometry height="1470" width="1080" as="geometry" />
+        </mxCell>
+        <mxCell id="1i8B9n_KENf3lodZcrNR-20" parent="qkWN_s4cCX8EDFEl-Yqa-0" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontStyle=1;opacity=50;fontColor=light-dark(#666666,#FFFFFF);" value="Gravel v1.0.0&lt;br&gt;&lt;span style=&quot;font-size: 10px; font-weight: normal; background-color: transparent; line-height: 100%;&quot;&gt;&lt;font style=&quot;color: rgb(128, 128, 128);&quot;&gt;©️2026 - by Béba Godfried A.&lt;/font&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="58.02631578947369" width="260" x="40" y="1392.0597254004579" as="geometry" />
+        </mxCell>
+        <mxCell id="xDjy6GWnJRhT-GaaS6ud-0" parent="1i8B9n_KENf3lodZcrNR-1" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;verticalAlign=middle;overflow=hidden;fontSize=16;rounded=1;" value="&lt;ol&gt;&lt;li&gt;The system indicates that the credentials are incorrect.&lt;/li&gt;&lt;li&gt;The system increments the user&#39;s unsuccessful attempt.&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;The system prompts you to enter your login details again.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;Resumption of the sequence of events in the nominal scenario at point 1.&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="117.63619575253924" width="660" x="400" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="qkWN_s4cCX8EDFEl-Yqa-1" parent="1i8B9n_KENf3lodZcrNR-1" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fontSize=16;width=160;height=40;rounded=1;strokeColor=#FF8000;" value="Invalid password" vertex="1">
+          <mxGeometry height="180" width="660" x="400" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="JTnm5cVP7YTZomNH-no_-0" connectable="0" parent="1i8B9n_KENf3lodZcrNR-1" style="group;rounded=1;strokeColor=default;arcSize=0;" value="" vertex="1">
+          <mxGeometry height="130" width="660" x="400" y="1040" as="geometry" />
+        </mxCell>
+        <mxCell id="JTnm5cVP7YTZomNH-no_-1" parent="JTnm5cVP7YTZomNH-no_-0" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fontSize=16;width=160;height=40;rounded=1;strokeColor=#FF8000;" value="Invalid password &amp;lt;= 3" vertex="1">
+          <mxGeometry height="130" width="660" as="geometry" />
+        </mxCell>
+        <mxCell id="JTnm5cVP7YTZomNH-no_-2" parent="JTnm5cVP7YTZomNH-no_-0" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;verticalAlign=middle;overflow=hidden;fontSize=16;rounded=1;" value="&lt;ol&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent;&quot;&gt;The system indicates to user the attempts left before block his account.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;The system prompts user to enter your login details again.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Resumption of the sequence of events in the nominal scenario at point 1.&lt;/span&gt;&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="80" width="660" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="JTnm5cVP7YTZomNH-no_-3" connectable="0" parent="1i8B9n_KENf3lodZcrNR-1" style="group;rounded=1;strokeColor=default;arcSize=0;" value="" vertex="1">
+          <mxGeometry height="130" width="660" x="400" y="1190" as="geometry" />
+        </mxCell>
+        <mxCell id="JTnm5cVP7YTZomNH-no_-4" parent="JTnm5cVP7YTZomNH-no_-3" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fontSize=16;width=160;height=40;rounded=1;strokeColor=#FF8000;" value="Invalid OTP &amp;lt;= 3" vertex="1">
+          <mxGeometry height="130" width="660" as="geometry" />
+        </mxCell>
+        <mxCell id="JTnm5cVP7YTZomNH-no_-5" parent="JTnm5cVP7YTZomNH-no_-3" style="text;strokeColor=none;fillColor=none;html=1;whiteSpace=wrap;verticalAlign=middle;overflow=hidden;fontSize=16;rounded=1;" value="&lt;ol&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent;&quot;&gt;The system indicates to user the attempts left before block his account.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;The system prompts user to enter your login details again.&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Resumption of the sequence of events in the nominal scenario at point 1.&lt;/span&gt;&lt;/li&gt;&lt;/ol&gt;" vertex="1">
+          <mxGeometry height="80" width="660" y="40" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Auth : login (token creation)" id="iiZUKTSfVZJLY3VM99n4">
+    <mxGraphModel dx="1347" dy="842" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-6" edge="1" parent="1" source="yWFzEtMsuZpx4kp7W01M-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="yWFzEtMsuZpx4kp7W01M-5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-11" edge="1" parent="1" source="yWFzEtMsuZpx4kp7W01M-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="yWFzEtMsuZpx4kp7W01M-10" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-5" parent="1" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;" value="Enter credentials" vertex="1">
+          <mxGeometry height="60" width="120" x="200" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-9" edge="1" parent="1" source="yWFzEtMsuZpx4kp7W01M-7" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=none;endFill=0;dashed=1;" target="yWFzEtMsuZpx4kp7W01M-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-7" parent="1" style="shape=note2;boundedLbl=1;whiteSpace=wrap;html=1;size=10;verticalAlign=top;align=left;" value="&amp;nbsp;- username / email&lt;div&gt;&amp;nbsp;- password&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="80" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-8" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="40" width="180" x="240" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-1" parent="yWFzEtMsuZpx4kp7W01M-8" style="ellipse;shape=doubleEllipse;html=1;dashed=0;whiteSpace=wrap;aspect=fixed;" value="" vertex="1">
+          <mxGeometry height="40" width="40" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-2" parent="yWFzEtMsuZpx4kp7W01M-8" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Initiate a login request" vertex="1">
+          <mxGeometry height="30" width="140" x="40" y="5" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-13" edge="1" parent="1" source="yWFzEtMsuZpx4kp7W01M-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="yWFzEtMsuZpx4kp7W01M-12" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-16" edge="1" parent="1" source="yWFzEtMsuZpx4kp7W01M-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="yWFzEtMsuZpx4kp7W01M-15" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-10" parent="1" style="rhombus;whiteSpace=wrap;html=1;" value="Is valid&amp;nbsp;&lt;div&gt;credentials ?&lt;/div&gt;" vertex="1">
+          <mxGeometry height="110" width="110" x="206" y="279" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-12" parent="1" style="whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="60" width="120" x="80" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-14" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;color: rgb(255, 0, 0);&quot;&gt;NO&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="146" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-15" parent="1" style="whiteSpace=wrap;html=1;" value="getIdentifer()" vertex="1">
+          <mxGeometry height="60" width="120" x="320" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="yWFzEtMsuZpx4kp7W01M-17" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;color: light-dark(rgb(255, 0, 0), rgb(144, 255, 144));&quot;&gt;YES&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="316" y="310" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,137 @@
+info:
+  name: Check email or username availability
+  type: http
+  seq: 1
+  tags:
+    - Authentication
+
+http:
+  method: GET
+  url: "{{API_BASE}}/{{API_VERSION}}/auth/available"
+  params:
+    - name: email
+      value: dev@bebagodfried.com
+      enabled: true
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response - email available
+    description: The email address is not taken
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/available"
+      method: GET
+      params:
+        - name: email
+          value: new.user@example.com
+          enabled: true
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "available": true
+          }
+  - name: 200 Response - email taken
+    description: The email address is already registered
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/available"
+      method: GET
+      params:
+        - name: email
+          value: dev@bebagodfried.com
+          enabled: true
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "available": false
+          }
+  - name: 200 Response - username available
+    description: The username is not taken
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/available"
+      method: GET
+      params:
+        - name: username
+          value: new.user
+          enabled: true
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "available": true
+          }
+  - name: 200 Response - username taken
+    description: The username is already registered
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/available"
+      method: GET
+      params:
+        - name: username
+          value: dev.admin
+          enabled: true
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "available": false
+          }
+  - name: 422 Response - missing parameter
+    description: Neither email nor username query parameter was provided
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/available"
+      method: GET
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "The email or username field is required."
+          }
+
+docs: |
+  Checks whether an email address or username is available for registration.
+  Pass exactly one query parameter: `email` or `username`.
+
+  Always returns `200` with `{"available": true|false}` — this endpoint intentionally
+  does not reveal whether a soft-deleted account holds the value.
+
+  Rate-limited to 10 requests per minute (shared with the other guest auth routes).
+  No authentication required.

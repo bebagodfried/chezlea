@@ -1,100 +1,119 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\CreateUserRequest;
-use App\Http\Requests\UpdateUserProfileRequest;
+use App\Http\Requests\ChangePasswordRequest;
+use App\Http\Requests\ConfirmEmailVerificationRequest;
+use App\Http\Requests\DeleteAccountRequest;
+use App\Http\Requests\Update2FARequest;
+use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
-use App\UseCases\DeleteUserUseCase;
-use App\UseCases\FindUsersUseCase;
-use App\UseCases\ListUsersUseCase;
-use App\UseCases\StoreUserUseCase;
-use App\UseCases\UpdateUserProfileUseCase;
+use App\UseCases\ChangePasswordUseCase;
+use App\UseCases\ConfirmEmailVerificationUseCase;
+use App\UseCases\DeleteAccountUseCase;
+use App\UseCases\GetAuthenticatedUserUseCase;
+use App\UseCases\RequestEmailVerificationUseCase;
+use App\UseCases\Toggle2FAUseCase;
+use App\UseCases\UpdateProfileUseCase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class UserController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(Request $request, ListUsersUseCase $listUsersUseCase): JsonResponse
+    public function __construct(
+        private readonly GetAuthenticatedUserUseCase $getAuthenticatedUserUseCase,
+        private readonly UpdateProfileUseCase $updateProfileUseCase,
+        private readonly ChangePasswordUseCase $changePasswordUseCase,
+        private readonly DeleteAccountUseCase $deleteAccountUseCase,
+        private readonly RequestEmailVerificationUseCase $requestEmailVerificationUseCase,
+        private readonly ConfirmEmailVerificationUseCase $confirmEmailVerificationUseCase,
+        private readonly Toggle2FAUseCase $toggle2FAUseCase,
+    ) {}
+
+    public function me(Request $request): JsonResponse
     {
-        $filters = $request->only([
-            'username',
-            'firstname',
-            'lastname'
-        ]);
+        return new JsonResponse(
+            data  : new UserResource($this->getAuthenticatedUserUseCase->execute($request->user())),
+            status: Response::HTTP_OK,
+        );
+    }
 
-        $perPage = $request->input('per_page', 12);
-
-        $users = $listUsersUseCase->paginate($perPage, $filters);
+    public function update(UpdateUserRequest $request): JsonResponse
+    {
+        $user = $this->updateProfileUseCase->execute($request->user(), $request->validated());
 
         return new JsonResponse(
-            data: [
-                'data' => UserResource::collection($users),
-                'meta' => [
-                    'currentPage'   => $users->currentPage(),
-                    'lastPage'      => $users->lastPage(),
-                    'perPage'       => $users->perPage(),
-                    'total'         => $users->total(),
-                ]
+            data  : new UserResource($user),
+            status: Response::HTTP_OK,
+        );
+    }
+
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        $result = $this->changePasswordUseCase->execute(
+            $request->user(),
+            $request->input('current_password'),
+            $request->input('password'),
+        );
+
+        return new JsonResponse(
+            data  : [
+                'success' => $result->success,
+                'message' => $result->message,
             ],
-            status: Response::HTTP_OK
+            status: $result->success ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY,
         );
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(CreateUserRequest $createUserRequest, StoreUserUseCase $storeUserUseCase)
+    public function destroy(DeleteAccountRequest $request): JsonResponse
     {
-        $user = $storeUserUseCase->execute($createUserRequest);
+        $this->deleteAccountUseCase->execute($request->user(), $request->input('password'));
+
+        return new JsonResponse(status: Response::HTTP_NO_CONTENT);
+    }
+
+    public function requestEmailVerification(Request $request): JsonResponse
+    {
+        $result = $this->requestEmailVerificationUseCase->execute($request->user());
+
+        if (! $result->success) {
+            return new JsonResponse(
+                data  : ['success' => $result->success, 'message' => $result->message],
+                status: Response::HTTP_BAD_REQUEST,
+            );
+        }
 
         return new JsonResponse(
-            data   : new UserResource($user),
-            status : Response::HTTP_CREATED
+            data  : ['success' => $result->success, 'otpToken' => $result->otpToken, 'message' => $result->message],
+            status: Response::HTTP_OK,
         );
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(int $userId, FindUsersUseCase $findUsersUseCase): JsonResponse
+    public function confirmEmailVerification(ConfirmEmailVerificationRequest $request): JsonResponse
     {
-        $user = $findUsersUseCase->findById($userId);
+        $result = $this->confirmEmailVerificationUseCase->execute(
+            $request->user(),
+            $request->input('otpToken'),
+            $request->input('otpCode'),
+        );
 
         return new JsonResponse(
-            data   : new UserResource($user),
-            status : Response::HTTP_OK
+            data  : ['success' => $result->success, 'message' => $result->message],
+            status: $result->success ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY,
         );
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateUserProfileRequest $updateUserProfileRequest, int $id, UpdateUserProfileUseCase $updateUserProfileUseCase): JsonResponse
+    public function update2FA(Update2FARequest $request): JsonResponse
     {
-        $user = $updateUserProfileUseCase->execute($updateUserProfileRequest, $id);
+        $user = $this->toggle2FAUseCase->execute($request->user(), (bool) $request->input('enabled'));
 
         return new JsonResponse(
-            data   : new UserResource($user),
-            status : Response::HTTP_OK
-        );
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(int $userId, DeleteUserUseCase $deleteUserUseCase)
-    {
-        $user = $deleteUserUseCase->execute($userId);
-
-        return new JsonResponse(
-            data   : new UserResource($user),
-            status : Response::HTTP_NO_CONTENT
+            data  : new UserResource($user),
+            status: Response::HTTP_OK,
         );
     }
 }

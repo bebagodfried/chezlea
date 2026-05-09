@@ -1,0 +1,108 @@
+info:
+  name: Refresh token pair
+  type: http
+  seq: 1
+  tags:
+    - Authentication
+
+http:
+  method: POST
+  url: "{{API_BASE}}/{{API_VERSION}}/auth/refresh"
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{API_REFRESH_TOKEN}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: New token pair
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/refresh"
+      method: POST
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "access_token": "11|bo1Ng9BgZWqawFXfb0brwIlrpAoFprylEqh7rzqScfcdcee6",
+            "refresh_token": "12|PpJyDFMnr0rBM9MRvD3u3lIdnlJi4vy7dWJuR8bQ878cc8a8",
+            "token_type": "Bearer",
+            "expires_in": 120,
+            "user": {
+              "id": 1,
+              "username": "dev.admin",
+              "firstname": "Watson",
+              "lastname": "Buckridge",
+              "email": "dev@bebagodfried.com"
+            }
+          }
+  - name: 403 Response
+    description: Forbidden (insufficient abilities)
+    request:
+      url: "{{baseUrl}}/auth/refresh"
+      method: POST
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Access denied."
+          }
+  - name: 401 Response
+    description: Unauthorized (invalid or missing credentials)
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/refresh"
+      method: POST
+      headers:
+        - name: Accept
+          value: application/json
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: server
+          value: nginx/1.29.8
+        - name: content-type
+          value: application/json
+        - name: transfer-encoding
+          value: chunked
+        - name: connection
+          value: keep-alive
+        - name: x-powered-by
+          value: PHP/8.4.20
+        - name: cache-control
+          value: no-cache, private
+        - name: date
+          value: Fri, 01 May 2026 12:54:38 GMT
+        - name: access-control-allow-origin
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Unauthenticated"
+          }
+
+docs: |
+  Requires a valid refresh token (Bearer) with ability `api:refresh`.
+  The old refresh token is revoked and a new token pair is issued.
