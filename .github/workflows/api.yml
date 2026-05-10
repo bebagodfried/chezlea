@@ -83,7 +83,7 @@ jobs:
         run: php artisan test
         env:
           REDIS_HOST: 127.0.0.1
-
+      
       - name: Run Pint
         run: pint
 
