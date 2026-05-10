@@ -6,11 +6,15 @@ namespace App\Providers;
 
 use App\Interfaces\OtpServiceInterface;
 use App\Interfaces\PasswordResetTokenServiceInterface;
+use App\Interfaces\PermissionRepositoryInterface;
+use App\Interfaces\RoleRepositoryInterface;
 use App\Interfaces\SettingRepositoryInterface;
 use App\Interfaces\SettingsServiceInterface;
 use App\Interfaces\TokenCreationServiceInterface;
 use App\Interfaces\TokenRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
+use App\Repositories\PermissionRepository;
+use App\Repositories\RoleRepository;
 use App\Repositories\SettingRepository;
 use App\Repositories\TokenRepository;
 use App\Repositories\UserRepository;
@@ -25,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(OtpServiceInterface::class, RedisOtpService::class);
+        $this->app->bind(RoleRepositoryInterface::class, RoleRepository::class);
+        $this->app->bind(PermissionRepositoryInterface::class, PermissionRepository::class);
         $this->app->bind(UserRepositoryInterface::class, UserRepository::class);
         $this->app->bind(TokenRepositoryInterface::class, TokenRepository::class);
         $this->app->bind(TokenCreationServiceInterface::class, TokenCreationService::class);
