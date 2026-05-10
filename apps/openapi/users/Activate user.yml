@@ -1,0 +1,156 @@
+info:
+  name: Activate user
+  type: http
+  seq: 6
+  tags:
+    - Users
+
+http:
+  method: PATCH
+  url: "{{API_BASE}}/{{API_VERSION}}/users/:id/activate"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: id
+      value: "2"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "active": true
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response - activated
+    description: User activated successfully
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users/2/activate"
+      method: PATCH
+      headers:
+        - name: Accept
+          value: application/json
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "active": true
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "id": 2,
+            "username": "john_doe",
+            "firstname": "John",
+            "lastname": "Doe",
+            "email": "john@example.com",
+            "email_verified_at": null,
+            "active": true,
+            "two_fa_enabled": false
+          }
+  - name: 200 Response - deactivated
+    description: User deactivated — they can no longer log in
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users/2/activate"
+      method: PATCH
+      headers:
+        - name: Accept
+          value: application/json
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "active": false
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "id": 2,
+            "username": "john_doe",
+            "firstname": "John",
+            "lastname": "Doe",
+            "email": "john@example.com",
+            "email_verified_at": null,
+            "active": false,
+            "two_fa_enabled": false
+          }
+  - name: 404 Response
+    description: User not found
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users/9999/activate"
+      method: PATCH
+      body:
+        type: json
+        data: |-
+          {
+            "active": false
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Not Found"
+          }
+  - name: 403 Response
+    description: Forbidden — authenticated but not an admin
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users/2/activate"
+      method: PATCH
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "You do not have permission to perform this action."
+          }
+
+docs: |
+  Activates or deactivates a user without deleting their account.
+
+  Send `"active": true` to re-enable a suspended user, or `"active": false` to
+  prevent them from logging in. An inactive user's existing tokens remain in the
+  database but the login flow rejects them at the `active` check.
+
+  Defaults to `true` if the `active` field is omitted from the request body.
+
+  Requires an admin access token.

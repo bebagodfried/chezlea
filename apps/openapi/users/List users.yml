@@ -1,0 +1,171 @@
+info:
+  name: List users
+  type: http
+  seq: 3
+  tags:
+    - Users
+
+http:
+  method: GET
+  url: "{{API_BASE}}/{{API_VERSION}}/users"
+  headers:
+    - name: Accept
+      value: application/json
+  params:
+    - name: active
+      value: "true"
+      type: query
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: Paginated list of all users
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users"
+      method: GET
+      headers:
+        - name: Accept
+          value: application/json
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": [
+              {
+                "id": 1,
+                "username": "admin",
+                "firstname": "Alice",
+                "lastname": "Smith",
+                "email": "alice@example.com",
+                "email_verified_at": "2024-01-01T00:00:00+00:00",
+                "active": true,
+                "two_fa_enabled": false
+              },
+              {
+                "id": 2,
+                "username": "john_doe",
+                "firstname": "John",
+                "lastname": "Doe",
+                "email": "john@example.com",
+                "email_verified_at": null,
+                "active": false,
+                "two_fa_enabled": false
+              }
+            ],
+            "links": {
+              "first": "http://localhost/api/v1/users?page=1",
+              "last": "http://localhost/api/v1/users?page=1",
+              "prev": null,
+              "next": null
+            },
+            "meta": {
+              "current_page": 1,
+              "from": 1,
+              "last_page": 1,
+              "per_page": 15,
+              "to": 2,
+              "total": 2
+            }
+          }
+  - name: 200 Response - filtered by active
+    description: List only active users using the ?active= query parameter
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users?active=true"
+      method: GET
+      headers:
+        - name: Accept
+          value: application/json
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": [
+              {
+                "id": 1,
+                "username": "admin",
+                "firstname": "Alice",
+                "lastname": "Smith",
+                "email": "alice@example.com",
+                "email_verified_at": "2024-01-01T00:00:00+00:00",
+                "active": true,
+                "two_fa_enabled": false
+              }
+            ],
+            "links": {
+              "first": "http://localhost/api/v1/users?page=1",
+              "last": "http://localhost/api/v1/users?page=1",
+              "prev": null,
+              "next": null
+            },
+            "meta": {
+              "current_page": 1,
+              "from": 1,
+              "last_page": 1,
+              "per_page": 15,
+              "to": 1,
+              "total": 1
+            }
+          }
+  - name: 403 Response
+    description: Forbidden — authenticated but not an admin
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users"
+      method: GET
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "You do not have permission to perform this action."
+          }
+  - name: 401 Response
+    description: Unauthorized — missing or invalid token
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Unauthenticated."
+          }
+
+docs: |
+  Returns a paginated list of all users.
+
+  **Query parameters:**
+  - `active` (boolean, optional) — filter by active status (`true` or `false`)
+  - `page` (integer, optional) — page number (default: 1)
+
+  Requires an admin access token (`is_admin: true` on the user).
