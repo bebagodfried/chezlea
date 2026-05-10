@@ -34,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->renderable(function (NotFoundHttpException $e, $request) {
             if ($request->is('api/*')) {
                 throw new GravelException(
-                    message : __('auth.required'),
+                    message : __('http-statuses.404'),
                     code    : Response::HTTP_NOT_FOUND,
                 );
             }
@@ -56,15 +56,6 @@ return Application::configure(basePath: dirname(__DIR__))
                     code    : Response::HTTP_UNPROCESSABLE_ENTITY,
                     errors  : json_encode($e->errors()),
                 );
-            }
-        });
-
-        $exceptions->renderable(function (ValidationException $e, $request) {
-            if ($request->is('api/*')) {
-                return response()->json([
-                    'message' => __('The given data was invalid.'),
-                    'errors'  => $e->errors(),
-                ], 422);
             }
         });
     })->create();

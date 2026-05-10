@@ -1,0 +1,104 @@
+info:
+  name: Delete user
+  type: http
+  seq: 7
+  tags:
+    - Users
+
+http:
+  method: DELETE
+  url: "{{API_BASE}}/{{API_VERSION}}/users/:id"
+  headers:
+    - name: Accept
+      value: application/json
+  params:
+    - name: id
+      value: "2"
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 204 Response
+    description: User deleted successfully — no content returned
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users/2"
+      method: DELETE
+      headers:
+        - name: Accept
+          value: application/json
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: 404 Response
+    description: User not found
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users/9999"
+      method: DELETE
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Not Found"
+          }
+  - name: 403 Response
+    description: Forbidden — authenticated but not an admin
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users/2"
+      method: DELETE
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "You do not have permission to perform this action."
+          }
+  - name: 401 Response
+    description: Unauthorized — missing or invalid token
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/users/2"
+      method: DELETE
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Unauthenticated."
+          }
+
+docs: |
+  Deletes a user by ID. The `User` model uses soft deletes (`SoftDeletes` trait),
+  so the record is flagged with `deleted_at` rather than removed from the database.
+
+  Soft-deleted users are excluded from all queries by default (including `GET /users`
+  and route model binding), so they effectively disappear from the API immediately.
+
+  Returns 204 No Content on success.
+
+  Requires an admin access token.
