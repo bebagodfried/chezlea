@@ -116,6 +116,13 @@ class UserRepository implements UserRepositoryInterface
         return $this->user->query()->where('username', $username)->exists();
     }
 
+    public function setActive(User $user, bool $active): bool
+    {
+        $user->active = $active;
+
+        return $user->save();
+    }
+
     public function delete(User $user): void
     {
         $user->delete();

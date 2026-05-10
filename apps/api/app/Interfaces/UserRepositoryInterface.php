@@ -33,5 +33,7 @@ interface UserRepositoryInterface
 
     public function existsByUsername(string $username): bool;
 
+    public function setActive(User $user, bool $active): bool;
+
     public function delete(User $user): void;
 }
