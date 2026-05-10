@@ -1,0 +1,66 @@
+info:
+  name: Overview
+  type: http
+  seq: 1
+  tags:
+    - General
+
+http:
+  method: GET
+  url: "{{API_BASE}}/{{API_VERSION}}"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: API metadata — no authentication required
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}"
+      method: GET
+      headers:
+        - name: Accept
+          value: application/json
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "name": "Gravel API",
+            "version": 1.0,
+            "description": "Gravel v1.0 - Laravel enhanced base API for monorepo applications.",
+            "author": "Béba Godfried A.",
+            "maintainer": "Béba Godfried A.",
+            "support": "support@bebagodfried.com",
+            "license": "MIT",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+            "environment": "production",
+            "timestamp": "2026-05-10T12:00:00+00:00"
+          }
+
+docs: |
+  Public endpoint — no token required.
+
+  Returns metadata about the running API instance sourced from `config/api.php`:
+  - `name` — API name (`API_NAME`)
+  - `version` — API version number (`API_VERSION`)
+  - `description` — one-line description (`API_DESCRIPTION`)
+  - `author` — original author (`API_AUTHOR`)
+  - `maintainer` — current maintainer (`API_MAINTAINER`)
+  - `support` — support email (`API_SUPPORT`)
+  - `license` — license identifier (`API_LICENSE`)
+  - `license_url` — license URL (`API_LICENSE_URL`)
+  - `environment` — Laravel app environment (`APP_ENV`)
+  - `timestamp` — current server time in ISO 8601 format
