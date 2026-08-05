@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Exceptions\GravelException;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureIsAdmin;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -45,6 +46,15 @@ return Application::configure(basePath: dirname(__DIR__))
                 throw new GravelException(
                     message : __('auth.required'),
                     code    : Response::HTTP_UNAUTHORIZED,
+                );
+            }
+        });
+
+        $exceptions->renderable(function (AuthorizationException $e, $request) {
+            if ($request->is('api/*')) {
+                throw new GravelException(
+                    message : __('http-statuses.403'),
+                    code    : Response::HTTP_FORBIDDEN,
                 );
             }
         });

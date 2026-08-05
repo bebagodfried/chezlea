@@ -9,7 +9,7 @@ $apiAuthor      = env('API_AUTHOR', 'Béba Godfried A.');
 $apiMaintainer  = env('API_MAINTAINER', 'Béba Godfried A.');
 $apiSupport     = env('API_SUPPORT', 'support@bebagodfried.com');
 $apiUrl         = env('API_URL', 'http://127.0.0.1:8000') . "/api/v{$apiVersion}";
-$apiLicense     = env('API_LICENSE', 'MIT');
+$apiLicense     = env('API_LICENSE', 'CC BY-SA 4.0');
 $apiLicenseUrl  = env('API_LICENSE_URL', 'https://creativecommons.org/licenses/by-sa/4.0');
 
 return [

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 /**
  * Protected routes
  */
-Route::middleware('auth:sanctum')->prefix('auth')->group(function () {
+Route::middleware(['auth:sanctum', 'email.verified'])->prefix('auth')->group(function () {
     Route::middleware('abilities:api:refresh')->group(function () {
         Route::post('refresh', [AuthController::class, 'refresh']);
     });
@@ -24,15 +24,20 @@ Route::middleware('auth:sanctum')->prefix('auth')->group(function () {
         // Current user
         Route::get('user', [UserController::class, 'me']);
         Route::put('user', [UserController::class, 'update']);
-        Route::put('user/password', [UserController::class, 'changePassword']);
-        Route::put('user/2fa', [UserController::class, 'update2FA']);
-        Route::delete('user', [UserController::class, 'destroy']);
 
-        // Email verification
-        Route::post('user/email/verify', [UserController::class, 'requestEmailVerification']);
-        Route::post('user/email/confirm', [UserController::class, 'confirmEmailVerification']);
+        Route::middleware('throttle:10,1')->group(function () {
+            Route::put('user/password', [UserController::class, 'changePassword']);
+            Route::put('user/2fa', [UserController::class, 'update2FA']);
+            Route::delete('user', [UserController::class, 'destroy']);
+        });
 
-        // Logout current session
-        Route::delete('logout', [AuthController::class, 'logout']);
+        // Email verification - must stay reachable before the email is verified
+        Route::withoutMiddleware('email.verified')->middleware('throttle:10,1')->group(function () {
+            Route::post('user/email/verify', [UserController::class, 'requestEmailVerification']);
+            Route::post('user/email/confirm', [UserController::class, 'confirmEmailVerification']);
+        });
+
+        // Logout current session - must stay reachable regardless of verification status
+        Route::withoutMiddleware('email.verified')->delete('logout', [AuthController::class, 'logout']);
     });
 });
