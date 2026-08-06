@@ -32,10 +32,10 @@ class OtpNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->line('The introduction to the notification.')
-            ->line('Your OTP token is: ' . $this->code)
-            ->action('Notification Action', url('/'))
-            ->line('Thank you for using our application!');
+            ->subject('Your verification code')
+            ->line('Here is your one-time verification code:')
+            ->line('**' . $this->code . '**')
+            ->line('This code will expire shortly. If you did not request it, you can safely ignore this email.');
     }
 
     /**

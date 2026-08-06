@@ -4,13 +4,23 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Models\User;
+
 class UserPolicy
 {
     /**
-     * Create a new policy instance.
+     * An admin cannot delete their own account through the admin management endpoints.
      */
-    public function __construct()
+    public function delete(User $actor, User $target): bool
     {
-        //
+        return $actor->isNot($target);
+    }
+
+    /**
+     * An admin cannot deactivate their own account through the admin management endpoints.
+     */
+    public function deactivate(User $actor, User $target): bool
+    {
+        return $actor->isNot($target);
     }
 }

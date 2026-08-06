@@ -65,6 +65,13 @@ readonly class RefreshTokenUseCase
             );
         }
 
+        if (! $user->active) {
+            throw new GravelException(
+                message : __('auth.failed'),
+                code    : Response::HTTP_UNAUTHORIZED,
+            );
+        }
+
         $this->tokenRepository->deleteUserToken($user, $currentRefreshToken);
 
         $auth = $this->tokenCreationService->createNewTokenPair($user);

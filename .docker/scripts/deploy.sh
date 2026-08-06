@@ -43,6 +43,14 @@ fi
 if [ ! -f ./apps/api/.env ]; then
     cp ./apps/api/.env.example ./apps/api/.env
     sed -i 's/^DB_HOST=127.0.0.1/DB_HOST=postgres/' ./apps/api/.env
+    sed -i "s/^APP_ENV=.*/APP_ENV=$APP_ENV/" ./apps/api/.env
+
+    if [[ $APP_ENV == 'local' || $APP_ENV == 'dev' ]]; then
+        sed -i 's/^APP_DEBUG=.*/APP_DEBUG=true/' ./apps/api/.env
+    else
+        sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/' ./apps/api/.env
+    fi
+
     echo " ✔  API env created"
 
 else
@@ -77,14 +85,20 @@ else
     DOCKER_COMPOSE_FILE='docker-compose.yml'
 fi
 
-APP_ENV=$($APP_ENV) $DOCKER_COMPOSE_CMD -p gravel -f $DOCKER_COMPOSE_FILE up --build -d
+APP_ENV=$APP_ENV $DOCKER_COMPOSE_CMD -p gravel -f $DOCKER_COMPOSE_FILE up --build -d
 
 # INITIATE GRAVEL API
 # -----------------------------------------------------------------------------
 docker exec -u root gravel chown -R user:root storage bootstrap/cache vendor
 docker exec gravel chmod -R 775 storage bootstrap/cache
 docker exec gravel ./artisan key:generate --env $1
-docker exec gravel ./artisan migrate:fresh --seed --force
+
+if [[ $APP_ENV == 'local' || $APP_ENV == 'dev' ]]; then
+    docker exec gravel ./artisan migrate:fresh --seed --force
+
+else
+    docker exec gravel ./artisan migrate --force
+fi
 
 echo -e "\nCompleted"
 exit 0

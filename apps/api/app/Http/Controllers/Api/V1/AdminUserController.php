@@ -59,7 +59,12 @@ class AdminUserController extends Controller
 
     public function activate(Request $request, User $user): JsonResponse
     {
-        $active  = (bool) $request->input('active', true);
+        $active = (bool) $request->input('active', true);
+
+        if (! $active) {
+            $this->authorize('deactivate', $user);
+        }
+
         $updated = $this->toggleUserActivationUseCase->execute($user, $active);
 
         return new JsonResponse(
@@ -70,6 +75,8 @@ class AdminUserController extends Controller
 
     public function destroy(User $user): JsonResponse
     {
+        $this->authorize('delete', $user);
+
         $this->adminDeleteUserUseCase->execute($user);
 
         return new JsonResponse(status: Response::HTTP_NO_CONTENT);
