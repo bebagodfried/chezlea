@@ -10,10 +10,12 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -65,6 +67,19 @@ return Application::configure(basePath: dirname(__DIR__))
                     message : __('http-statuses.422'),
                     code    : Response::HTTP_UNPROCESSABLE_ENTITY,
                     errors  : json_encode($e->errors()),
+                );
+            }
+        });
+
+        $exceptions->renderable(function (Throwable $e, $request) {
+            if ($request->is('api/*')) {
+                $status = $e instanceof HttpExceptionInterface
+                    ? $e->getStatusCode()
+                    : Response::HTTP_INTERNAL_SERVER_ERROR;
+
+                throw new GravelException(
+                    message: __(Lang::has("http-statuses.{$status}") ? "http-statuses.{$status}" : 'http-statuses.500'),
+                    code   : $status,
                 );
             }
         });
