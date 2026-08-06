@@ -8,9 +8,15 @@
     "herd_mcp": false,
     "mcp": true,
     "nightwatch_mcp": false,
+    "packages": [
+        "spatie/laravel-permission"
+    ],
     "sail": false,
     "skills": [
+        "infer-conventions",
         "laravel-best-practices",
-        "pest-testing"
+        "pest-testing",
+        "tailwindcss-development",
+        "laravel-permission-development"
     ]
 }
