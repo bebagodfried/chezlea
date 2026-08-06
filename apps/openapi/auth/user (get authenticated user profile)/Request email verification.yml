@@ -1,0 +1,89 @@
+info:
+  name: Request email verification
+  type: http
+  seq: 5
+  tags:
+    - User
+
+http:
+  method: POST
+  url: "{{API_BASE}}/{{API_VERSION}}/auth/user/email/verify"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: OTP sent to the user's email address
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/user/email/verify"
+      method: POST
+      headers:
+        - name: Accept
+          value: application/json
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "otpToken": "a3f82c1d-94e7-4b6a-bc31-8d5f20e1c9a7",
+            "message": "A verification code has been sent to dev@bebagodfried.com."
+          }
+  - name: 400 Response - Already verified
+    description: Email address has already been verified
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/user/email/verify"
+      method: POST
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Your email address is already verified."
+          }
+  - name: 401 Response
+    description: Unauthorized (invalid or missing token)
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/user/email/verify"
+      method: POST
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Unauthenticated."
+          }
+
+docs: |
+  Sends a 6-digit OTP to the authenticated user's email address to begin the verification flow.
+
+  Returns an `otpToken` that must be passed along with the OTP code to `POST /auth/user/email/confirm`.
+  The OTP expires in 5 minutes (configurable via `OTP_TTL`) and allows up to 5 attempts.
+
+  Returns `400` immediately if the email is already verified.
+  Requires an access token with ability `api:access`.

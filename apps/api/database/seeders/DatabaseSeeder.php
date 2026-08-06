@@ -1,10 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -17,9 +20,29 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call(RoleSeeder::class);
+
+        $adminPassword = env('ADMIN_SEED_PASSWORD');
+
+        if (! $adminPassword) {
+            if (app()->environment('production')) {
+                throw new RuntimeException(
+                    'ADMIN_SEED_PASSWORD must be set explicitly before seeding an admin account in production.',
+                );
+            }
+
+            $adminPassword = 'Secret@123';
+        }
+
+        $admin = User::factory()->create([
+            'username' => 'dev.admin',
+            'email'    => 'dev@bebagodfried.com',
+            'password' => $adminPassword,
+            'active'   => true,
         ]);
+
+        $admin->assignRole('admin');
+
+        $this->call(SettingSeeder::class);
     }
 }

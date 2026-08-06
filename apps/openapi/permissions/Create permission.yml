@@ -1,0 +1,112 @@
+info:
+  name: Create permission
+  type: http
+  seq: 2
+  tags:
+    - Permissions
+
+http:
+  method: POST
+  url: "{{API_BASE}}/{{API_VERSION}}/permissions"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "posts:write"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 201 Response
+    description: Permission created
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/permissions"
+      method: POST
+      headers:
+        - name: Accept
+          value: application/json
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "name": "posts:write"
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": {
+              "id": 3,
+              "name": "posts:write",
+              "guard_name": "web"
+            }
+          }
+  - name: 422 Response - name taken
+    description: A permission with that name already exists
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/permissions"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "name": "settings:read"
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "The name has already been taken.",
+            "errors": {
+              "name": ["The name has already been taken."]
+            }
+          }
+  - name: 403 Response
+    description: Forbidden — authenticated but not an admin
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/permissions"
+      method: POST
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "You do not have permission to perform this action."
+          }
+
+docs: |
+  Creates a new permission. Convention is `resource:action` (e.g. `posts:write`,
+  `users:delete`), but any unique string is accepted.
+
+  After creating a permission, assign it to roles via `PUT /roles/{role}/permissions`.
+  Requires an admin access token.

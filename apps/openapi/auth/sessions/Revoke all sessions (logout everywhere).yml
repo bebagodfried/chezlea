@@ -1,0 +1,57 @@
+info:
+  name: Revoke all sessions (logout everywhere)
+  type: http
+  seq: 2
+  tags:
+    - Sessions
+
+http:
+  method: DELETE
+  url: "{{API_BASE}}/{{API_VERSION}}/auth/sessions"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 204 Response
+    description: All sessions revoked
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/sessions"
+      method: DELETE
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: 401 Response
+    description: Unauthorized (invalid or missing token)
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/sessions"
+      method: DELETE
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Unauthenticated."
+          }
+
+docs: |
+  Revokes **all** active tokens for the authenticated user across every device.
+  Use this after a suspected account compromise or to enforce a full re-login.
+
+  Requires an access token with ability `api:access`.

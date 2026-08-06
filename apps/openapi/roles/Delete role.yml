@@ -1,0 +1,96 @@
+info:
+  name: Delete role
+  type: http
+  seq: 4
+  tags:
+    - Roles
+
+http:
+  method: DELETE
+  url: "{{API_BASE}}/{{API_VERSION}}/roles/:id"
+  headers:
+    - name: Accept
+      value: application/json
+  params:
+    - name: id
+      value: "3"
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 204 Response
+    description: Role deleted successfully
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles/3"
+      method: DELETE
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: 403 Response - protected role
+    description: Seed-defined roles (admin, user) cannot be deleted
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles/1"
+      method: DELETE
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "You do not have permission to perform this action."
+          }
+  - name: 404 Response
+    description: Role not found
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles/9999"
+      method: DELETE
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "The selected value is invalid."
+          }
+  - name: 403 Response - not admin
+    description: Forbidden — authenticated but not an admin
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/roles/3"
+      method: DELETE
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "You do not have permission to perform this action."
+          }
+
+docs: |
+  Deletes a role by ID. Any users currently assigned this role will lose it.
+
+  The seed-defined roles `admin` and `user` are protected and cannot be deleted.
+  Requires an admin access token.

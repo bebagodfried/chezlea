@@ -1,13 +1,22 @@
 {
     "agents": [
-        "copilot"
+        "copilot",
+        "claude"
     ],
+    "cloud": false,
     "guidelines": true,
     "herd_mcp": false,
     "mcp": true,
     "nightwatch_mcp": false,
+    "packages": [
+        "spatie/laravel-permission"
+    ],
     "sail": false,
     "skills": [
-        "pest-testing"
+        "infer-conventions",
+        "laravel-best-practices",
+        "pest-testing",
+        "tailwindcss-development",
+        "laravel-permission-development"
     ]
 }

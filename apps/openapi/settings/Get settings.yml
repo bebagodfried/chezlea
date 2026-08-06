@@ -1,0 +1,161 @@
+info:
+  name: Get settings
+  type: http
+  seq: 1
+  tags:
+    - Settings
+
+http:
+  method: GET
+  url: "{{API_BASE}}/{{API_VERSION}}/settings"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: Full list of application settings grouped by domain
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/settings"
+      method: GET
+      headers:
+        - name: Accept
+          value: application/json
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": [
+              {
+                "key": "otp_ttl",
+                "value": 300,
+                "type": "integer",
+                "group": "otp",
+                "label": "OTP TTL",
+                "description": "OTP expiry in seconds.",
+                "is_readonly": false
+              },
+              {
+                "key": "otp_allowed_attempts",
+                "value": 5,
+                "type": "integer",
+                "group": "otp",
+                "label": "Max OTP Attempts",
+                "description": "Max failed OTP attempts before the code is revoked.",
+                "is_readonly": false
+              },
+              {
+                "key": "otp_warning_attempts",
+                "value": 3,
+                "type": "integer",
+                "group": "otp",
+                "label": "OTP Warning Threshold",
+                "description": "Remaining attempts count at which a warning is shown.",
+                "is_readonly": false
+              },
+              {
+                "key": "token_access_ttl",
+                "value": 120,
+                "type": "integer",
+                "group": "token",
+                "label": "Access Token TTL",
+                "description": "Access token expiry in minutes.",
+                "is_readonly": false
+              },
+              {
+                "key": "token_refresh_ttl",
+                "value": 10080,
+                "type": "integer",
+                "group": "token",
+                "label": "Refresh Token TTL",
+                "description": "Refresh token expiry in minutes.",
+                "is_readonly": false
+              },
+              {
+                "key": "app_name",
+                "value": "Gravel API",
+                "type": "string",
+                "group": "app",
+                "label": "App Name",
+                "description": "Application display name.",
+                "is_readonly": false
+              },
+              {
+                "key": "app_env",
+                "value": "local",
+                "type": "string",
+                "group": "app",
+                "label": "App Environment",
+                "description": "Application environment (local, staging, production).",
+                "is_readonly": true
+              },
+              {
+                "key": "app_debug",
+                "value": true,
+                "type": "boolean",
+                "group": "app",
+                "label": "Debug Mode",
+                "description": "Enable application debug mode. Disable in production.",
+                "is_readonly": false
+              }
+            ]
+          }
+  - name: 403 Response
+    description: Forbidden — authenticated but not an admin
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/settings"
+      method: GET
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "message": "You do not have permission to perform this action."
+          }
+  - name: 401 Response
+    description: Unauthorized (invalid or missing token)
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/settings"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: content-type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Unauthenticated."
+          }
+
+docs: |
+  Returns all application settings with their current database-persisted values.
+
+  Settings are grouped into three domains:
+  - **otp** — OTP TTL (seconds), max attempts, warning threshold
+  - **token** — access and refresh token TTLs (minutes)
+  - **app** — application name, environment (read-only), and debug mode
+
+  `is_readonly: true` settings are visible but cannot be modified via `PATCH /settings`.
+  Requires an admin access token (`is_admin: true` on the user).

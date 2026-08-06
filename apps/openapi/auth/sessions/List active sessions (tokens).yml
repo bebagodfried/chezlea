@@ -1,0 +1,76 @@
+info:
+  name: List active sessions (tokens)
+  type: http
+  seq: 1
+  tags:
+    - Sessions
+
+http:
+  method: GET
+  url: "{{API_BASE}}/{{API_VERSION}}/auth/sessions"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: List of sessions
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/sessions"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "id": 14,
+              "name": "refresh_token:dev.admin",
+              "abilities": [
+                "api:refresh"
+              ],
+              "last_used_at": null,
+              "expires_at": "2026-05-01T16:44:21.000000Z",
+              "created_at": "2026-05-01T14:44:21.000000Z"
+            },
+            {
+              "id": 13,
+              "name": "access_token:dev.admin",
+              "abilities": [
+                "api:access"
+              ],
+              "last_used_at": "2026-05-01T14:48:43.000000Z",
+              "expires_at": "2026-05-01T16:44:21.000000Z",
+              "created_at": "2026-05-01T14:44:21.000000Z"
+            }
+          ]
+  - name: 401 Response
+    description: Unauthorized (invalid or missing credentials)
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/sessions"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Unauthenticated."
+          }

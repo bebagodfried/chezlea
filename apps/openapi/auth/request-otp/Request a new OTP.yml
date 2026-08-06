@@ -1,0 +1,162 @@
+info:
+  name: Request a new OTP
+  type: http
+  seq: 1
+  tags:
+    - Authentication
+
+http:
+  method: POST
+  url: "{{API_BASE}}/{{API_VERSION}}/auth/request-otp"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |
+      {
+        "email": "dev@bebagodfried.com"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: OTP Sent
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/request-otp"
+      method: POST
+      headers:
+        - name: Accept
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "email": "dev@bebagodfried.com"
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: server
+          value: nginx/1.29.8
+        - name: content-type
+          value: application/json
+        - name: transfer-encoding
+          value: chunked
+        - name: connection
+          value: keep-alive
+        - name: x-powered-by
+          value: PHP/8.4.20
+        - name: cache-control
+          value: no-cache, private
+        - name: date
+          value: Fri, 01 May 2026 08:21:01 GMT
+        - name: access-control-allow-origin
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "success": true,
+            "otpToken": "103ad9c7-8b8e-4bd2-b722-47c52ebc5333",
+            "message": "A verification code has been sent to dev@bebagodfried.com."
+          }
+  - name: 400 Response
+    description: Bad request (validation error)
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/request-otp"
+      method: POST
+      headers:
+        - name: Accept
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "email": null
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: server
+          value: nginx/1.29.8
+        - name: content-type
+          value: application/json
+        - name: transfer-encoding
+          value: chunked
+        - name: connection
+          value: keep-alive
+        - name: x-powered-by
+          value: PHP/8.4.20
+        - name: cache-control
+          value: no-cache, private
+        - name: date
+          value: Fri, 01 May 2026 12:28:03 GMT
+        - name: access-control-allow-origin
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "Unprocessable Entity",
+            "errors": {
+              "email": [
+                "The email field must be a valid email address.",
+                "The email field is required when username is not present."
+              ]
+            }
+          }
+  - name: 404 Response
+    description: User not found (if tracking is disabled, this may be suppressed)
+    request:
+      url: "{{API_BASE}}/{{API_VERSION}}/auth/request-otp"
+      method: POST
+      headers:
+        - name: Accept
+          value: application/json
+      body:
+        type: json
+        data: |
+          {
+            "email": "nonexisting@gravel.mail"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: server
+          value: nginx/1.29.8
+        - name: content-type
+          value: application/json
+        - name: transfer-encoding
+          value: chunked
+        - name: connection
+          value: keep-alive
+        - name: x-powered-by
+          value: PHP/8.4.20
+        - name: cache-control
+          value: no-cache, private
+        - name: date
+          value: Fri, 01 May 2026 12:33:17 GMT
+        - name: access-control-allow-origin
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "success": false,
+            "message": "The verification credentials do not match our records."
+          }
+
+docs: |
+  Generates and sends (via email) a one-time password for the given identifier.
+  Useful for resending an expired or lost OTP.
