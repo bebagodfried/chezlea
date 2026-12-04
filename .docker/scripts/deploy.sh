@@ -65,6 +65,14 @@ else
     echo " ✔  Database env already exists"
 fi
 
+if [ ! -f .docker/redis/.env ]; then
+    cp .docker/redis/.env.example .docker/redis/.env
+    echo " ✔  Redis env created"
+
+else
+    echo " ✔  Redis env already exists"
+fi
+
 if [ ! -f .docker/pgadmin/.env ]; then
     cp .docker/pgadmin/.env.example .docker/pgadmin/.env
     echo " ✔  PgAdmin env created"
@@ -89,9 +97,11 @@ APP_ENV=$APP_ENV $DOCKER_COMPOSE_CMD -p gravel -f $DOCKER_COMPOSE_FILE up --buil
 
 # INITIATE GRAVEL API
 # -----------------------------------------------------------------------------
-docker exec -u root gravel chown -R user:root storage bootstrap/cache vendor
-docker exec gravel chmod -R 775 storage bootstrap/cache
-docker exec gravel ./artisan key:generate --env $1
+# docker exec -u root gravel chown -R user:root storage bootstrap/cache vendor
+# docker exec gravel chmod -R 775 storage bootstrap/cache
+KEY=$(docker exec gravel ./artisan key:generate --env $1 --show)
+sed -i "s|^APP_KEY=.*|APP_KEY=${KEY}|" ./apps/api/.env
+grep -c '^APP_KEY=base64:'  ./apps/api/.env
 
 if [[ $APP_ENV == 'local' || $APP_ENV == 'dev' ]]; then
     docker exec gravel ./artisan migrate:fresh --seed --force
