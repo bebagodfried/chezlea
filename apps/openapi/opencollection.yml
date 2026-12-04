@@ -1,7 +1,7 @@
 opencollection: 1.0.0
 
 info:
-  name: Gravel V1.0
+  name: Chez lea V1.0
 config:
   proxy:
     inherit: true

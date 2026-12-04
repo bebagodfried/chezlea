@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Chez Léa web
 
-## Getting Started
+Next.js front end for the Chez Léa ERP. It talks to the Laravel API over HTTP and
+keeps auth tokens in `httpOnly` cookies.
 
-First, run the development server:
+## Local development
+
+The API must be running on `http://localhost:8000` (see the Docker setup at the
+repository root).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+cp .env.example .env.local
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The app runs on [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`API_URL` in `.env.local` is the server-side base URL of the API. Browser
+requests to `/api/*` are rewritten to `${API_URL}/api/*` by `next.config.ts`, and
+Server Actions call the API directly so bearer tokens never reach the client.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Auth flows
 
-## Learn More
+- Password sign-in, with a one-time code step when 2FA is enabled server-side.
+- Admin-only user creation, followed by email verification by the new user.
+- Forgot password: email code, then a new password.
+- Dashboard profile editing, password change, session revocation and sign-out.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Access tokens are refreshed transparently by `proxy.ts` while the refresh token is
+still valid. Stale tokens that the API rejects are cleared through the
+`/session-expired` route before returning to the sign-in page.

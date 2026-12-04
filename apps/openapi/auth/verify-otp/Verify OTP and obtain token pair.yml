@@ -15,8 +15,8 @@ http:
     type: json
     data: |
       {
-        "otpToken": "12312bc2-31f9-4a60-8c4a-a2a81baaa049",
-        "otpCode": "481811"
+        "otpToken": "d68cd84d-0f4a-4d04-9ad5-d9fb6574d529",
+        "otpCode": "497536"
       }
   auth: inherit
 
@@ -25,6 +25,7 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true
 
 examples:
   - name: 201 Response
