@@ -56,7 +56,7 @@ else
 fi
 
 if [ -d ./apps/api/vendor ]; then
-    docker exec -d gravel rm -rf /var/www/vendor
+    docker exec -d ${APP_NAME:-gravel} rm -rf /var/www/vendor
     echo " ✔  API vendor deleted"
 else
     echo " ✘  API vendor not found" 
@@ -65,7 +65,7 @@ fi
 echo
 # START DOCKER
 # -----------------------------------------------------------------------------
-$DOCKER_COMPOSE_CMD -p gravel down
+$DOCKER_COMPOSE_CMD -p ${APP_NAME:-gravel} down
 
 echo -e "\nCompleted"
 exit 0

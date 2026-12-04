@@ -106,9 +106,9 @@ services:
     build:
       context: .
       dockerfile: .docker/mailpit/Dockerfile
-    image: gravel:mailpit
+    image: ${APP_NAME:-gravel}:mailpit
     restart: unless-stopped
-    container_name: gravel_mail
+    container_name: ${APP_NAME:-gravel}_mail
     hostname: mailpit.test
     ports:
       - "1025:1025"
