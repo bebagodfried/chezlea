@@ -94,7 +94,7 @@ export async function loginAction(
 
   if (isTokens(result.data)) {
     await setSession(result.data);
-    redirect("/dashboard");
+    redirect("/orders");
   }
 
   if (isChallenge(result.data)) {
@@ -142,7 +142,7 @@ export async function verifyLoginOtpAction(
 
   if (isTokens(result.data)) {
     await setSession(result.data);
-    redirect("/dashboard");
+    redirect("/orders");
   }
 
   return {
@@ -371,7 +371,7 @@ export async function confirmEmailVerificationAction(
   if (result.ok && result.data?.success) {
     await clearEmailOtpToken();
     revalidatePath("/dashboard");
-    redirect("/dashboard");
+    redirect("/orders");
   }
 
   return {

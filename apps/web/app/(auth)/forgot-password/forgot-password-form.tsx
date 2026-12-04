@@ -12,7 +12,7 @@ import {
 import { FormField } from "@/components/form-field";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
-import { initialActionState, authSubmitClassName } from "@/lib/forms";
+import { authSubmitClassName, initialActionState } from "@/lib/forms";
 import type { ActionState } from "@/lib/types";
 
 function ForgotPasswordForm() {
@@ -67,7 +67,12 @@ function ForgotPasswordForm() {
             required
             autoFocus
           />
-          <SubmitButton className={ authSubmitClassName } pendingLabel="Vérification…">Continuer</SubmitButton>
+          <SubmitButton
+            className={authSubmitClassName}
+            pendingLabel="Vérification…"
+          >
+            Continuer
+          </SubmitButton>
         </form>
 
         <a
@@ -122,7 +127,10 @@ function ForgotPasswordForm() {
             errors={resetState.errors?.password_confirmation}
             required
           />
-          <SubmitButton className={ authSubmitClassName } pendingLabel="Enregistrement du mot de passe…">
+          <SubmitButton
+            className={authSubmitClassName}
+            pendingLabel="Enregistrement du mot de passe…"
+          >
             Réinitialiser le mot de passe
           </SubmitButton>
         </form>
@@ -156,7 +164,10 @@ function ForgotPasswordForm() {
           errors={requestState.errors?.email}
           required
         />
-        <SubmitButton className={ authSubmitClassName } pendingLabel="Envoi du code…">
+        <SubmitButton
+          className={authSubmitClassName}
+          pendingLabel="Envoi du code…"
+        >
           Envoyer le code de vérification
         </SubmitButton>
       </form>

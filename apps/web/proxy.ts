@@ -2,7 +2,13 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/cookies";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/verify-email", "/register"];
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/verify-email",
+  "/register",
+  "/orders",
+  "/tables",
+];
 const AUTH_PAGES = ["/login", "/forgot-password"];
 
 const API_BASE_URL = (process.env.API_URL ?? "http://127.0.0.1:8000").replace(
@@ -142,7 +148,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isAuthPage && accessToken) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(new URL("/orders", request.url));
   }
 
   return NextResponse.next();
@@ -155,5 +161,7 @@ export const config = {
     "/login",
     "/register",
     "/forgot-password",
+    "/orders/:path*",
+    "/tables/:path*",
   ],
 };

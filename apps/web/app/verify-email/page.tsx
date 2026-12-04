@@ -36,7 +36,7 @@ async function VerifyEmailContent() {
   const session = await getSessionUser();
 
   if (session.kind === "authenticated") {
-    redirect("/dashboard");
+    redirect("/orders");
   }
 
   if (session.kind === "unauthenticated") {

@@ -1,6 +1,5 @@
 import { LogOut } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { logoutAction } from "@/app/actions/auth";
@@ -16,23 +15,19 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-svh flex-col bg-muted/30">
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center justify-between gap-6 w-full">
             <Brand href="/dashboard" />
-            <nav className="hidden items-center gap-1 text-sm sm:flex">
-              <Link
-                href="/dashboard"
-                className="rounded-md px-2.5 py-1.5 font-medium text-foreground hover:bg-muted"
-              >
-                Aperçu
-              </Link>
+            <nav className="hidden items-center justify-end gap-1 text-sm sm:flex">
+              <span>12:30:00</span>
+
+              <form action={logoutAction}>
+                <Button type="submit" variant="ghost" size="sm">
+                  <LogOut />
+                  Se déconnecter
+                </Button>
+              </form>
             </nav>
           </div>
-          <form action={logoutAction}>
-            <Button type="submit" variant="ghost" size="sm">
-              <LogOut />
-              Se déconnecter
-            </Button>
-          </form>
         </div>
       </header>
 

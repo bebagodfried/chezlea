@@ -18,11 +18,11 @@ function Brand({ className, href = "/" }: BrandProps) {
       )}
     >
       <Image
-        src="/images/brand-logo.png"
+        src="/images/brand-logo-2x.png"
         alt="Logo Chez Léa"
         width={554}
         height={554}
-        className="size-9 rounded-lg object-cover shadow-sm ring-1 ring-black/5"
+        className="size-9 rounded-lg object-cover"
       />
       <span className="flex flex-col leading-none">
         <span className="text-base font-semibold tracking-tight">Chez Léa</span>
