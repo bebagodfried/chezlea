@@ -1,66 +1,107 @@
-# version: "3.9"
+name: ${APP_NAME:-gravel}
 
 services:
-  worker:
-    build:
-      context: .
-      dockerfile: .docker/composer/Dockerfile
-    image: gravel:worker
-    container_name: gravel_worker
-    volumes:
-      - ./apps/api:/app
-    command: install --ignore-platform-req=ext-bcmath
-
   api:
     build:
       context: .
       dockerfile: .docker/php/Dockerfile
-    image: gravel:api
-    container_name: gravel
-    hostname: gravel
+    image: ${APP_NAME:-gravel}:api
+    container_name: ${APP_NAME:-gravel}
+    hostname: ${APP_NAME:-gravel}
     working_dir: /var/www
-    restart: always
+    restart: unless-stopped
     environment:
       - APP_ENV=production
+      - APP_DEBUG=false
     volumes:
-      - ./apps/api:/var/www:rw
+      - ./apps/api:/var/www:ro,z
+      - ./apps/api/storage:/var/www/storage:rw,z
+      - ./apps/api/bootstrap/cache:/var/www/bootstrap/cache:rw,z
     depends_on:
-      worker:
-        condition: service_completed_successfully
       postgres:
-        condition: service_started
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 300
+    networks: [ backend, default ]
+
+  composer:
+    profiles: [ "tools" ]
+    build:
+      context: .
+      dockerfile: .docker/composer/Dockerfile
+    image: ${APP_NAME:-gravel}:composer
+    container_name: ${APP_NAME:-gravel}_composer
+    volumes:
+      - ./apps/api:/app:z
+    command: install --no-dev --ignore-platform-req=ext-bcmath --optimize-autoloader --no-interaction
 
   nginx:
     build:
       context: .
       dockerfile: .docker/nginx/Dockerfile
-    image: gravel:nginx
-    container_name: gravel_nginx
-    restart: always
+    image: ${APP_NAME:-gravel}:nginx
+    container_name: ${APP_NAME:-gravel}_nginx
+    restart: unless-stopped
     ports:
-      - "8000:80"
+      - "127.0.0.1:${API_PORT:-8000}:80"
     volumes:
-      - ./apps/api:/var/www:ro
+      - ./apps/api/public:/var/www/public:ro,z
     depends_on:
       api:
         condition: service_started
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    networks: [ backend, default ]
 
   postgres:
     build:
       context: .
       dockerfile: .docker/postgres/Dockerfile
-    image: gravel:database
-    container_name: gravel_database
-    restart: always
+    image: ${APP_NAME:-gravel}:database
+    container_name: ${APP_NAME:-gravel}_database
+    restart: unless-stopped
     env_file: .docker/postgres/.env
-    ports:
-      - "5432"
     volumes:
-      - ./database/data:/var/lib/postgresql
+      - ./database/data:/var/lib/postgresql:Z
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\"" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    networks: [ backend ]
 
   redis:
-    image: redis:alpine
+    build:
+      context: .
+      dockerfile: .docker/redis/Dockerfile
+    image: ${APP_NAME:-gravel}:redis
+    container_name: ${APP_NAME:-gravel}_redis
     restart: unless-stopped
-    container_name: gravel_redis
-    ports:
-       - "6379"
+    env_file: .docker/redis/.env
+    command: >
+      redis-server --requirepass "${REDIS_PASSWORD:?define REDIS_PASSWORD in .docker/redis/.env}" --maxmemory 256mb --maxmemory-policy noeviction --appendonly yes
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - ./database/cache:/data:Z
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 300m
+    networks: [ backend ]
+
+networks:
+  backend:
+    internal: true

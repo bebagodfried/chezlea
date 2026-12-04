@@ -41,6 +41,13 @@ else
     echo " ✘  Database env not found" 
 fi
 
+if [ -f .docker/redis/.env ]; then
+    rm .docker/redis/.env
+    echo " ✔  Redis env deleted"
+else
+    echo " ✘  Redis env not found" 
+fi
+
 if [ -f .docker/pgadmin/.env ]; then
     rm .docker/pgadmin/.env
     echo " ✔  PgAdmin env deleted"

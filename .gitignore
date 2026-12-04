@@ -76,5 +76,11 @@
 **/*.db
 **/*.sql*
 **/*.sqlite*
-**/database/data
+**/database/*data*
+**/database/*cache*
 **/database/dumps
+
+# AGENTS FILES
+# -----------------------------------------------------------------------------
+**/.claude*
+**/.opencode*
