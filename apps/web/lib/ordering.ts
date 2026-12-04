@@ -1,5 +1,3 @@
-import { redirect } from "next/navigation";
-
 import { apiFetch } from "./api";
 import { getAccessToken } from "./session";
 
@@ -42,7 +40,7 @@ export type Order = {
   table?: string | null;
   server_id: number;
   type: "sur_place" | "a_emporter";
-  status: "pending" | "preparing" | "served" | "paid";
+  status: "pending" | "preparing" | "served" | "paid" | "queued";
   total: number;
   commentaire: string | null;
   date_validation: string | null;
@@ -50,35 +48,36 @@ export type Order = {
   items: OrderItem[];
 };
 
-async function requireToken() {
-  const token = await getAccessToken();
-  if (!token) redirect("/login");
-  return token;
+export type CatalogData = {
+  tables: Table[];
+  families: Family[];
+  articles: Article[];
+};
+
+async function getToken() {
+  return getAccessToken();
 }
 
-async function getList<T>(path: string): Promise<T[]> {
-  const token = await requireToken();
+async function getList<T>(path: string): Promise<T[] | null> {
+  const token = await getToken();
+  if (!token) return null;
   const result = await apiFetch<T[]>(path, { token });
-  if (result.status === 401) redirect("/session-expired");
-  if (!result.ok || !result.data) {
-    throw new Error(result.message ?? "Impossible de charger les données.");
-  }
+  if (!result.ok || !result.data) return null;
   return result.data;
 }
 
-export async function listTables() {
-  return getList<Table>("/tables");
-}
+export async function getCatalog(): Promise<CatalogData> {
+  const [tables, families, articles] = await Promise.all([
+    getList<Table>("/tables"),
+    getList<Family>("/families"),
+    getList<Article>("/articles"),
+  ]);
 
-export async function listFamilies() {
-  return getList<Family>("/families");
-}
-
-export async function listArticles(familyName?: string) {
-  const params = new URLSearchParams();
-  if (familyName) params.set("family", familyName);
-  const query = params.toString();
-  return getList<Article>(`/articles${query ? `?${query}` : ""}`);
+  return {
+    tables: tables ?? [],
+    families: families ?? [],
+    articles: articles ?? [],
+  };
 }
 
 export async function listOrders(params?: { table?: number; order?: number }) {
@@ -86,5 +85,9 @@ export async function listOrders(params?: { table?: number; order?: number }) {
   if (params?.table) search.set("table", String(params.table));
   if (params?.order) search.set("order", String(params.order));
   const query = search.toString();
-  return getList<Order>(`/orders${query ? `?${query}` : ""}`);
+  const token = await getToken();
+  if (!token) return [] as Order[];
+  const result = await apiFetch<Order[]>(`/orders${query ? `?${query}` : ""}`, { token });
+  if (!result.ok || !result.data) return [] as Order[];
+  return result.data;
 }
