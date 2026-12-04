@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { setTableAction } from "@/app/actions/orders";
 import { EmptyView } from "@/components/orders/empty-view";
-import { tables } from "@/lib/catalog";
+import { listTables } from "@/lib/ordering";
 
 export const metadata: Metadata = {
   title: "Passe commande",
@@ -27,6 +27,7 @@ async function TablesContent({
   searchParams: Promise<{ page?: string }>;
 }) {
   const { page } = await searchParams;
+  const tables = await listTables();
   const currentPage = Math.max(1, Number(page ?? "1") || 1);
   const pageSize = 9;
   const sorted = [...tables].sort((a, b) => b.id - a.id);
@@ -50,7 +51,9 @@ async function TablesContent({
               className="rounded-[2rem] bg-white p-4 shadow-[1px_1px_2px_rgba(0,0,0,0.25)]"
             >
               <div className="flex items-start justify-between">
-                <h3 className="text-base font-bold text-gray-800">{table.label}</h3>
+                <h3 className="text-base font-bold text-gray-800">
+                  {table.label}
+                </h3>
               </div>
 
               <p className="mt-1 min-h-6 text-base text-gray-600">
@@ -66,7 +69,11 @@ async function TablesContent({
                     aria-label={`Sélectionner ${table.label}`}
                     title="Sélectionner la table"
                   >
-                    <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="size-5 fill-none stroke-current stroke-2"
+                      aria-hidden="true"
+                    >
                       <circle cx="12" cy="12" r="8" />
                       <path d="m8 12 3 3 5-6" />
                     </svg>
@@ -84,7 +91,12 @@ async function TablesContent({
         <div className="mt-8 flex items-center justify-center gap-2">
           <PageLink page={safePage - 1} disabled={safePage <= 1} label="‹" />
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-            <PageLink key={n} page={n} active={n === safePage} label={String(n)} />
+            <PageLink
+              key={n}
+              page={n}
+              active={n === safePage}
+              label={String(n)}
+            />
           ))}
           <PageLink
             page={safePage + 1}

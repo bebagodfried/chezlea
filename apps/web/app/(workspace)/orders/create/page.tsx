@@ -11,8 +11,7 @@ import {
   updateCartAction,
 } from "@/app/actions/orders";
 import { EmptyView } from "@/components/orders/empty-view";
-import { articles, families, tables } from "@/lib/catalog";
-import { getTableLabel } from "@/lib/orders-store";
+import { listArticles, listFamilies, listTables } from "@/lib/ordering";
 
 export const metadata: Metadata = {
   title: "Passe commande",
@@ -23,6 +22,7 @@ type Search = {
   page?: string;
   order?: string;
   error?: string;
+  message?: string;
   success?: string;
 };
 
@@ -44,11 +44,19 @@ async function CreateOrderContent({
   searchParams: Promise<Search>;
 }) {
   const params = await searchParams;
-  const cart = await getCart();
-  const selectedTableId = await getSelectedTableId();
   const filtter = params.filtter ?? "";
   const currentPage = Math.max(1, Number(params.page ?? "1") || 1);
   const pageSize = 9;
+
+  const [cart, selectedTableId, families, articles, tables] = await Promise.all(
+    [
+      getCart(),
+      getSelectedTableId(),
+      listFamilies(),
+      listArticles(),
+      listTables(),
+    ],
+  );
 
   const filtered = filtter
     ? articles.filter((article) => {
@@ -61,6 +69,7 @@ async function CreateOrderContent({
   const start = (safePage - 1) * pageSize;
   const visible = filtered.slice(start, start + pageSize);
   const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const selectedTable = tables.find((table) => table.id === selectedTableId);
 
   return (
     <div className="mx-auto flex max-w-[1600px] flex-col gap-6 xl:flex-row">
@@ -71,7 +80,11 @@ async function CreateOrderContent({
             className="grid size-9 place-items-center rounded-full bg-white text-gray-700 shadow-[1px_1px_2px_rgba(0,0,0,0.25)]"
             aria-label="Retour"
           >
-            <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              className="size-5 fill-none stroke-current stroke-2"
+              aria-hidden="true"
+            >
               <path d="m15 18-6-6 6-6" />
             </svg>
           </Link>
@@ -82,7 +95,9 @@ async function CreateOrderContent({
           <Link
             href="/orders/create"
             className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${
-              !filtter ? "bg-[#03a9f4] text-black" : "border border-gray-200 bg-white text-black"
+              !filtter
+                ? "bg-[#03a9f4] text-black"
+                : "border border-gray-200 bg-white text-black"
             }`}
           >
             Tous
@@ -116,7 +131,15 @@ async function CreateOrderContent({
                 className="overflow-hidden rounded-[2rem] bg-white shadow-[1px_1px_2px_rgba(0,0,0,0.25)]"
               >
                 <input type="hidden" name="article_id" value={article.id} />
-                {filtter ? <input type="hidden" name="filtter" value={filtter} /> : null}
+                <input type="hidden" name="article_name" value={article.name} />
+                <input
+                  type="hidden"
+                  name="article_price"
+                  value={article.price}
+                />
+                {filtter ? (
+                  <input type="hidden" name="filtter" value={filtter} />
+                ) : null}
                 <input type="hidden" name="page" value={String(safePage)} />
                 <button type="submit" className="block w-full text-left">
                   <div className="relative h-56 bg-gray-200">
@@ -220,33 +243,81 @@ async function CreateOrderContent({
                     </div>
                     <div className="flex items-center gap-2">
                       <form action={updateCartAction}>
-                        <input type="hidden" name="article_id" value={item.id} />
+                        <input
+                          type="hidden"
+                          name="article_id"
+                          value={item.id}
+                        />
                         <input type="hidden" name="action" value="decrease" />
-                        {filtter ? <input type="hidden" name="filtter" value={filtter} /> : null}
-                        <input type="hidden" name="page" value={String(safePage)} />
-                        <button className="grid size-8 place-items-center rounded-full border border-gray-300 bg-transparent p-0 text-gray-500 shadow-[1px_1px_2px_rgba(0,0,0,0.25)] hover:text-[#665e18]" aria-label="Diminuer">
+                        {filtter ? (
+                          <input type="hidden" name="filtter" value={filtter} />
+                        ) : null}
+                        <input
+                          type="hidden"
+                          name="page"
+                          value={String(safePage)}
+                        />
+                        <button
+                          type="submit"
+                          className="grid size-8 place-items-center rounded-full border border-gray-300 bg-transparent p-0 text-gray-500 shadow-[1px_1px_2px_rgba(0,0,0,0.25)] hover:text-[#665e18]"
+                          aria-label="Diminuer"
+                        >
                           <span className="text-xs">−</span>
                         </button>
                       </form>
 
-                      <span className="grid size-8 place-items-center">{item.qty}</span>
+                      <span className="grid size-8 place-items-center">
+                        {item.qty}
+                      </span>
 
                       <form action={updateCartAction}>
-                        <input type="hidden" name="article_id" value={item.id} />
+                        <input
+                          type="hidden"
+                          name="article_id"
+                          value={item.id}
+                        />
                         <input type="hidden" name="action" value="increase" />
-                        {filtter ? <input type="hidden" name="filtter" value={filtter} /> : null}
-                        <input type="hidden" name="page" value={String(safePage)} />
-                        <button className="grid size-8 place-items-center rounded-full border border-gray-300 bg-transparent p-0 text-gray-500 shadow-[1px_1px_2px_rgba(0,0,0,0.25)] hover:text-[#665e18]" aria-label="Augmenter">
+                        {filtter ? (
+                          <input type="hidden" name="filtter" value={filtter} />
+                        ) : null}
+                        <input
+                          type="hidden"
+                          name="page"
+                          value={String(safePage)}
+                        />
+                        <button
+                          type="submit"
+                          className="grid size-8 place-items-center rounded-full border border-gray-300 bg-transparent p-0 text-gray-500 shadow-[1px_1px_2px_rgba(0,0,0,0.25)] hover:text-[#665e18]"
+                          aria-label="Augmenter"
+                        >
                           <span className="text-sm">+</span>
                         </button>
                       </form>
 
                       <form action={removeFromCartAction}>
-                        <input type="hidden" name="article_id" value={item.id} />
-                        {filtter ? <input type="hidden" name="filtter" value={filtter} /> : null}
-                        <input type="hidden" name="page" value={String(safePage)} />
-                        <button className="ml-2 grid size-8 place-items-center bg-transparent p-0 text-[#dc3545] hover:scale-110" aria-label="Supprimer">
-                          <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true">
+                        <input
+                          type="hidden"
+                          name="article_id"
+                          value={item.id}
+                        />
+                        {filtter ? (
+                          <input type="hidden" name="filtter" value={filtter} />
+                        ) : null}
+                        <input
+                          type="hidden"
+                          name="page"
+                          value={String(safePage)}
+                        />
+                        <button
+                          type="submit"
+                          className="ml-2 grid size-8 place-items-center bg-transparent p-0 text-[#dc3545] hover:scale-110"
+                          aria-label="Supprimer"
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            className="size-4 fill-current"
+                            aria-hidden="true"
+                          >
                             <path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm1 6h2v8h-2V9Zm4 0h2v8h-2V9ZM7 9h2v8H7V9Z" />
                           </svg>
                         </button>
@@ -274,10 +345,17 @@ async function CreateOrderContent({
 
           <form action={storeOrderAction} className="mt-4 grid gap-3">
             {params.error === "table" ? (
-              <p className="text-sm text-[#dc3545]">Sélectionnez une table pour une commande sur place.</p>
+              <p className="text-sm text-[#dc3545]">
+                Sélectionnez une table pour une commande sur place.
+              </p>
             ) : null}
             {params.error === "cart" ? (
-              <p className="text-sm text-[#dc3545]">Ajoutez des articles avant de valider.</p>
+              <p className="text-sm text-[#dc3545]">
+                Ajoutez des articles avant de valider.
+              </p>
+            ) : null}
+            {params.error === "api" && params.message ? (
+              <p className="text-sm text-[#dc3545]">{params.message}</p>
             ) : null}
 
             <label htmlFor="type" className="text-sm font-medium text-gray-700">
@@ -293,7 +371,10 @@ async function CreateOrderContent({
               <option value="a_emporter">À emporter</option>
             </select>
 
-            <label htmlFor="table_id" className="text-sm font-medium text-gray-700">
+            <label
+              htmlFor="table_id"
+              className="text-sm font-medium text-gray-700"
+            >
               Table (sur place)
             </label>
             <select
@@ -313,7 +394,10 @@ async function CreateOrderContent({
                 ))}
             </select>
 
-            <label htmlFor="commentaire" className="text-sm font-medium text-gray-700">
+            <label
+              htmlFor="commentaire"
+              className="text-sm font-medium text-gray-700"
+            >
               Commentaire pour la cuisine
             </label>
             <textarea
@@ -324,6 +408,7 @@ async function CreateOrderContent({
             />
 
             <button
+              type="submit"
               disabled={cart.length <= 0}
               className="w-full rounded-lg bg-black px-4 py-3 font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -331,9 +416,9 @@ async function CreateOrderContent({
             </button>
           </form>
 
-          {selectedTableId ? (
+          {selectedTable ? (
             <p className="mt-3 text-xs text-gray-500">
-              Table sélectionnée : {getTableLabel(selectedTableId)}
+              Table sélectionnée : {selectedTable.label}
             </p>
           ) : null}
         </div>
@@ -360,7 +445,11 @@ function PagerLink({
   disabled?: boolean;
 }) {
   if (disabled) {
-    return <span className="grid size-9 place-items-center rounded-full text-gray-400">{label}</span>;
+    return (
+      <span className="grid size-9 place-items-center rounded-full text-gray-400">
+        {label}
+      </span>
+    );
   }
   const params = new URLSearchParams();
   if (filtter) params.set("filtter", filtter);

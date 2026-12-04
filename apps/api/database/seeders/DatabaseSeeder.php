@@ -18,10 +18,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
         $this->call(SettingSeeder::class);
         $this->call(RoleSeeder::class);
+        $this->call(FamilySeeder::class);
+        $this->call(TableSeeder::class);
+        $this->call(ArticleSeeder::class);
 
         $adminPassword = env('ADMIN_SEED_PASSWORD');
 
@@ -43,6 +44,5 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $admin->assignRole('admin');
-
     }
 }

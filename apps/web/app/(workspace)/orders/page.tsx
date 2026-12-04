@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { EmptyView } from "@/components/orders/empty-view";
-import { getTableLabel, listOrders } from "@/lib/orders-store";
+import { listOrders } from "@/lib/ordering";
 
 export const metadata: Metadata = {
   title: "Gestion des commandes",
@@ -33,17 +33,13 @@ async function OrdersContent({
   searchParams: Promise<Search>;
 }) {
   const params = await searchParams;
-  let orders = await listOrders();
-  orders = orders.filter((order) => order.status !== "paid");
+  const selectedTable = params.table ? Number(params.table) : undefined;
+  const selectedOrder = params.order ? Number(params.order) : undefined;
 
-  const selectedTable = params.table ? Number(params.table) : null;
-  const selectedOrder = params.order ? Number(params.order) : null;
-
-  if (selectedTable) {
-    orders = orders.filter((order) => order.tableId === selectedTable);
-  } else if (selectedOrder) {
-    orders = orders.filter((order) => order.id === selectedOrder);
-  }
+  const orders = await listOrders({
+    table: Number.isFinite(selectedTable) ? selectedTable : undefined,
+    order: Number.isFinite(selectedOrder) ? selectedOrder : undefined,
+  });
 
   const total = orders.reduce((sum, order) => sum + order.total, 0);
   const isDetail = Boolean(selectedTable || selectedOrder);
@@ -73,10 +69,15 @@ async function OrdersContent({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-base font-bold text-gray-800">
-                    {getTableLabel(order.tableId)}
+                    {order.table ??
+                      (order.table_id
+                        ? `Table ${order.table_id}`
+                        : "À emporter")}
                   </h3>
                   <p className="mt-1 text-sm text-gray-500">
-                    {new Date(order.createdAt).toLocaleString("fr-FR")}
+                    {order.created_at
+                      ? new Date(order.created_at).toLocaleString("fr-FR")
+                      : ""}
                   </p>
                 </div>
                 <span className="text-xs font-medium uppercase tracking-wide text-[#ff9800]">
@@ -133,7 +134,9 @@ async function OrdersContent({
                   className="flex items-center justify-between border-b border-black/5 pb-2 text-sm"
                 >
                   <div>
-                    <p className="font-medium text-gray-800">{item.name}</p>
+                    <p className="font-medium text-gray-800">
+                      {item.name ?? `Article #${item.article_id}`}
+                    </p>
                     <p className="text-gray-500">
                       {item.quantity} × {item.price} Fr CFA
                     </p>
@@ -155,12 +158,20 @@ async function OrdersContent({
         title={isDetail ? "Retour aux commandes" : "Nouvelle commande"}
       >
         {isDetail ? (
-          <svg viewBox="0 0 24 24" className="size-7 fill-none stroke-current stroke-2" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            className="size-7 fill-none stroke-current stroke-2"
+            aria-hidden="true"
+          >
             <path d="M3 10.5 12 3l9 7.5" />
             <path d="M5 9.5V21h14V9.5" />
           </svg>
         ) : (
-          <svg viewBox="0 0 24 24" className="size-7 fill-none stroke-current stroke-2" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            className="size-7 fill-none stroke-current stroke-2"
+            aria-hidden="true"
+          >
             <path d="M12 5v14M5 12h14" />
           </svg>
         )}

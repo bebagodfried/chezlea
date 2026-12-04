@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Article;
+use App\Models\Familly;
+use App\Models\Order;
+use App\Models\Table;
+use App\Models\User;
+use Laravel\Sanctum\Sanctum;
+
+beforeEach(function (): void {
+    $this->seed(Database\Seeders\RoleSeeder::class);
+});
+
+it('lists catalog data for authenticated users', function (): void {
+    $user = User::factory()->create();
+    $user->assignRole('user');
+
+    $family = Familly::query()->create(['name' => 'pizza', 'description' => 'pizza']);
+    Article::query()->create(['name' => 'MARGUERITA', 'price' => 2000, 'familly_id' => $family->id]);
+    Table::query()->create(['label' => 'Table N01', 'description' => '']);
+
+    Sanctum::actingAs($user, ['api:access']);
+
+    $this->getJson('/api/v1/families')->assertOk()->assertJsonFragment(['name' => 'pizza']);
+    $this->getJson('/api/v1/tables')->assertOk()->assertJsonFragment(['label' => 'Table N01']);
+    $this->getJson('/api/v1/articles')->assertOk()->assertJsonFragment(['name' => 'MARGUERITA']);
+});
+
+it('creates an order from cart items', function (): void {
+    $user = User::factory()->create();
+    $user->assignRole('user');
+
+    $family  = Familly::query()->create(['name' => 'pizza', 'description' => 'pizza']);
+    $article = Article::query()->create(['name' => 'MARGUERITA', 'price' => 2000, 'familly_id' => $family->id]);
+    $table   = Table::query()->create(['label' => 'Table N01', 'description' => '']);
+
+    Sanctum::actingAs($user, ['api:access']);
+
+    $response = $this->postJson('/api/v1/orders', [
+        'type'        => 'sur_place',
+        'table_id'    => $table->id,
+        'commentaire' => 'Sans oignon',
+        'items'       => [
+            ['article_id' => $article->id, 'quantity' => 2],
+        ],
+    ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('type', 'sur_place')
+        ->assertJsonPath('table_id', $table->id)
+        ->assertJsonPath('total', 4000)
+        ->assertJsonPath('items.0.name', 'MARGUERITA')
+        ->assertJsonPath('items.0.quantity', 2);
+
+    $order = Order::query()->firstOrFail();
+    expect($order->server_id)->toBe($user->id);
+    expect($order->orderItems)->toHaveCount(1);
+});

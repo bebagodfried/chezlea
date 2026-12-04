@@ -4,8 +4,15 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { articles } from "@/lib/catalog";
-import { type CartItem, createOrder } from "@/lib/orders-store";
+import { apiFetch } from "@/lib/api";
+import { getAccessToken } from "@/lib/session";
+
+export type CartItem = {
+  id: number;
+  name: string;
+  price: number;
+  qty: number;
+};
 
 const CART_COOKIE = "chezlea_cart";
 const TABLE_COOKIE = "chezlea_table";
@@ -66,18 +73,22 @@ export async function setTableAction(formData: FormData) {
 
 export async function addToCartAction(formData: FormData) {
   const articleId = Number(formData.get("article_id"));
-  const article = articles.find((a) => a.id === articleId);
-  if (!article) redirect(createPath(formData));
+  const name = String(formData.get("article_name") ?? "");
+  const price = Number(formData.get("article_price") ?? 0);
+  if (!Number.isFinite(articleId) || articleId <= 0)
+    redirect(createPath(formData));
 
   const cart = await readCart();
-  const existing = cart.find((item) => item.id === article.id);
+  const existing = cart.find((item) => item.id === articleId);
   if (existing) {
     existing.qty += 1;
+    if (name) existing.name = name;
+    if (Number.isFinite(price)) existing.price = price;
   } else {
     cart.push({
-      id: article.id,
-      name: article.name,
-      price: article.price,
+      id: articleId,
+      name: name || `Article #${articleId}`,
+      price: Number.isFinite(price) ? price : 0,
       qty: 1,
     });
   }
@@ -126,7 +137,32 @@ export async function storeOrderAction(formData: FormData) {
     redirect("/orders/create?error=table");
   }
 
-  await createOrder({ tableId, type, commentaire, items: cart });
+  const token = await getAccessToken();
+  if (!token) {
+    redirect("/login");
+  }
+
+  const result = await apiFetch<{ id: number }>("/orders", {
+    method: "POST",
+    token,
+    body: {
+      type,
+      table_id: tableId,
+      commentaire,
+      items: cart.map((item) => ({
+        article_id: item.id,
+        quantity: item.qty,
+      })),
+    },
+  });
+
+  if (!result.ok) {
+    const message = encodeURIComponent(
+      result.message ?? "Impossible d'enregistrer la commande.",
+    );
+    redirect(`/orders/create?error=api&message=${message}`);
+  }
+
   await clearCart();
   revalidatePath("/orders");
   redirect("/orders?success=1");
