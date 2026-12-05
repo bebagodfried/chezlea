@@ -25,7 +25,26 @@ export type Inventory = {
     survenu_le: string;
   }>;
 };
+export type CashPolicy = {
+  modes: Record<string, boolean>;
+  partial_payments: boolean;
+  discounts: boolean;
+};
+export type CashBalance = {
+  fond_initial: string;
+  encaissements_especes: string;
+  remboursements_especes: string;
+  decaissements: string;
+  attendu: string;
+  modes: Record<
+    string,
+    { encaissements: string; remboursements: string; net: string }
+  >;
+};
 export type CashSession = {
+  bilan?: CashBalance;
+  bilan_cloture?: CashBalance | null;
+  montant_attendu?: string | null;
   id: number;
   date_operationnelle: string;
   fond_initial: string;
@@ -37,6 +56,29 @@ export type CashSession = {
   cloturee_le?: string | null;
 };
 export type CashData = {
+  policy?: CashPolicy;
+  can_configure?: boolean;
+  decaissements?: {
+    id: number;
+    uuid: string;
+    montant: string;
+    motif: string;
+    categorie: string;
+    reference: string | null;
+    survenu_le: string;
+    session_caisse_id: number;
+  }[];
+  remboursements?: {
+    id: number;
+    uuid: string;
+    montant: string;
+    motif: string;
+    mode: string;
+    order_id: number;
+    paiement_id: number;
+    encaisse_le: string;
+    session_caisse_id: number;
+  }[];
   today: string;
   current: CashSession | null;
   sessions: CashSession[];

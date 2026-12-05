@@ -17,6 +17,8 @@ class SessionCaisse extends DurableRecord
             'cloturee_le'         => 'datetime',
             'fond_initial'        => 'decimal:2',
             'montant_compte'      => 'decimal:2',
+            'bilan_cloture'       => 'array',
+            'montant_attendu'     => 'decimal:2',
             'ecart'               => 'decimal:2',
         ];
     }

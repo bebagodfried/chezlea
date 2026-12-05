@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Decaissement;
 use App\Models\EvenementAudit;
 use App\Models\SessionCaisse;
 use App\Models\User;
@@ -48,30 +49,48 @@ class CaisseService
 
     public function attendu(SessionCaisse $session): int
     {
-        $payments = DB::table('paiements')->where('session_caisse_id', $session->getKey())->where('mode', 'especes')->get();
-        $net      = 0;
-        foreach ($payments as $payment) {
-            /** @var object{montant: numeric-string|int|float, nature: string} $payment */
-            $net += ($payment->nature === 'remboursement' ? -1 : 1) * Montant::centimes((string) $payment->montant);
-        }
+        return Montant::centimes($this->bilan($session)['attendu']);
+    }
 
-        return Montant::centimes((string) $session->getAttribute('fond_initial')) + $net;
+    /** @return array<string, mixed> */
+    public function bilan(SessionCaisse $session): array
+    {
+        $modes = [];
+        foreach (DB::table('paiements')->where('session_caisse_id', $session->id)->get() as $payment) {
+            $modes[$payment->mode] ??= ['encaissements' => 0, 'remboursements' => 0];
+            $field = $payment->nature === 'remboursement' ? 'remboursements' : 'encaissements';
+            $modes[$payment->mode][$field] += Montant::centimes((string) $payment->montant);
+        }
+        $cashIn  = $modes['especes']['encaissements'] ?? 0;
+        $refunds = $modes['especes']['remboursements'] ?? 0;
+        $out     = (int) Decaissement::query()->where('session_caisse_id', $session->id)->sum(DB::raw('ROUND(montant * 100)'));
+        $fund    = Montant::centimes((string) $session->fond_initial);
+
+        return [
+            'fond_initial'           => Montant::decimal($fund), 'encaissements_especes' => Montant::decimal($cashIn),
+            'remboursements_especes' => Montant::decimal($refunds), 'decaissements' => Montant::decimal($out),
+            'attendu'                => Montant::decimal($fund + $cashIn - $refunds - $out),
+            'modes'                  => array_map(fn (array $row): array => ['encaissements' => Montant::decimal($row['encaissements']), 'remboursements' => Montant::decimal($row['remboursements']), 'net' => Montant::decimal($row['encaissements'] - $row['remboursements'])], $modes),
+        ];
     }
 
     public function cloturer(int $sessionId, int $userId, string $counted, ?string $motif): SessionCaisse
     {
         return DB::transaction(function () use ($sessionId, $userId, $counted, $motif): SessionCaisse {
             $session         = $this->verrouiller($sessionId, $userId);
-            $expected        = $this->attendu($session);
+            $bilan           = $this->bilan($session);
+            $expected        = Montant::centimes($bilan['attendu']);
             $countedCentimes = Montant::centimes($counted);
             $difference      = $countedCentimes - $expected;
             if ($difference !== 0 && blank($motif)) {
                 throw ValidationException::withMessages(['motif_ecart' => 'Le motif est obligatoire quand il y a un écart.']);
             }
             $session->forceFill([
-                'montant_compte' => $counted,
-                'ecart'          => Montant::decimal($difference),
-                'cloturee_le'    => now(),
+                'montant_compte'  => $counted,
+                'montant_attendu' => Montant::decimal($expected),
+                'bilan_cloture'   => $bilan,
+                'ecart'           => Montant::decimal($difference),
+                'cloturee_le'     => now(),
             ])->save();
             $this->audit($userId, 'caisse.cloturee', $session, ['attendu' => Montant::decimal($expected), 'montant_compte' => $counted, 'ecart' => Montant::decimal($difference)], $motif);
             SyncOutbox::record('caisse.cloturee', $session, ['attendu' => Montant::decimal($expected), 'montant_compte' => $counted, 'ecart' => Montant::decimal($difference), 'motif_ecart' => $motif]);

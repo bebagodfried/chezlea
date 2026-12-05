@@ -53,6 +53,16 @@ class Order extends Model
         ];
     }
 
+    public function annulations(): HasMany
+    {
+        return $this->hasMany(Annulation::class);
+    }
+
+    public function remboursements(): HasMany
+    {
+        return $this->hasMany(Remboursement::class);
+    }
+
     public function preparations(): HasMany
     {
         return $this->hasMany(BonPreparation::class)->orderBy('numero');

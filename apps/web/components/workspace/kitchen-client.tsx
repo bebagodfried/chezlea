@@ -178,17 +178,23 @@ export function KitchenClient() {
                 </p>
               )}
             <ul className="divide-y">
-              {batch.items.map((item) => (
-                <li key={item.id} className="grid gap-1 py-3">
-                  <strong className="text-base">
-                    {item.quantity} ×{" "}
-                    {item.name ?? `Article #${item.article_id}`}
-                  </strong>
-                  {item.commentaire && (
-                    <p className="text-sm text-amber-800">{item.commentaire}</p>
-                  )}
-                </li>
-              ))}
+              {batch.items
+                .filter(
+                  (item) => !["cancelled", "canceled"].includes(item.status),
+                )
+                .map((item) => (
+                  <li key={item.id} className="grid gap-1 py-3">
+                    <strong className="text-base">
+                      {item.quantity} ×{" "}
+                      {item.name ?? `Article #${item.article_id}`}
+                    </strong>
+                    {item.commentaire && (
+                      <p className="text-sm text-amber-800">
+                        {item.commentaire}
+                      </p>
+                    )}
+                  </li>
+                ))}
             </ul>
             {batch.status !== "ready" && batch.status !== "served" ? (
               <Button

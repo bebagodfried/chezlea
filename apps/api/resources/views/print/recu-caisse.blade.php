@@ -38,12 +38,13 @@
             <p>Caissier : {{ $cashier?->username ?? '-' }} · Session caisse : {{ $encaissement->session_caisse_id }}</p>
             <p>Mode : {{ $encaissement->mode }} · Remise : {{ $encaissement->remise }} FCFA</p>
             <table>
-                <thead><tr><th>Commande</th><th>Total</th><th>Remise</th><th>Encaissé</th><th>Solde</th></tr></thead>
+                <thead><tr><th>Commande</th><th>Total initial</th><th>Annulé</th><th>Remise</th><th>Encaissé</th><th>Solde</th></tr></thead>
                 <tbody>
                     @foreach($details as $line)
                         <tr>
                             <td>{{ $line['order_uuid'] ?? $line['order_id'] }}</td>
                             <td>{{ $line['total'] ?? '' }}</td>
+                            <td>{{ $line['annule'] ?? '0.00' }}</td>
                             <td>{{ $line['remise'] ?? '0.00' }}</td>
                             <td>{{ $line['montant'] ?? '' }}</td>
                             <td>{{ $line['solde'] ?? '' }}</td>

@@ -40,7 +40,7 @@ class PreparationPrintService
                 if (! $issue && $locked->emise_le === null) {
                     throw ValidationException::withMessages(['preparation' => 'Confirmez d’abord l’émission de ce bon.']);
                 }
-                if ($locked->items()->count() === 0) {
+                if ($locked->items()->whereNotIn('status', ['cancelled', 'canceled'])->doesntExist()) {
                     throw ValidationException::withMessages(['preparation' => 'Ce bon ne contient aucun article.']);
                 }
                 if ($issue) {

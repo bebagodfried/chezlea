@@ -276,9 +276,16 @@ export function OrdersClient({
             ? filtered.flatMap((order) =>
                 order.items.map((item) => (
                   <Card key={`${order.id}-${item.id}`} className="gap-3 p-5">
-                    <h2 className="text-sm font-medium">
+                    <h2
+                      className={`text-sm font-medium ${["cancelled", "canceled"].includes(item.status) ? "line-through text-muted-foreground" : ""}`}
+                    >
                       {item.name ?? `Article #${item.article_id}`}
                     </h2>
+                    {["cancelled", "canceled"].includes(item.status) && (
+                      <span className="text-xs text-destructive">
+                        Ligne annulée
+                      </span>
+                    )}
                     <strong className="text-lg font-semibold text-primary">
                       {item.price * item.quantity} Fr CFA
                     </strong>

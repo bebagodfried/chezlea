@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\HasImmutableLedger;
+
 class Encaissement extends DurableRecord
 {
+    use HasImmutableLedger;
+
     protected $table = 'encaissements';
 
     /** @return array<string, string> */

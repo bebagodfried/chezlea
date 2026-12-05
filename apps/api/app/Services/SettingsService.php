@@ -20,14 +20,20 @@ class SettingsService implements SettingsServiceInterface
     private const CACHE_TTL = 3600;
 
     private const CONFIG_MAP = [
-        'otp_ttl'              => 'otp.ttl_seconds',
-        'otp_allowed_attempts' => 'otp.allowed_attempts',
-        'otp_warning_attempts' => 'otp.warning_attempts',
-        'token_access_ttl'     => 'sanctum.ttl_access',
-        'token_refresh_ttl'    => 'sanctum.ttl_refresh',
-        'app_name'             => 'app.name',
-        'app_env'              => 'app.env',
-        'app_debug'            => 'app.debug',
+        'cash_mode_especes'      => 'cash.modes.especes',
+        'cash_mode_mobile_money' => 'cash.modes.mobile_money',
+        'cash_mode_carte'        => 'cash.modes.carte',
+        'cash_mode_autre'        => 'cash.modes.autre',
+        'cash_partial_payments'  => 'cash.partial_payments',
+        'cash_discounts'         => 'cash.discounts',
+        'otp_ttl'                => 'otp.ttl_seconds',
+        'otp_allowed_attempts'   => 'otp.allowed_attempts',
+        'otp_warning_attempts'   => 'otp.warning_attempts',
+        'token_access_ttl'       => 'sanctum.ttl_access',
+        'token_refresh_ttl'      => 'sanctum.ttl_refresh',
+        'app_name'               => 'app.name',
+        'app_env'                => 'app.env',
+        'app_debug'              => 'app.debug',
     ];
 
     public function __construct(

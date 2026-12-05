@@ -17,6 +17,6 @@ enum OrderStatus: string
 
     public function canTransitionTo(self $next): bool
     {
-        return $this === $next || ($this === self::Pending && in_array($next, [self::Paid, self::Cancelled], true));
+        return $this === $next || ($this === self::Paid && $next === self::Cancelled) || ($this === self::Pending && in_array($next, [self::Paid, self::Cancelled], true));
     }
 }

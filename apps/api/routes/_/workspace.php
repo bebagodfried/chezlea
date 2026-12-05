@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\ArticleController;
 use App\Http\Controllers\Api\V1\CaisseController;
+use App\Http\Controllers\Api\V1\CorrectionController;
 use App\Http\Controllers\Api\V1\FamilyController;
 use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\OrderController;
@@ -31,6 +32,12 @@ Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\E
     Route::post('preparations/{preparation}/prints', [PreparationController::class, 'reprint']);
     Route::get('preparations/{preparation}/prints/{key}', [PreparationController::class, 'document'])->whereUuid('key');
     Route::get('orders/{order}', [OrderController::class, 'show']);
+
+    Route::get('corrections', [CorrectionController::class, 'index']);
+    Route::post('orders/{order}/cancellations', [CorrectionController::class, 'cancel']);
+    Route::post('paiements/{paiement}/remboursements', [CorrectionController::class, 'refund']);
+    Route::post('decaissements', [CorrectionController::class, 'outflow']);
+    Route::post('caisse/policy', [CorrectionController::class, 'policy']);
 
     Route::get('inventory', [InventoryController::class, 'index']);
     Route::post('inventory/{article}/movements', [InventoryController::class, 'store']);

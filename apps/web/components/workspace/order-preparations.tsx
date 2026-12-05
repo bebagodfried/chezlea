@@ -57,6 +57,16 @@ export function OrderPreparations({
       {order.commentaire && (
         <p className="text-sm text-muted-foreground">{order.commentaire}</p>
       )}
+      {canCollect && (
+        <Button
+          variant="outline"
+          size="sm"
+          render={<Link href={`/corrections?order=${order.id}`} />}
+          nativeButton={false}
+        >
+          Annuler / rembourser
+        </Button>
+      )}
       <div className="grid gap-3">
         {order.preparations?.map((batch) => (
           <PreparationControls
@@ -88,6 +98,9 @@ function PreparationControls({
   const [busy, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [href, setHref] = useState<string | null>(null);
+  const hasActiveItems = batch.items.some(
+    (item) => !["cancelled", "canceled"].includes(item.status),
+  );
   const requestKey = useRef<string | null>(null);
   function generate() {
     requestKey.current ??= crypto.randomUUID();
@@ -139,9 +152,11 @@ function PreparationControls({
         <span
           className={`rounded-full px-2 py-1 text-xs ${batch.emise_le ? preparationColors[batch.status] : "bg-amber-50 text-amber-800"}`}
         >
-          {batch.emise_le
-            ? preparationLabels[batch.status]
-            : "À confirmer en caisse"}
+          {!hasActiveItems
+            ? "Bon annulé"
+            : batch.emise_le
+              ? preparationLabels[batch.status]
+              : "À confirmer en caisse"}
         </span>
       </div>
       <p className="text-xs text-muted-foreground">
@@ -151,7 +166,7 @@ function PreparationControls({
       </p>
       {batch.commentaire && <p className="text-sm">{batch.commentaire}</p>}
       <div className="flex flex-wrap gap-2">
-        {canCollect && (
+        {canCollect && hasActiveItems && (
           <Button
             size="sm"
             variant={batch.emise_le ? "outline" : "default"}
@@ -183,7 +198,7 @@ function PreparationControls({
             Voir / imprimer les deux bons
           </Button>
         )}
-        {canServe && batch.status === "ready" && (
+        {canServe && hasActiveItems && batch.status === "ready" && (
           <Button size="sm" disabled={busy || offline} onClick={serve}>
             <Check />
             Servie / remise

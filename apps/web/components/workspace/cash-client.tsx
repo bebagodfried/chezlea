@@ -14,6 +14,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { type CashData, money, paymentModes } from "@/lib/operations";
 import type { Order } from "@/lib/ordering";
+import {
+  CashCorrectionsHistory,
+  CashOutflow,
+  CashPolicyDialog,
+  CashReconciliation,
+  OptionalCashSession,
+} from "./cash-adjustments";
 import { CashPaymentFields } from "./cash-payment-fields";
 import { OperationForm } from "./operation-form";
 import { PageHeading } from "./page-heading";
@@ -29,7 +36,13 @@ export function CashClient({
   ordersError: boolean;
 }) {
   const [ids, setIds] = useState(selected);
-  const [paymentMode, setPaymentMode] = useState("especes");
+  const modes = Object.entries(cash.policy?.modes ?? paymentModes)
+    .filter(([, enabled]) => Boolean(enabled))
+    .map(([mode]) => mode);
+  const [selectedMode, setPaymentMode] = useState(modes[0] ?? "");
+  const paymentMode = modes.includes(selectedMode)
+    ? selectedMode
+    : (modes[0] ?? "");
   const [remise, setRemise] = useState("0");
   const [receipt, setReceipt] = useState<number | null>(null);
   const [change, setChange] = useState<string | null>(null);
@@ -37,26 +50,40 @@ export function CashClient({
   const due = orders
     .filter((o) => ids.includes(o.id))
     .reduce((sum, o) => sum + Number(o.solde ?? o.total), 0);
+  const effectiveDiscount = cash.policy?.discounts === false ? "0" : remise;
   const payable = Math.max(
     0,
-    Math.round((due - (Number(remise) || 0)) * 100) / 100,
+    Math.round((due - (Number(effectiveDiscount) || 0)) * 100) / 100,
   );
   const current = cash.current;
   return (
     <div className="grid gap-6">
       <PageHeading
         actions={
-          <Button
-            variant="outline"
-            render={<Link href="/orders" />}
-            nativeButton={false}
-          >
-            Commandes
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {!current && <OptionalCashSession today={cash.today} />}
+            <Button
+              variant="outline"
+              render={<Link href="/corrections" />}
+              nativeButton={false}
+            >
+              Annulations et remboursements
+            </Button>
+            <Button
+              variant="outline"
+              render={<Link href="/orders" />}
+              nativeButton={false}
+            >
+              Commandes
+            </Button>
+          </div>
         }
       >
         Caisse
       </PageHeading>
+      <CashPolicyDialog cash={cash} />
+      {current?.bilan && <CashReconciliation balance={current.bilan} />}
+      {current && <CashOutflow cash={cash} />}
       {receipt && (
         <Alert variant="success">
           <p>Encaissement enregistré.</p>
@@ -193,7 +220,11 @@ export function CashClient({
                           · #{o.server_id}
                         </span>
                         <span className="block text-xs text-muted-foreground">
-                          Total {money(o.total)} · Remise {money(o.remise ?? 0)}
+                          Total initial {money(o.total)} · Remise{" "}
+                          {money(o.remise ?? 0)}
+                          {Number(o.montant_annule ?? 0) > 0 && (
+                            <> · Net annulé {money(o.montant_annule ?? 0)}</>
+                          )}
                         </span>
                       </span>
                       <strong>{money(o.solde ?? o.total)}</strong>
@@ -213,7 +244,8 @@ export function CashClient({
                       min="0"
                       max={due}
                       step="0.01"
-                      value={remise}
+                      value={effectiveDiscount}
+                      readOnly={cash.policy?.discounts === false}
                       onChange={(e) => setRemise(e.target.value)}
                       required
                     />
@@ -223,6 +255,8 @@ export function CashClient({
                     payable={payable}
                     mode={paymentMode}
                     onModeChange={setPaymentMode}
+                    allowedModes={modes}
+                    partialPayments={cash.policy?.partial_payments ?? true}
                   />
                 </div>
                 <p className="font-semibold">
@@ -301,6 +335,7 @@ export function CashClient({
           )}
         </div>
       </section>
+      <CashCorrectionsHistory cash={cash} />
       <section className="grid min-w-0 gap-4">
         <h2 className="text-xl font-semibold">Mes 30 dernières sessions</h2>
         <div className="overflow-x-auto rounded-xl border bg-card">
@@ -311,6 +346,7 @@ export function CashClient({
                   "Session",
                   "Date",
                   "Fond initial",
+                  "Attendu",
                   "Compté",
                   "Écart",
                   "Motif d’écart",
@@ -329,6 +365,9 @@ export function CashClient({
                   <td className="p-3">{s.date_operationnelle}</td>
                   <td className="p-3">{money(s.fond_initial)}</td>
                   <td className="p-3">
+                    {s.montant_attendu == null ? "—" : money(s.montant_attendu)}
+                  </td>
+                  <td className="p-3">
                     {s.montant_compte == null ? "—" : money(s.montant_compte)}
                   </td>
                   <td className="p-3">
@@ -339,6 +378,16 @@ export function CashClient({
                   </td>
                   <td className="p-3">
                     {s.cloturee_le ? "Clôturée" : "Ouverte"}
+                    {s.bilan_cloture && (
+                      <details className="mt-2">
+                        <summary className="cursor-pointer underline">
+                          Bilan de clôture
+                        </summary>
+                        <div className="mt-2 min-w-72">
+                          <CashReconciliation balance={s.bilan_cloture} />
+                        </div>
+                      </details>
+                    )}
                   </td>
                 </tr>
               ))}

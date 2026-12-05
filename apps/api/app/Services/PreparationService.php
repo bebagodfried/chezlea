@@ -22,7 +22,7 @@ class PreparationService
             $order  = Order::query()->whereKey($batch->order_id)->lockForUpdate()->firstOrFail();
             $locked = BonPreparation::query()->whereKey($batch->id)->lockForUpdate()->firstOrFail();
             Gate::forUser($actor)->authorize('preparations.update', [$locked, $target]);
-            if ($locked->emise_le === null || in_array($order->status, ['cancelled', 'canceled'], true)) {
+            if ($locked->items()->whereNotIn('status', ['cancelled', 'canceled'])->doesntExist() || $locked->emise_le === null || in_array($order->status, ['cancelled', 'canceled'], true)) {
                 throw ValidationException::withMessages(['status' => 'Le bon doit être confirmé en caisse et la commande ne doit pas être annulée.']);
             }
             $current = PreparationStatus::from($locked->status);

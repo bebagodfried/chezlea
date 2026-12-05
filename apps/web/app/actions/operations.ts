@@ -3,6 +3,10 @@ import { revalidatePath } from "next/cache";
 import { apiFetch } from "@/lib/api";
 import { getAccessToken } from "@/lib/session";
 export type Operation =
+  | "cancellation"
+  | "refund"
+  | "outflow"
+  | "cash-policy"
   | "stock"
   | "open"
   | "close"
@@ -75,6 +79,48 @@ export async function mutateOperation(kind: Operation, form: FormData) {
         motif_ecart: text("motif_ecart"),
       };
       break;
+    case "cancellation":
+      path = `/orders/${id}/cancellations`;
+      body = {
+        order_item_ids: form.getAll("order_item_ids").map(Number),
+        motif: text("motif"),
+        restituer_stock: text("restituer_stock") === "1",
+        cle_idempotence: text("cle_idempotence"),
+      };
+      break;
+    case "refund":
+      path = `/paiements/${Number(text("paiement_id"))}/remboursements`;
+      body = {
+        session_caisse_id: id,
+        montant: text("montant"),
+        motif: text("motif"),
+        cle_idempotence: text("cle_idempotence"),
+      };
+      break;
+    case "outflow":
+      path = "/decaissements";
+      body = {
+        session_caisse_id: id,
+        montant: text("montant"),
+        motif: text("motif"),
+        categorie: text("categorie"),
+        reference: text("reference") || null,
+        cle_idempotence: text("cle_idempotence"),
+      };
+      break;
+    case "cash-policy":
+      path = "/caisse/policy";
+      body = {
+        modes: Object.fromEntries(
+          ["especes", "mobile_money", "carte", "autre"].map((mode) => [
+            mode,
+            text(`mode_${mode}`) === "1",
+          ]),
+        ),
+        partial_payments: text("partial_payments") === "1",
+        discounts: text("discounts") === "1",
+      };
+      break;
     case "payment":
       path = "/encaissements";
       body = {
@@ -115,6 +161,8 @@ export async function mutateOperation(kind: Operation, form: FormData) {
   }
   if (kind === "open" || kind === "close") revalidatePath("/", "layout");
   for (const route of [
+    "/corrections",
+    "/kitchen",
     "/inventory",
     "/caisse",
     "/orders",

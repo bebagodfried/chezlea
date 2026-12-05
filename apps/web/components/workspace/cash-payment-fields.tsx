@@ -7,17 +7,22 @@ export function CashPaymentFields({
   payable,
   mode,
   onModeChange,
+  allowedModes,
+  partialPayments = true,
 }: {
   payable: number;
   mode: string;
   onModeChange: (mode: string) => void;
+  allowedModes?: string[];
+  partialPayments?: boolean;
 }) {
   const [amount, setAmount] = useState(String(payable || ""));
   const [received, setReceived] = useState<string | null>(null);
-  const tender = received ?? amount;
+  const settledAmount = partialPayments ? amount : String(payable || "");
+  const tender = received ?? settledAmount;
   const change = Math.max(
     0,
-    Math.round((Number(tender) - Number(amount)) * 100) / 100,
+    Math.round((Number(tender) - Number(settledAmount)) * 100) / 100,
   );
   return (
     <div className="grid gap-4 sm:col-span-2">
@@ -31,7 +36,8 @@ export function CashPaymentFields({
             min="0.01"
             max={payable}
             step="0.01"
-            value={amount}
+            value={settledAmount}
+            readOnly={!partialPayments}
             onChange={(e) => setAmount(e.target.value)}
             required
           />
@@ -44,11 +50,13 @@ export function CashPaymentFields({
             value={mode}
             onChange={(e) => onModeChange(e.target.value)}
           >
-            {Object.entries(paymentModes).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
+            {Object.entries(paymentModes)
+              .filter(([key]) => !allowedModes || allowedModes.includes(key))
+              .map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
           </NativeSelect>
         </label>
       </div>
@@ -60,7 +68,7 @@ export function CashPaymentFields({
               id="montant-recu"
               name="montant_recu"
               type="number"
-              min={amount || "0.01"}
+              min={settledAmount || "0.01"}
               step="0.01"
               max="999999999999.99"
               value={tender}
@@ -77,7 +85,7 @@ export function CashPaymentFields({
               Monnaie à rendre
             </span>
             <strong className="text-2xl text-primary">{money(change)}</strong>
-            {Number(tender) < Number(amount) && (
+            {Number(tender) < Number(settledAmount) && (
               <p className="text-xs text-destructive">
                 Le montant reçu est insuffisant.
               </p>

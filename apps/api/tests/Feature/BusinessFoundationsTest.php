@@ -163,7 +163,7 @@ it('upgrades a populated historical database without losing rows relationships o
             }
             unset($data['empreinte_requete']);
             if ($table === 'order_items') {
-                unset($data['bon_preparation_id'], $data['designation'], $data['commentaire']);
+                unset($data['bon_preparation_id'], $data['designation'], $data['commentaire'], $data['annulation_id'], $data['annule_le']);
             }
 
             return $data;

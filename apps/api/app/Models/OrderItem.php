@@ -41,8 +41,9 @@ class OrderItem extends Model
     protected function casts(): array
     {
         return [
-            'quantity' => 'integer',
-            'price'    => 'integer',
+            'annule_le' => 'datetime',
+            'quantity'  => 'integer',
+            'price'     => 'integer',
         ];
     }
 

@@ -8,12 +8,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CloseCaisseRequest;
 use App\Http\Requests\OpenCaisseRequest;
 use App\Http\Requests\StoreEncaissementRequest;
+use App\Models\Decaissement;
 use App\Models\Encaissement;
 use App\Models\EvenementAudit;
 use App\Models\Impression;
+use App\Models\Remboursement;
 use App\Models\SessionCaisse;
 use App\Models\User;
 use App\Services\CaisseService;
+use App\Services\CashPolicyService;
 use App\Services\EncaissementService;
 use App\Services\SyncOutbox;
 use App\Support\Montant;
@@ -31,27 +34,36 @@ class CaisseController extends Controller
         $userId   = (int) $request->user()->id;
         $current  = SessionCaisse::query()->where('user_id', $userId)->whereNull('cloturee_le')->first();
         $sessions = SessionCaisse::query()->where('user_id', $userId)->latest('id')->limit(30)->get();
-        $motifs   = EvenementAudit::query()
+        $closures = EvenementAudit::query()
             ->where('action', 'caisse.cloturee')
             ->where('objet_type', 'session_caisse')
             ->whereIn('objet_uuid', $sessions->pluck('uuid'))
             ->orderBy('id')
-            ->pluck('motif', 'objet_uuid');
+            ->get()->keyBy('objet_uuid');
+        $motifs        = $closures->map(fn (EvenementAudit $event) => $event->motif);
+        $bilan         = $current ? $this->caisse->bilan($current) : null;
         $encaissements = Encaissement::query()->where('user_id', $userId)->latest('id')->limit(50)->get();
 
         return new JsonResponse([
-            'today'   => now()->toDateString(),
-            'current' => $current ? [
+            'policy'         => CashPolicyService::current(),
+            'can_configure'  => $request->user()->can('cash.configure'),
+            'decaissements'  => Decaissement::query()->where('user_id', $userId)->latest('id')->limit(50)->get(),
+            'remboursements' => Remboursement::query()->where('user_id', $userId)->latest('id')->limit(50)->get(),
+            'today'          => now()->toDateString(),
+            'current'        => $current ? [
                 'id'                  => $current->getKey(),
                 'date_operationnelle' => $current->getAttribute('date_operationnelle')?->format('Y-m-d'),
                 'fond_initial'        => (string) $current->getAttribute('fond_initial'),
-                'attendu'             => Montant::decimal($this->caisse->attendu($current)),
+                'attendu'             => $bilan['attendu'],
+                'bilan'               => $bilan,
                 'ouverte_le'          => $current->getAttribute('ouverte_le'),
             ] : null,
             'sessions' => $sessions->map(fn (SessionCaisse $s) => [
                 'id'                  => $s->getKey(),
                 'date_operationnelle' => $s->getAttribute('date_operationnelle')?->format('Y-m-d'),
                 'fond_initial'        => (string) $s->getAttribute('fond_initial'),
+                'montant_attendu'     => $s->montant_attendu ?? ($closures->get($s->uuid)?->apres['attendu'] ?? null),
+                'bilan_cloture'       => $s->bilan_cloture,
                 'montant_compte'      => $s->getAttribute('montant_compte') ? (string) $s->getAttribute('montant_compte') : null,
                 'ecart'               => $s->getAttribute('ecart') ? (string) $s->getAttribute('ecart') : null,
                 'ouverte_le'          => $s->getAttribute('ouverte_le'),

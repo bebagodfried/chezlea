@@ -19,6 +19,7 @@ class OrderItemResource extends JsonResource
             'id'                 => $this->id,
             'article_id'         => $this->article_id,
             'name'               => $this->designation ?? $this->whenLoaded('article', fn () => $this->article?->name),
+            'annule_le'          => $this->annule_le?->toISOString(),
             'commentaire'        => $this->commentaire,
             'bon_preparation_id' => $this->bon_preparation_id,
             'quantity'           => $this->quantity,

@@ -31,7 +31,7 @@ class OrderSettlementService
             foreach ($locked->paiements()->lockForUpdate()->get() as $payment) {
                 $paid += ($payment->nature === 'remboursement' ? -1 : 1) * Montant::centimes((string) $payment->montant);
             }
-            $net = max(0, Montant::centimes((string) $locked->total) - Montant::centimes((string) ($locked->remise ?? '0')));
+            $net = OrderBalance::net($locked);
             if ($paid < $net) {
                 throw ValidationException::withMessages(['order_ids' => 'Le solde doit être réglé avant de terminer la commande.']);
             }

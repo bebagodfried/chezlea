@@ -63,6 +63,8 @@ export type OrderItem = {
 };
 
 export type Order = {
+  montant_annule?: string;
+  a_rembourser?: string;
   preparations?: Preparation[];
   uuid?: string;
   solde?: string;
@@ -73,7 +75,14 @@ export type Order = {
   server_id: number;
   server?: { id: number; name: string; username: string } | null;
   type: "sur_place" | "a_emporter";
-  status: "pending" | "preparing" | "served" | "paid" | "queued";
+  status:
+    | "pending"
+    | "preparing"
+    | "served"
+    | "paid"
+    | "queued"
+    | "cancelled"
+    | "canceled";
   total: number;
   commentaire: string | null;
   date_validation: string | null;
@@ -126,3 +135,32 @@ export async function listOrders(params?: { table?: number; order?: number }) {
   if (!result.ok || !result.data) return [] as Order[];
   return result.data;
 }
+
+export type CorrectionOrder = Order & {
+  payments: {
+    id: number;
+    uuid: string;
+    mode: string;
+    montant: string;
+    disponible: string;
+    encaisse_le: string;
+  }[];
+  cancellations: {
+    id: number;
+    uuid: string;
+    montant: string;
+    motif: string;
+    restituer_stock: boolean;
+    annule_le: string;
+    details: { stock_restitue: number }[];
+  }[];
+  refunds: {
+    id: number;
+    uuid: string;
+    montant: string;
+    motif: string;
+    mode: string;
+    paiement_id: number;
+    encaisse_le: string;
+  }[];
+};

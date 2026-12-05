@@ -26,7 +26,7 @@ class PreparationController extends Controller
     {
         Gate::authorize('kitchen.view');
         $data  = $request->validated();
-        $query = BonPreparation::query()->with(['items.article', 'order.table', 'order.server'])->whereNotNull('emise_le')->where('status', '!=', 'served')
+        $query = BonPreparation::query()->with(['items' => fn ($items) => $items->whereNotIn('status', ['cancelled', 'canceled'])->with('article'), 'order.table', 'order.server'])->whereNotNull('emise_le')->where('status', '!=', 'served')->whereHas('items', fn ($items) => $items->whereNotIn('status', ['cancelled', 'canceled']))
             ->whereHas('order', fn ($query) => $query->whereNotIn('status', ['cancelled', 'canceled']));
         if (isset($data['status'])) {
             $query->where('status', $data['status']);

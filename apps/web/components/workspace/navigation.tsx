@@ -8,6 +8,7 @@ import {
   Ellipsis,
   Package,
   Plus,
+  Undo2,
   Users,
   Wallet,
   Warehouse,
@@ -25,6 +26,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const links = [
+  {
+    href: "/corrections",
+    label: "Annulations et remboursements",
+    icon: Undo2,
+    roles: ["admin", "caissier"],
+  },
   {
     href: "/kitchen",
     label: "Cuisine",

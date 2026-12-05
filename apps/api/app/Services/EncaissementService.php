@@ -18,16 +18,7 @@ class EncaissementService
 
     public function solde(Order $order): int
     {
-        $total  = Montant::centimes((string) $order->getAttribute('total'));
-        $remise = Montant::centimes((string) ($order->getAttribute('remise') ?? '0'));
-        $net    = max(0, $total - $remise);
-        $paid   = 0;
-        foreach (DB::table('paiements')->where('order_id', $order->getKey())->lockForUpdate()->get() as $payment) {
-            /** @var object{montant: numeric-string|int|float, nature: string} $payment */
-            $paid += ($payment->nature === 'remboursement' ? -1 : 1) * Montant::centimes((string) $payment->montant);
-        }
-
-        return max(0, $net - $paid);
+        return OrderBalance::summary($order, true)['due'];
     }
 
     /**
@@ -63,6 +54,12 @@ class EncaissementService
                 return $existing;
             }
 
+            if (! in_array($mode, CashPolicyService::enabledModes(), true)) {
+                throw ValidationException::withMessages(['mode' => 'Ce mode de règlement est désactivé.']);
+            }
+            if ($remiseCentimes > 0 && ! config('cash.discounts', true)) {
+                throw ValidationException::withMessages(['remise' => 'Les remises sont désactivées.']);
+            }
             $session = $this->caisse->verrouiller($sessionId, $userId);
             $orders  = Order::query()->whereIn('id', $orderIds)->lockForUpdate()->get()->keyBy('id');
             if ($orders->count() !== count($orderIds)) {
@@ -76,7 +73,7 @@ class EncaissementService
                 if (! $order instanceof Order) {
                     continue;
                 }
-                if (in_array($order->status, ['cancelled', 'canceled'], true) || $order->orderItems()->whereIn('status', ['cancelled', 'canceled'])->lockForUpdate()->get()->isNotEmpty()) {
+                if (in_array($order->status, ['cancelled', 'canceled'], true) || $order->orderItems()->whereIn('status', ['cancelled', 'canceled'])->whereNull('annulation_id')->lockForUpdate()->get()->isNotEmpty()) {
                     throw ValidationException::withMessages(['order_ids' => 'Une commande annulée ne peut pas être encaissée.']);
                 }
                 $solde = $this->solde($order);
@@ -108,6 +105,9 @@ class EncaissementService
             }
 
             $netDue = $totalDue - $remiseCentimes;
+            if ($amountCentimes < $netDue && ! config('cash.partial_payments', true)) {
+                throw ValidationException::withMessages(['montant' => 'Le règlement intégral est obligatoire. Les paiements partiels sont désactivés.']);
+            }
             if ($amountCentimes > $netDue) {
                 throw ValidationException::withMessages(['montant' => 'Le montant dépasse le solde des commandes sélectionnées (après remise).']);
             }
@@ -126,7 +126,7 @@ class EncaissementService
                 $oldRemise          = Montant::centimes((string) ($order->getAttribute('remise') ?? '0'));
                 $allocated          = $allocatedRemises[$orderId] ?? 0;
                 $newRemise          = $oldRemise + $allocated;
-                $due                = max(0, $total - $newRemise);
+                $due                = max(0, OrderBalance::net($order) - $allocated);
                 $soldeBefore        = $soldes[$orderId];
                 $soldeAfterDiscount = max(0, $soldeBefore - $allocated);
                 $applied            = min($soldeAfterDiscount, $remaining);
@@ -141,6 +141,7 @@ class EncaissementService
                     'total'      => Montant::decimal($total),
                     'remise'     => Montant::decimal($allocated),
                     'du'         => Montant::decimal($due),
+                    'annule'     => Montant::decimal(max(0, $total - $newRemise - $due)),
                     'montant'    => Montant::decimal($applied),
                     'solde'      => Montant::decimal($soldeAfterDiscount - $applied),
                 ];
