@@ -40,13 +40,13 @@ const links = [
     href: "/dashboard",
     label: "Tableau de bord",
     icon: BarChart3,
-    roles: ["admin"],
+    roles: ["admin", "superviseur"],
   },
   {
     href: "/sales",
     label: "Ventes",
     icon: CalendarDays,
-    roles: ["admin", "caissier"],
+    roles: ["admin", "caissier", "superviseur"],
   },
   { href: "/articles", label: "Articles", icon: Package, roles: ["admin"] },
   {

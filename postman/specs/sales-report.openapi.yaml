@@ -8,7 +8,7 @@ paths:
       operationId: getSalesReport
       summary: Sales, servers, payments and cancellation reports
       description: >-
-        Requires admin or caissier and an api:access bearer token. Sales include paid
+        Requires admin, superviseur or caissier and an api:access bearer token. Sales include paid
         orders only, dated by orders.created_at, excluding cancelled/canceled lines.
         Article and family revenue is gross, using historical line prices. Order
         discounts are capped at remaining line gross and applied once per order.

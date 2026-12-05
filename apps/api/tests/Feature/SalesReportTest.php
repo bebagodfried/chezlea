@@ -111,3 +111,14 @@ it('rejects unauthenticated report requests', function (): void {
     Illuminate\Support\Facades\Auth::forgetGuards();
     $this->getJson('/api/v1/reports/sales')->assertUnauthorized();
 });
+
+it('allows supervisors to read reports without granting cash or catalog management', function (): void {
+    $user = User::factory()->create();
+    $user->assignRole('superviseur');
+    Sanctum::actingAs($user, ['api:access']);
+    $this->getJson('/api/v1/reports/sales?period=month')->assertOk()->assertJsonStructure(['summary', 'articles', 'payments']);
+    $this->getJson('/api/v1/caisse')->assertForbidden();
+    $this->getJson('/api/v1/inventory')->assertForbidden();
+    $this->postJson('/api/v1/articles', [])->assertForbidden();
+    $this->postJson('/api/v1/tables', [])->assertForbidden();
+});

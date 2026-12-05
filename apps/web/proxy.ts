@@ -154,7 +154,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isAuthPage && accessToken) {
-    return NextResponse.redirect(new URL("/orders", request.url));
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
   return NextResponse.next();

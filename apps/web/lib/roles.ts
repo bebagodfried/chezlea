@@ -1,5 +1,6 @@
 const roleLabels: Record<string, string> = {
   admin: "Administrateur",
+  superviseur: "Superviseur",
   manager: "Gestionnaire",
   user: "Utilisateur",
 };
