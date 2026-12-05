@@ -1,9 +1,9 @@
 "use client";
 
-import { Coins, Eye, Printer, RefreshCw } from "lucide-react";
+import { Coins, Eye, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchOrdersAction, submitOrderAction } from "@/app/actions/orders";
 import { EmptyView } from "@/components/orders/empty-view";
 import { Alert } from "@/components/ui/alert";
@@ -14,23 +14,41 @@ import {
   CardFooter,
   CardHeader,
 } from "@/components/ui/card";
+import { OrderPreparations } from "@/components/workspace/order-preparations";
 import { PageHeading } from "@/components/workspace/page-heading";
 import {
+  claimQueuedOrder,
+  flushQueuedOrders,
   type QueuedOrder,
   readOrdersCache,
   readQueue,
-  removeQueuedOrder,
+  readUnassignedQueue,
   writeOrdersCache,
 } from "@/lib/client-order-store";
 import type { Order } from "@/lib/ordering";
 
-type Props = { initialOrders: Order[]; canCollect: boolean };
+type Props = {
+  initialOrders: Order[] | null;
+  userId: number;
+  canCreate: boolean;
+  canCollect: boolean;
+  canServe: boolean;
+};
 
-export function OrdersClient({ initialOrders, canCollect }: Props) {
+export function OrdersClient({
+  initialOrders,
+  canCollect,
+  canServe,
+  canCreate,
+  userId,
+}: Props) {
   const searchParams = useSearchParams();
-  const [orders, setOrders] = useState<Order[]>(() => initialOrders);
+  const [orders, setOrders] = useState<Order[]>(() => initialOrders ?? []);
   const [queue, setQueue] = useState<QueuedOrder[]>([]);
+  const [unassigned, setUnassigned] = useState<QueuedOrder[]>([]);
+  const syncInProgress = useRef(false);
   const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
 
   const selectedOrder = searchParams.get("order");
@@ -40,76 +58,60 @@ export function OrdersClient({ initialOrders, canCollect }: Props) {
 
   useEffect(() => {
     if (initialOrders) {
-      writeOrdersCache(initialOrders);
+      writeOrdersCache(userId, initialOrders);
       setOrders(initialOrders);
     } else {
-      const cached = readOrdersCache();
+      const cached = readOrdersCache(userId);
       if (cached.length > 0) setOrders(cached);
     }
-  }, [initialOrders]);
+  }, [initialOrders, userId]);
 
-  const sync = useCallback(async () => {
-    setSyncing(true);
-    try {
-      const q = readQueue();
-      const remaining: QueuedOrder[] = [];
-      for (const item of q) {
-        const res = await submitOrderAction({
-          cle_idempotence: item.localId,
-          type: item.type,
-          table_id: item.tableId,
-          commentaire: item.commentaire,
-          items: item.items.map((i) => ({
-            article_id: i.article_id,
-            quantity: i.quantity,
-            name: i.name,
-            price: i.price,
-          })),
-        });
-        if (res.ok && !res.queued) {
-          removeQueuedOrder(item.localId);
-        } else if (res.ok && res.queued) {
-          remaining.push(item);
-          // backend still unreachable; stop trying further
-          remaining.push(
-            ...q
-              .slice(q.indexOf(item) + 1)
-              .filter((x) => !remaining.includes(x)),
-          );
-          break;
+  const sync = useCallback(
+    async (retryErrors = false) => {
+      if (syncInProgress.current) return;
+      syncInProgress.current = true;
+      setSyncing(true);
+      try {
+        if (canCreate)
+          await flushQueuedOrders(userId, submitOrderAction, retryErrors);
+        const res = await fetchOrdersAction();
+        if (res.ok) {
+          setOrders(res.orders as Order[]);
+          writeOrdersCache(userId, res.orders as Order[]);
+          setOffline(false);
+          setSyncError(null);
+        } else if (res.denied) {
+          setOrders([]);
+          writeOrdersCache(userId, []);
+          setOffline(false);
+          setSyncError(res.message);
         } else {
-          // validation error: keep it so user can see? drop to avoid blocking
-          removeQueuedOrder(item.localId);
+          setOffline(true);
+          setOrders((current) =>
+            current.length ? current : readOrdersCache(userId),
+          );
         }
+      } finally {
+        setQueue(readQueue(userId));
+        setUnassigned(readUnassignedQueue());
+        syncInProgress.current = false;
+        setSyncing(false);
       }
-      const freshQueue = readQueue();
-      setQueue(freshQueue);
-
-      const res = await fetchOrdersAction();
-      if (res.ok) {
-        setOrders(res.orders as Order[]);
-        writeOrdersCache(res.orders as Order[]);
-        setOffline(false);
-      } else {
-        setOffline(true);
-        setOrders((current) => (current.length ? current : readOrdersCache()));
-      }
-    } finally {
-      setSyncing(false);
-    }
-  }, []);
-
+    },
+    [canCreate, userId],
+  );
   useEffect(() => {
-    setQueue(readQueue());
+    setQueue(readQueue(userId));
+    setUnassigned(readUnassignedQueue());
     void sync();
-    const onOnline = () => void sync();
-    window.addEventListener("online", onOnline);
-    return () => window.removeEventListener("online", onOnline);
-  }, [sync]);
+    const online = () => void sync();
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, [sync, userId]);
 
   const filtered = useMemo(() => {
     let list = orders.filter(
-      (o) => !["paid", "cancelled", "canceled"].includes(o.status),
+      (o) => !["cancelled", "canceled"].includes(o.status),
     );
     if (selectedTable)
       list = list.filter((o) => String(o.table_id ?? "") === selectedTable);
@@ -159,10 +161,25 @@ export function OrdersClient({ initialOrders, canCollect }: Props) {
           <Alert variant="success" message="Commande enregistrée" />
         ) : null}
         {queuedNotice || queue.length > 0 ? (
-          <Alert
-            message={`${queue.length} commande(s) en attente d’envoi. Synchronisation automatique au retour de la connexion.`}
-          />
+          <Alert>
+            <div className="grid gap-2">
+              <p>
+                {queue.length} commande(s) en attente d’envoi. Les commandes
+                refusées restent conservées avec leur motif.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={syncing || !canCreate}
+                onClick={() => void sync(true)}
+              >
+                <RefreshCw className={syncing ? "animate-spin" : ""} />
+                Réessayer l’envoi
+              </Button>
+            </div>
+          </Alert>
         ) : null}
+        {syncError && <Alert variant="error" message={syncError} />}
         {offline ? (
           <Alert>
             <div className="grid gap-3">
@@ -179,7 +196,40 @@ export function OrdersClient({ initialOrders, canCollect }: Props) {
             </div>
           </Alert>
         ) : null}
-        {queue.length > 0 && !isDetail ? (
+        {unassigned.length > 0 && (
+          <Alert>
+            <div className="grid gap-3">
+              <p>
+                Anciennes commandes sans serveur enregistré. Elles sont
+                conservées et ne seront pas envoyées automatiquement. Reprenez
+                uniquement celles qui vous appartiennent.
+              </p>
+              {unassigned.map((order) => (
+                <div className="grid gap-2 border-t pt-2" key={order.localId}>
+                  <p>
+                    {order.tableLabel ?? "À emporter"} · {order.total} Fr CFA ·{" "}
+                    {order.items
+                      .map((item) => `${item.quantity} × ${item.name}`)
+                      .join(", ")}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={syncing || !canCreate}
+                    onClick={() => {
+                      claimQueuedOrder(order.localId, userId);
+                      setUnassigned(readUnassignedQueue());
+                      setQueue(readQueue(userId));
+                    }}
+                  >
+                    Cette commande m’appartient
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </Alert>
+        )}
+        {queue.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
             {queue.map((order) => (
               <Card
@@ -187,15 +237,40 @@ export function OrdersClient({ initialOrders, canCollect }: Props) {
                 className="gap-3 border-amber-200 bg-amber-50/60 p-5"
               >
                 <h2 className="font-semibold">
+                  {order.orderId ? `Complément de #${order.orderId} · ` : ""}
                   {order.tableLabel ?? "À emporter"}
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  {order.total} Fr CFA · En attente d’envoi
+                  {order.total} Fr CFA ·{" "}
+                  {order.errorKind === "rejected"
+                    ? "Envoi refusé"
+                    : "En attente d’envoi"}
                 </p>
+                <p className="text-xs text-muted-foreground">
+                  Référence : {order.localId.slice(0, 8)}
+                </p>
+                {order.lastError && (
+                  <Alert
+                    variant={order.errorKind === "rejected" ? "error" : "info"}
+                    message={order.lastError}
+                  />
+                )}
               </Card>
             ))}
           </div>
         ) : null}
+        {isDetail &&
+          filtered.map((order) => (
+            <OrderPreparations
+              key={order.id}
+              order={order}
+              canCollect={canCollect}
+              canCreate={canCreate && order.status === "pending"}
+              canServe={canServe}
+              offline={offline}
+              refresh={() => sync()}
+            />
+          ))}
         <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
           {isDetail
             ? filtered.flatMap((order) =>
@@ -309,24 +384,22 @@ export function OrdersClient({ initialOrders, canCollect }: Props) {
           <CardFooter className="flex-wrap gap-3 border-t pt-5 print:hidden">
             <Button
               className="flex-1"
-              variant="outline"
-              disabled={!ticketOrders.length}
-              onClick={() => window.print()}
-            >
-              <Printer />
-              Imprimer
-            </Button>
-            <Button
-              className="flex-1"
-              disabled={!canCollect || !ticketOrders.length || offline}
+              disabled={
+                !canCollect || total <= 0 || !ticketOrders.length || offline
+              }
               render={
-                canCollect && ticketOrders.length && !offline ? (
+                canCollect && total > 0 && ticketOrders.length && !offline ? (
                   <Link
-                    href={`/caisse?orders=${ticketOrders.map((o) => o.id).join(",")}`}
+                    href={`/caisse?orders=${ticketOrders
+                      .filter((o) => Number(o.solde ?? o.total) > 0)
+                      .map((o) => o.id)
+                      .join(",")}`}
                   />
                 ) : undefined
               }
-              nativeButton={!canCollect || !ticketOrders.length || offline}
+              nativeButton={
+                !canCollect || total <= 0 || !ticketOrders.length || offline
+              }
               title={
                 canCollect
                   ? "Encaisser dans la caisse"

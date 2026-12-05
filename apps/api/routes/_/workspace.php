@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\CaisseController;
 use App\Http\Controllers\Api\V1\FamilyController;
 use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\PreparationController;
 use App\Http\Controllers\Api\V1\SalesReportController;
 use App\Http\Controllers\Api\V1\TableController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +24,12 @@ Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\E
     Route::get('articles', [ArticleController::class, 'index']);
     Route::get('orders', [OrderController::class, 'index']);
     Route::post('orders', [OrderController::class, 'store']);
+    Route::get('kitchen', [PreparationController::class, 'index']);
+    Route::post('orders/{order}/complements', [PreparationController::class, 'complement']);
+    Route::patch('preparations/{preparation}', [PreparationController::class, 'update']);
+    Route::post('preparations/{preparation}/issue', [PreparationController::class, 'issue']);
+    Route::post('preparations/{preparation}/prints', [PreparationController::class, 'reprint']);
+    Route::get('preparations/{preparation}/prints/{key}', [PreparationController::class, 'document'])->whereUuid('key');
     Route::get('orders/{order}', [OrderController::class, 'show']);
 
     Route::get('inventory', [InventoryController::class, 'index']);

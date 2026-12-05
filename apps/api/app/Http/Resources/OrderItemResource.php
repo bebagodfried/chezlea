@@ -15,12 +15,15 @@ class OrderItemResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'         => $this->id,
-            'article_id' => $this->article_id,
-            'name'       => $this->whenLoaded('article', fn () => $this->article?->name),
-            'quantity'   => $this->quantity,
-            'price'      => $this->price,
-            'status'     => $this->status,
+            'uuid'               => $this->uuid,
+            'id'                 => $this->id,
+            'article_id'         => $this->article_id,
+            'name'               => $this->designation ?? $this->whenLoaded('article', fn () => $this->article?->name),
+            'commentaire'        => $this->commentaire,
+            'bon_preparation_id' => $this->bon_preparation_id,
+            'quantity'           => $this->quantity,
+            'price'              => $this->price,
+            'status'             => $this->status,
         ];
     }
 }

@@ -13,6 +13,8 @@ use App\Interfaces\SettingsServiceInterface;
 use App\Interfaces\TokenCreationServiceInterface;
 use App\Interfaces\TokenRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
+use App\Models\BonPreparation;
+use App\Models\Order;
 use App\Models\User;
 use App\Repositories\PermissionRepository;
 use App\Repositories\RoleRepository;
@@ -43,6 +45,15 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::define('orders.create', fn (User $user): bool => $user->hasAnyRole(['admin', 'caissier', 'serveur']));
+        Gate::define('orders.viewAny', fn (User $user): bool => $user->hasAnyRole(['admin', 'caissier', 'serveur', 'superviseur']));
+        Gate::define('orders.viewAll', fn (User $user): bool => $user->hasAnyRole(['admin', 'caissier', 'superviseur']));
+        Gate::define('orders.view', fn (User $user, Order $order): bool => $user->can('orders.viewAll') || ($user->hasRole('serveur') && (int) $order->server_id === (int) $user->id));
+        Gate::define('orders.complement', fn (User $user, Order $order): bool => $user->can('orders.create') && $user->can('orders.view', $order));
+        Gate::define('kitchen.view', fn (User $user): bool => $user->hasAnyRole(['admin', 'cuisine']));
+        Gate::define('preparations.update', fn (User $user, BonPreparation $batch, ?string $status): bool => $status === 'served'
+            ? ($user->hasRole('admin') || ($user->hasRole('serveur') && (int) $batch->order->server_id === (int) $user->id))
+            : $user->hasAnyRole(['admin', 'cuisine']));
         Gate::define('catalog.manage', fn (User $user): bool => $user->hasRole('admin'));
         Gate::define('inventory.manage', fn (User $user): bool => $user->hasRole('admin'));
         Gate::define('cash.manage', fn (User $user): bool => $user->hasAnyRole(['admin', 'caissier']));

@@ -45,6 +45,9 @@ class ArticleService
                     $article->refresh();
                 }
 
+                EvenementAudit::query()->create(['user_id' => $userId, 'action' => 'article.cree', 'objet_type' => 'article', 'objet_uuid' => $article->uuid, 'apres' => SyncSnapshot::capture($article), 'survenu_le' => now()]);
+                SyncOutbox::record('article.created', $article, [], $userId);
+
                 return $article->load('familly');
             });
         } catch (Throwable $exception) {
@@ -89,8 +92,8 @@ class ArticleService
                 }
                 $after = $article->only(array_keys($before));
                 if ($before !== $after) {
-                    EvenementAudit::query()->create(['user_id' => $userId, 'action' => 'article.modifie', 'objet_type' => 'article', 'avant' => $before, 'apres' => $after, 'survenu_le' => now()]);
-                    SyncOutbox::record('article.updated', $article, $after);
+                    EvenementAudit::query()->create(['user_id' => $userId, 'action' => 'article.modifie', 'objet_type' => 'article', 'objet_uuid' => $article->uuid, 'avant' => $before, 'apres' => $after, 'survenu_le' => now()]);
+                    SyncOutbox::record('article.updated', $article, $after, $userId);
                 }
 
                 return $article->load('familly');

@@ -31,9 +31,11 @@ import {
   writeCatalogCache,
   writeSelectedTableId,
 } from "@/lib/client-order-store";
-import type { Article, Family, Table } from "@/lib/ordering";
+import type { Article, Family, Order, Table } from "@/lib/ordering";
 
 type Props = {
+  complement?: Order;
+  userId: number;
   families: Family[];
   articles: Article[];
   tables: Table[];
@@ -53,21 +55,28 @@ export function CreateOrderClient(props: Props) {
       return;
     }
     const cached = readCatalogCache();
-    if (cached) setCatalog(cached);
+    if (cached) setCatalog({ ...cached, userId: props.userId });
   }, [props]);
 
   const { families, articles, tables } = catalog;
   const router = useRouter();
+  const cartKey = props.complement
+    ? `chezlea_complement_cart_${props.userId}_${props.complement.id}`
+    : undefined;
   const [cart, setCart] = useState<ReturnType<typeof readCart>>([]);
   const [selectedTableId, setSelectedTableId] = useState<number | "">("");
   useEffect(() => {
-    setCart(readCart());
-    setSelectedTableId(readSelectedTableId() ?? "");
-  }, []);
+    setCart(readCart(cartKey));
+    setSelectedTableId(
+      props.complement?.table_id ?? readSelectedTableId() ?? "",
+    );
+  }, [cartKey, props.complement?.table_id]);
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [type, setType] = useState<"sur_place" | "a_emporter">("sur_place");
+  const [type, setType] = useState<"sur_place" | "a_emporter">(
+    props.complement?.type ?? "sur_place",
+  );
   const [commentaire, setCommentaire] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -99,7 +108,7 @@ export function CreateOrderClient(props: Props) {
 
   function persistCart(next: typeof cart) {
     setCart(next);
-    writeCart(next);
+    writeCart(next, cartKey);
   }
 
   function add(article: Article) {
@@ -144,6 +153,8 @@ export function CreateOrderClient(props: Props) {
 
     const cleIdempotence = crypto.randomUUID();
     const payload = {
+      owner_id: props.userId,
+      order_id: props.complement?.id,
       cle_idempotence: cleIdempotence,
       type,
       table_id: type === "a_emporter" ? null : (selectedTableId as number),
@@ -151,6 +162,7 @@ export function CreateOrderClient(props: Props) {
       items: cart.map((item) => ({
         article_id: item.id,
         quantity: item.qty,
+        commentaire: item.commentaire?.trim() || null,
         name: item.name,
         price: item.price,
       })),
@@ -164,8 +176,10 @@ export function CreateOrderClient(props: Props) {
       }
       if (result.queued) {
         const table = tables.find((t) => t.id === payload.table_id);
-        const queued: QueuedOrder = {
+        const queued: QueuedOrder & { ownerId: number } = {
+          ownerId: props.userId,
           localId: cleIdempotence,
+          orderId: props.complement?.id,
           createdAt: new Date().toISOString(),
           tableId: payload.table_id,
           tableLabel: table?.label ?? null,
@@ -178,19 +192,24 @@ export function CreateOrderClient(props: Props) {
             article_id: item.article_id,
             name: item.name,
             quantity: item.quantity,
+            commentaire: item.commentaire,
             price: item.price,
           })),
         };
         enqueueOrder(queued);
-        clearCart();
+        clearCart(cartKey);
         setCart([]);
         setNotice(result.message);
         router.push("/orders?queued=1");
         return;
       }
-      clearCart();
+      clearCart(cartKey);
       setCart([]);
-      router.push("/orders?success=1");
+      router.push(
+        props.complement
+          ? `/orders?order=${props.complement.id}&success=1`
+          : "/orders?success=1",
+      );
       router.refresh();
     });
   }
@@ -199,7 +218,11 @@ export function CreateOrderClient(props: Props) {
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       <section className="grid min-w-0 gap-6">
         <PageHeading
-          backHref="/orders"
+          backHref={
+            props.complement
+              ? `/orders?order=${props.complement.id}`
+              : "/orders"
+          }
           backLabel="Retour aux commandes"
           filters={
             <Filters
@@ -214,7 +237,9 @@ export function CreateOrderClient(props: Props) {
             />
           }
         >
-          Passer commande
+          {props.complement
+            ? `Compléter la commande #${props.complement.id}`
+            : "Passer commande"}
         </PageHeading>
         <Input
           type="search"
@@ -286,7 +311,7 @@ export function CreateOrderClient(props: Props) {
         <CardHeader className="flex-row items-center justify-between gap-3 border-b pb-5">
           <h2 className="inline-flex items-center gap-2 font-semibold">
             <ShoppingCart className="size-4" />
-            Commande
+            {props.complement ? "Nouveau complément" : "Commande"}
           </h2>
           <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
             {cart.reduce((sum, item) => sum + item.qty, 0)} article(s)
@@ -304,6 +329,21 @@ export function CreateOrderClient(props: Props) {
                         {item.price * item.qty} Fr CFA
                       </span>
                     </div>
+                    <Input
+                      aria-label={`Commentaire pour ${item.name}`}
+                      placeholder="Commentaire cuisine (optionnel)"
+                      maxLength={1000}
+                      value={item.commentaire ?? ""}
+                      onChange={(event) =>
+                        persistCart(
+                          cart.map((line) =>
+                            line.id === item.id
+                              ? { ...line, commentaire: event.target.value }
+                              : line,
+                          ),
+                        )
+                      }
+                    />
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-xs text-muted-foreground">
                         {item.price} Fr CFA / unité
@@ -354,20 +394,30 @@ export function CreateOrderClient(props: Props) {
             )}
           </div>
           <div className="grid gap-4 border-t pt-5">
-            <div className="grid gap-2">
-              <Label htmlFor="order-type">Type</Label>
-              <NativeSelect
-                id="order-type"
-                value={type}
-                onChange={(event) =>
-                  setType(event.target.value as "sur_place" | "a_emporter")
-                }
-              >
-                <option value="sur_place">Sur place</option>
-                <option value="a_emporter">À emporter</option>
-              </NativeSelect>
-            </div>
-            {type === "sur_place" ? (
+            {props.complement ? (
+              <p className="text-sm text-muted-foreground">
+                {props.complement.type === "a_emporter"
+                  ? "À emporter"
+                  : (props.complement.table ?? "Sur place")}{" "}
+                · Un nouveau bon sera envoyé en caisse. Les lignes précédentes
+                restent inchangées.
+              </p>
+            ) : (
+              <div className="grid gap-2">
+                <Label htmlFor="order-type">Type</Label>
+                <NativeSelect
+                  id="order-type"
+                  value={type}
+                  onChange={(event) =>
+                    setType(event.target.value as "sur_place" | "a_emporter")
+                  }
+                >
+                  <option value="sur_place">Sur place</option>
+                  <option value="a_emporter">À emporter</option>
+                </NativeSelect>
+              </div>
+            )}
+            {type === "sur_place" && !props.complement ? (
               <div className="grid gap-2">
                 <Label htmlFor="order-table">Table</Label>
                 <NativeSelect
@@ -409,7 +459,11 @@ export function CreateOrderClient(props: Props) {
             disabled={!cart.length || isPending}
           >
             <ShoppingCart />
-            {isPending ? "Envoi…" : "Passer la commande"}
+            {isPending
+              ? "Envoi…"
+              : props.complement
+                ? "Valider le complément"
+                : "Passer la commande"}
           </Button>
         </CardFooter>
       </Card>

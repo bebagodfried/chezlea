@@ -2,6 +2,7 @@
 import {
   BarChart3,
   CalendarDays,
+  ChefHat,
   CircleCheck,
   Coins,
   Ellipsis,
@@ -24,6 +25,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const links = [
+  {
+    href: "/kitchen",
+    label: "Cuisine",
+    icon: ChefHat,
+    roles: ["admin", "cuisine"],
+  },
   {
     href: "/inventory",
     label: "Inventaire",
@@ -99,7 +106,13 @@ export function WorkspaceNavigation({ roles }: { roles: string[] }) {
       action.roles.some((role) => roles.includes(role)),
   );
   const [more, setMore] = useState(false);
-  const mobileRoutes = ["/inventory", "/caisse", "/tables", "/orders"];
+  const mobileRoutes = [
+    "/kitchen",
+    "/inventory",
+    "/caisse",
+    "/tables",
+    "/orders",
+  ];
   const visibleLinks = links.filter((link) =>
     link.roles.some((role) => roles.includes(role)),
   );

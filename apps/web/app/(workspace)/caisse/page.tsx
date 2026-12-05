@@ -34,15 +34,25 @@ async function Content({ searchParams }: Props) {
         }
       />
     );
+  const payableOrders = (orders.ok ? (orders.data ?? []) : []).filter(
+    (order) => order.status !== "paid",
+  );
   const selected =
     typeof query.orders === "string"
-      ? query.orders.split(",").map(Number).filter(Number.isSafeInteger)
+      ? query.orders
+          .split(",")
+          .map(Number)
+          .filter(
+            (id) =>
+              Number.isSafeInteger(id) &&
+              payableOrders.some((order) => order.id === id),
+          )
       : [];
   return (
     <CashClient
       key={JSON.stringify([cash.data.current?.id, selected])}
       cash={cash.data}
-      orders={orders.ok ? (orders.data ?? []) : []}
+      orders={payableOrders}
       ordersError={!orders.ok}
       selected={selected}
     />

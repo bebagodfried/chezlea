@@ -31,7 +31,7 @@ async function Content() {
   if (
     !session.user.roles.some((role) => ["admin", "superviseur"].includes(role))
   )
-    redirect("/orders");
+    redirect(session.user.roles.includes("cuisine") ? "/kitchen" : "/orders");
   const admin = session.user.roles.includes("admin");
   const token = session.token;
   const [articles, tables, orders, personnel, report] = await Promise.all([

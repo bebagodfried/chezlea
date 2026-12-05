@@ -76,7 +76,7 @@ test('reset password with valid reset token', function () {
     $response->assertStatus(200)
         ->assertJson([
             'success' => true,
-            'message' => 'Your password has been reset.',
+            'message' => __('passwords.reset'),
         ]);
 
     // Verify password was changed

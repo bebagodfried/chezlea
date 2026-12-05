@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { listOrders } from "@/lib/ordering";
+import { Alert } from "@/components/ui/alert";
+import { apiFetch } from "@/lib/api";
+import type { Order } from "@/lib/ordering";
 import { getSessionUser } from "@/lib/session";
 import { OrdersClient } from "./orders-client";
 
@@ -21,9 +23,38 @@ export default function OrdersPage() {
 }
 
 async function OrdersContent() {
-  const [orders, session] = await Promise.all([listOrders(), getSessionUser()]);
-  const canCollect =
-    session.kind === "authenticated" &&
-    session.user.roles.some((role) => ["admin", "caissier"].includes(role));
-  return <OrdersClient initialOrders={orders} canCollect={canCollect} />;
+  const session = await getSessionUser();
+  if (session.kind !== "authenticated")
+    return (
+      <Alert
+        variant="error"
+        message="Reconnectez-vous pour consulter les commandes."
+      />
+    );
+  const result = await apiFetch<Order[]>("/orders", { token: session.token });
+  if (result.status === 401 || result.status === 403)
+    return (
+      <Alert
+        variant="error"
+        message="Votre compte ne peut pas consulter ces commandes."
+      />
+    );
+  const canCollect = session.user.roles.some((role) =>
+    ["admin", "caissier"].includes(role),
+  );
+  const canCreate = session.user.roles.some((role) =>
+    ["admin", "caissier", "serveur"].includes(role),
+  );
+  return (
+    <OrdersClient
+      key={session.user.id}
+      userId={session.user.id}
+      initialOrders={result.ok ? (result.data ?? []) : null}
+      canCollect={canCollect}
+      canServe={session.user.roles.some((role) =>
+        ["admin", "serveur"].includes(role),
+      )}
+      canCreate={canCreate}
+    />
+  );
 }

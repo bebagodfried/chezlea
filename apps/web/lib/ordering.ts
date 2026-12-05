@@ -25,7 +25,35 @@ export type Table = {
   description: string | null;
 };
 
+export type PreparationStatus = "pending" | "preparing" | "ready" | "served";
+export type Preparation = {
+  id: number;
+  uuid: string;
+  order_id: number;
+  numero: number;
+  status: PreparationStatus;
+  commentaire: string | null;
+  emise_le: string | null;
+  preparee_le: string | null;
+  prete_le: string | null;
+  servie_le: string | null;
+  created_at: string;
+  items: OrderItem[];
+  order?: {
+    id: number;
+    uuid: string;
+    type: "sur_place" | "a_emporter";
+    table: string | null;
+    status: string;
+    server_id: number;
+    server: string | null;
+    commentaire: string | null;
+  };
+};
+
 export type OrderItem = {
+  commentaire?: string | null;
+  bon_preparation_id?: number | null;
   id: number;
   article_id: number;
   name?: string | null;
@@ -35,6 +63,8 @@ export type OrderItem = {
 };
 
 export type Order = {
+  preparations?: Preparation[];
+  uuid?: string;
   solde?: string;
   remise?: string;
   id: number;

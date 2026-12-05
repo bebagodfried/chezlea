@@ -68,7 +68,14 @@ async function WorkspaceShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-svh bg-zinc-50 font-sans text-sm text-foreground print:bg-white">
       <header className="flex h-24 items-center justify-between gap-4 px-4 sm:px-6 lg:px-12 print:hidden">
-        <Link href="/dashboard" aria-label="Accueil Chez Léa">
+        <Link
+          href={
+            user.roles.includes("cuisine") && !user.roles.includes("admin")
+              ? "/kitchen"
+              : "/dashboard"
+          }
+          aria-label="Accueil Chez Léa"
+        >
           <Image
             src="/images/brand-logo-2x.png"
             alt="Chez Léa"

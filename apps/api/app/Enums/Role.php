@@ -6,6 +6,7 @@ namespace App\Enums;
 
 enum Role: string
 {
+    case Kitchen    = 'cuisine';
     case Admin      = 'admin';
     case User       = 'user';
     case Supervisor = 'superviseur';

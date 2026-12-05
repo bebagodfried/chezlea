@@ -16,12 +16,14 @@ class OrderResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'uuid'      => $this->uuid,
             'id'        => $this->id,
             'table_id'  => $this->table_id,
             'table'     => $this->whenLoaded('table', fn () => $this->table?->label),
             'server_id' => $this->server_id,
             'server'    => $this->whenLoaded('server', fn () => $this->server ? [
                 'id'       => $this->server->id,
+                'uuid'     => $this->server->uuid,
                 'name'     => trim($this->server->firstname . ' ' . $this->server->lastname) ?: $this->server->username,
                 'username' => $this->server->username,
             ] : null),
@@ -33,6 +35,7 @@ class OrderResource extends JsonResource
             'commentaire'     => $this->commentaire,
             'date_validation' => $this->date_validation?->toISOString(),
             'created_at'      => $this->created_at?->toISOString(),
+            'preparations'    => PreparationResource::collection($this->whenLoaded('preparations')),
             'items'           => OrderItemResource::collection($this->whenLoaded('orderItems')),
         ];
     }

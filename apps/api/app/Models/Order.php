@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\OrderStatus;
+use App\Models\Concerns\HasStableUuid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use LogicException;
 
 class Order extends Model
 {
     use HasFactory;
+    use HasStableUuid;
 
     protected $fillable = [
         'uuid',
         'cle_idempotence',
+        'empreinte_requete',
         'table_id',
         'server_id',
         'type',
@@ -27,9 +32,14 @@ class Order extends Model
 
     protected static function booted(): void
     {
-        static::creating(function (self $order): void {
-            if (empty($order->uuid)) {
-                $order->uuid = (string) \Illuminate\Support\Str::uuid();
+        static::updating(function (self $order): void {
+            $previous = OrderStatus::fromStored((string) $order->getRawOriginal('status'));
+            $next     = OrderStatus::fromStored((string) $order->status);
+            if (! $previous->canTransitionTo($next)) {
+                throw new LogicException('Cette transition de commande est interdite.');
+            }
+            if ($previous !== OrderStatus::Pending && $order->isDirty(['total', 'remise', 'table_id', 'server_id', 'type', 'commentaire', 'date_validation'])) {
+                throw new LogicException('Une commande terminée ne peut plus être modifiée.');
             }
         });
     }
@@ -38,8 +48,14 @@ class Order extends Model
     {
         return [
             'total'           => 'integer',
+            'remise'          => 'decimal:2',
             'date_validation' => 'datetime',
         ];
+    }
+
+    public function preparations(): HasMany
+    {
+        return $this->hasMany(BonPreparation::class)->orderBy('numero');
     }
 
     public function paiements(): HasMany

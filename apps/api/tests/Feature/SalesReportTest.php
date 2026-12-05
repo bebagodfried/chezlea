@@ -23,8 +23,8 @@ beforeEach(function (): void {
 
 function reportOrder(User $server, Article $article, string $status = 'paid', int $quantity = 2, int $price = 1000, string $date = '2026-12-02 12:00:00', string $discount = '0.00'): Order
 {
-    $order = Order::query()->create(['server_id' => $server->id, 'type' => 'a_emporter', 'status' => $status, 'total' => $quantity * $price, 'created_at' => $date, 'updated_at' => $date]);
-    $order->forceFill(['remise' => $discount, 'created_at' => $date, 'updated_at' => $date])->save();
+    $order = new Order;
+    $order->forceFill(['server_id' => $server->id, 'type' => 'a_emporter', 'status' => $status, 'total' => $quantity * $price, 'remise' => $discount, 'created_at' => $date, 'updated_at' => $date])->save();
     $order->orderItems()->create(['article_id' => $article->id, 'quantity' => $quantity, 'price' => $price, 'status' => 'pending', 'created_at' => $date, 'updated_at' => $date]);
 
     return $order;

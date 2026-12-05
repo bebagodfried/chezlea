@@ -74,7 +74,7 @@ class CaisseService
                 'cloturee_le'    => now(),
             ])->save();
             $this->audit($userId, 'caisse.cloturee', $session, ['attendu' => Montant::decimal($expected), 'montant_compte' => $counted, 'ecart' => Montant::decimal($difference)], $motif);
-            SyncOutbox::record('caisse.cloturee', $session, ['attendu' => Montant::decimal($expected), 'montant_compte' => $counted, 'ecart' => Montant::decimal($difference)]);
+            SyncOutbox::record('caisse.cloturee', $session, ['attendu' => Montant::decimal($expected), 'montant_compte' => $counted, 'ecart' => Montant::decimal($difference), 'motif_ecart' => $motif]);
 
             return $session;
         });

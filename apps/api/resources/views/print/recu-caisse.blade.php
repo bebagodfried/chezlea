@@ -18,7 +18,7 @@
 </head>
 <body>
     <div class="no-print" style="margin-bottom:10px;">
-        <button onclick="window.print()">Imprimer / Enregistrer en PDF</button>
+        <button type="button" id="print-receipt">Imprimer / Enregistrer en PDF</button>
         <span class="muted">Fallback PDF : utilisez l’impression du navigateur si aucune imprimante thermique n’est configurée.</span>
     </div>
     @foreach($copies as $copy)
@@ -59,5 +59,8 @@
             <p class="muted">Document de caisse. Distinct du bon cuisine.</p>
         </div>
     @endforeach
+<script nonce="{{ $printNonce }}">
+    document.getElementById('print-receipt').addEventListener('click', function () { window.print(); });
+</script>
 </body>
 </html>

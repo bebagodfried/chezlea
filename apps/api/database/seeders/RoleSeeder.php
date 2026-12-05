@@ -34,6 +34,8 @@ class RoleSeeder extends Seeder
 
         RoleModel::query()->firstOrCreate(['name' => Role::Supervisor->value, 'guard_name' => 'web']);
 
+        RoleModel::query()->firstOrCreate(['name' => Role::Kitchen->value, 'guard_name' => 'web']);
+
         $adminRole->syncPermissions(array_column($permissions, 'value'));
         $userRole->syncPermissions([]);
     }

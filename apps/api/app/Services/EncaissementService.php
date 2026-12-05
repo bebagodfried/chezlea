@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class EncaissementService
 {
-    public function __construct(private CaisseService $caisse) {}
+    public function __construct(private CaisseService $caisse, private OrderSettlementService $settlement) {}
 
     public function solde(Order $order): int
     {
@@ -176,15 +176,11 @@ class EncaissementService
                     'nature'            => 'encaissement',
                     'encaisse_le'       => now(),
                 ]);
-                $order = $orders->get($line['order_id']);
-                if ($order instanceof Order && $this->solde($order) === 0) {
-                    $order->forceFill(['status' => 'paid'])->save();
-                }
             }
 
             foreach ($orders as $order) {
                 if ($this->solde($order) === 0) {
-                    $order->forceFill(['status' => 'paid'])->save();
+                    $this->settlement->settle($order, $userId);
                 }
             }
 

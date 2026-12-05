@@ -1,4 +1,3 @@
-import { apiFetch } from "@/lib/api";
 import { getAccessToken } from "@/lib/session";
 export async function GET(
   _request: Request,
@@ -9,18 +8,30 @@ export async function GET(
     return new Response("Reçu introuvable", { status: 404 });
   const token = await getAccessToken();
   if (!token) return new Response("Authentification requise", { status: 401 });
-  const result = await apiFetch<string>(`/encaissements/${id}/recu`, { token });
-  if (!result.ok || typeof result.data !== "string")
-    return new Response("Reçu indisponible ou accès refusé", {
-      status: result.status || 503,
+  const base = (process.env.API_URL ?? "http://127.0.0.1:8000").replace(
+    /\/+$/,
+    "",
+  );
+  try {
+    const result = await fetch(`${base}/api/v1/encaissements/${id}/recu`, {
+      headers: { Accept: "text/html", Authorization: `Bearer ${token}` },
+      cache: "no-store",
     });
-  return new Response(result.data, {
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "private, no-store",
-      "Content-Security-Policy":
-        "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
+    if (!result.ok)
+      return new Response("Reçu indisponible ou accès refusé", {
+        status: result.status,
+      });
+    return new Response(result.body, {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "private, no-store",
+        "Content-Security-Policy":
+          result.headers.get("Content-Security-Policy") ??
+          "default-src 'none'; frame-ancestors 'none'",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch {
+    return new Response("Reçu indisponible", { status: 503 });
+  }
 }

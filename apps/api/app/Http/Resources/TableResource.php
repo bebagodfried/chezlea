@@ -15,6 +15,7 @@ class TableResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'uuid'        => $this->uuid,
             'id'          => $this->id,
             'label'       => $this->label,
             'description' => $this->description,

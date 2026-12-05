@@ -10,9 +10,12 @@ export type CartItem = {
   name: string;
   price: number;
   qty: number;
+  commentaire?: string;
 };
 
 export type SubmitOrderInput = {
+  order_id?: number;
+  owner_id: number;
   cle_idempotence: string;
   type: "sur_place" | "a_emporter";
   table_id: number | null;
@@ -20,6 +23,7 @@ export type SubmitOrderInput = {
   items: {
     article_id: number;
     quantity: number;
+    commentaire?: string | null;
     name: string;
     price: number;
   }[];
@@ -28,7 +32,11 @@ export type SubmitOrderInput = {
 export type SubmitOrderResult =
   | { ok: true; queued: false; orderId: number }
   | { ok: true; queued: true; message: string }
-  | { ok: false; message: string };
+  | {
+      ok: false;
+      message: string;
+      reason?: "auth" | "forbidden" | "validation";
+    };
 
 export async function submitOrderAction(
   input: SubmitOrderInput,
@@ -45,34 +53,55 @@ export async function submitOrderAction(
 
   const token = await getAccessToken();
   if (!token) {
-    return { ok: false, message: "Session expirée. Reconnectez-vous." };
+    return {
+      ok: false,
+      message: "Session expirée. Reconnectez-vous.",
+      reason: "auth",
+    };
   }
 
   try {
-    const result = await apiFetch<{ id: number }>("/orders", {
-      method: "POST",
-      token,
-      body: {
-        cle_idempotence: input.cle_idempotence,
-        type: input.type,
-        table_id: input.table_id,
-        commentaire: input.commentaire,
-        items: input.items.map((item) => ({
-          article_id: item.article_id,
-          quantity: item.quantity,
-        })),
+    const result = await apiFetch<{ id: number }>(
+      input.order_id ? `/orders/${input.order_id}/complements` : "/orders",
+      {
+        method: "POST",
+        token,
+        body: {
+          owner_id: input.owner_id,
+          cle_idempotence: input.cle_idempotence,
+          type: input.type,
+          table_id: input.table_id,
+          commentaire: input.commentaire,
+          items: input.items.map((item) => ({
+            article_id: item.article_id,
+            quantity: item.quantity,
+            commentaire: item.commentaire ?? null,
+          })),
+        },
       },
-    });
+    );
 
     if (result.ok && result.data) {
       revalidatePath("/orders");
-      return { ok: true, queued: false, orderId: result.data.id };
+      return {
+        ok: true,
+        queued: false,
+        orderId: input.order_id ?? result.data.id,
+      };
     }
 
     if (result.status >= 400 && result.status < 500) {
       return {
         ok: false,
-        message: result.message ?? "Impossible d'enregistrer la commande.",
+        message: result.errors
+          ? Object.values(result.errors).flat().join(" ")
+          : (result.message ?? "Impossible d’enregistrer la commande."),
+        reason:
+          result.status === 401
+            ? "auth"
+            : result.status === 403
+              ? "forbidden"
+              : "validation",
       };
     }
 
@@ -92,20 +121,28 @@ export async function submitOrderAction(
 
 export async function fetchOrdersAction() {
   const token = await getAccessToken();
-  if (!token) {
-    return { ok: false as const, orders: [] as never[], auth: false };
-  }
-  try {
-    const result = await apiFetch<unknown[]>("/orders", { token });
-    if (!result.ok || !result.data) {
-      return {
-        ok: false as const,
-        orders: [] as never[],
-        auth: result.status !== 401,
-      };
-    }
-    return { ok: true as const, orders: result.data, auth: true };
-  } catch {
-    return { ok: false as const, orders: [] as never[], auth: true };
-  }
+  if (!token)
+    return {
+      ok: false as const,
+      orders: [] as never[],
+      denied: true,
+      message: "Votre session a expiré. Reconnectez-vous.",
+    };
+  const result = await apiFetch<import("@/lib/ordering").Order[]>("/orders", {
+    token,
+  });
+  if (!result.ok || !result.data)
+    return {
+      ok: false as const,
+      orders: [] as never[],
+      denied: result.status === 401 || result.status === 403,
+      message:
+        result.message ?? "Les commandes sont momentanément indisponibles.",
+    };
+  return {
+    ok: true as const,
+    orders: result.data,
+    denied: false,
+    message: null,
+  };
 }

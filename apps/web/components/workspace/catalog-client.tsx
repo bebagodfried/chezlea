@@ -39,7 +39,7 @@ export function CatalogClient({
   const lastTrigger = useRef<HTMLElement | null>(null);
   const isUsers = users !== undefined;
   const categories = isUsers
-    ? ["admin", "caissier", "fournisseur", "partenaire", "serveur"]
+    ? ["admin", "caissier", "cuisine", "fournisseur", "partenaire", "serveur"]
     : [...(families ?? [])]
         .sort((a, b) => a.name.localeCompare(b.name, "fr"))
         .map((f) => f.name);

@@ -30,7 +30,8 @@ it('lists catalog data for authenticated users', function (): void {
 
 it('creates an order from cart items', function (): void {
     $user = User::factory()->create(['firstname' => 'Awa', 'lastname' => 'Diallo', 'username' => 'awa.serveur']);
-    $user->assignRole('user');
+    Spatie\Permission\Models\Role::findOrCreate('serveur', 'web');
+    $user->assignRole('serveur');
 
     $family  = Familly::query()->create(['name' => 'pizza', 'description' => 'pizza']);
     $article = Article::query()->create(['name' => 'MARGUERITA', 'price' => 2000, 'familly_id' => $family->id]);

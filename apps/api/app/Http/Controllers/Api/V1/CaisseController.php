@@ -139,7 +139,9 @@ class CaisseController extends Controller
             }
         });
 
-        $html = view('print.recu-caisse', [
+        $printNonce = bin2hex(random_bytes(16));
+        $html       = view('print.recu-caisse', [
+            'printNonce'   => $printNonce,
             'encaissement' => $encaissement,
             'details'      => $details,
             'cashier'      => $cashier,
@@ -147,6 +149,6 @@ class CaisseController extends Controller
             'copies'       => $copies,
         ])->render();
 
-        return response($html);
+        return response($html)->header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src 'nonce-{$printNonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
     }
 }
