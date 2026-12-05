@@ -15,16 +15,19 @@ class ArticleResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'uuid'        => $this->uuid,
-            'id'          => $this->id,
-            'name'        => $this->name,
-            'price'       => $this->price,
-            'familly_id'  => $this->familly_id,
-            'family'      => $this->whenLoaded('familly', fn () => $this->familly?->name),
-            'description' => $this->description,
-            'image'       => $this->image,
-            'tag'         => $this->tag,
-            'stock'       => $this->stock,
+            'uuid'            => $this->uuid,
+            'id'              => $this->id,
+            'name'            => $this->name,
+            'price'           => $this->price,
+            'familly_id'      => $this->familly_id,
+            'family'          => $this->whenLoaded('familly', fn () => $this->familly?->name),
+            'description'     => $this->description,
+            'image'           => $this->image,
+            'tag'             => $this->tag,
+            'stock'           => $this->stock,
+            'active'          => $this->active,
+            'unit'            => $this->unit,
+            'stock_threshold' => $this->stock_threshold,
         ];
     }
 }

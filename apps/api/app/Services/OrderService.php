@@ -148,6 +148,9 @@ class OrderService
             if (! $article instanceof Article) {
                 throw ValidationException::withMessages(['items' => 'Un article du panier n’existe plus.']);
             }
+            if (! $article->active) {
+                throw ValidationException::withMessages(['items' => "L’article {$article->name} est désactivé. Retirez-le du panier."]);
+            }
             $quantity = $item['quantity'];
             $stock    = $article->stock;
             if ($article->hasStock()) {

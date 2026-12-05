@@ -23,7 +23,7 @@ class InventoryController extends Controller
         match ($request->input('stock')) {
             'tracked'   => $query->whereNotNull('stock'),
             'untracked' => $query->whereNull('stock'),
-            'low'       => $query->whereBetween('stock', [1, 5]),
+            'low'       => $query->where('stock', '>', 0)->whereColumn('stock', '<=', 'stock_threshold'),
             'out'       => $query->where('stock', 0),
             default     => null,
         };
@@ -31,8 +31,8 @@ class InventoryController extends Controller
         $movements = DB::table('mouvements_stock as m')->join('articles as a', 'a.id', '=', 'm.article_id')->leftJoin('users as u', 'u.id', '=', 'm.user_id')->when($request->filled('q'), fn ($q) => $q->where('a.name', 'like', '%' . $request->string('q') . '%'))->select('m.*', 'a.name as article', 'u.username as user')->latest('m.id')->paginate(25, ['*'], 'movement_page');
 
         return response()->json([
-            'summary'   => ['tracked' => Article::query()->whereNotNull('stock')->count(), 'untracked' => Article::query()->whereNull('stock')->count(), 'low' => Article::query()->whereBetween('stock', [1, 5])->count(), 'out' => Article::query()->where('stock', 0)->count()],
-            'articles'  => ['data' => $articles->map(fn (Article $a): array => ['id' => $a->id, 'name' => $a->name, 'stock' => $a->stock, 'family' => $a->familly?->name]), 'page' => $articles->currentPage(), 'last_page' => $articles->lastPage(), 'total' => $articles->total()],
+            'summary'   => ['tracked' => Article::query()->whereNotNull('stock')->count(), 'untracked' => Article::query()->whereNull('stock')->count(), 'low' => Article::query()->where('stock', '>', 0)->whereColumn('stock', '<=', 'stock_threshold')->count(), 'out' => Article::query()->where('stock', 0)->count()],
+            'articles'  => ['data' => $articles->map(fn (Article $a): array => ['id' => $a->id, 'name' => $a->name, 'stock' => $a->stock, 'active' => $a->active, 'unit' => $a->unit, 'stock_threshold' => $a->stock_threshold, 'family' => $a->familly?->name]), 'page' => $articles->currentPage(), 'last_page' => $articles->lastPage(), 'total' => $articles->total()],
             'movements' => ['data' => $movements->items(), 'page' => $movements->currentPage(), 'last_page' => $movements->lastPage(), 'total' => $movements->total()],
         ]);
     }

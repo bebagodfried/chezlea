@@ -31,7 +31,16 @@ export async function mutateOperation(kind: Operation, form: FormData) {
       if (image instanceof File && image.size > 2 * 1024 * 1024)
         return { ok: false, message: "La photo ne doit pas dépasser 2 Mo." };
       const data = new FormData();
-      for (const field of ["name", "price", "familly_id", "description", "tag"])
+      for (const field of [
+        "name",
+        "price",
+        "familly_id",
+        "description",
+        "tag",
+        "active",
+        "unit",
+        "stock_threshold",
+      ])
         data.set(field, text(field));
       if (form.has("destockable"))
         data.set("destockable", text("destockable") === "1" ? "1" : "0");
@@ -159,8 +168,13 @@ export async function mutateOperation(kind: Operation, form: FormData) {
     revalidatePath(`/articles/${id}`);
     revalidatePath(`/articles/${id}/details`);
   }
+  if (kind === "article" || kind === "article-update") {
+    revalidatePath("/orders/create");
+    revalidatePath("/orders/[id]/complement", "page");
+  }
   if (kind === "open" || kind === "close") revalidatePath("/", "layout");
   for (const route of [
+    "/dashboard",
     "/corrections",
     "/kitchen",
     "/inventory",

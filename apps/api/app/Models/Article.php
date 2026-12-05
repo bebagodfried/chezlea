@@ -23,13 +23,20 @@ class Article extends Model
         'image',
         'tag',
         'stock',
+        'active',
+        'unit',
+        'stock_threshold',
     ];
+
+    protected $attributes = ['active' => true, 'unit' => 'pièce', 'stock_threshold' => 5];
 
     protected function casts(): array
     {
         return [
-            'price' => 'integer',
-            'stock' => 'integer',
+            'price'           => 'integer',
+            'stock'           => 'integer',
+            'active'          => 'boolean',
+            'stock_threshold' => 'integer',
         ];
     }
 

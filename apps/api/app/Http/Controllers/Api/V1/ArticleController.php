@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ArticleQueryRequest;
 use App\Http\Requests\StoreArticleRequest;
 use App\Http\Requests\UpdateArticleRequest;
 use App\Http\Resources\ArticleResource;
 use App\Models\Article;
 use App\Services\ArticleService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -39,9 +39,13 @@ class ArticleController extends Controller
         return response()->file(Storage::disk('local')->path($path), ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(ArticleQueryRequest $request): JsonResponse
     {
         $articles = Article::query()->with('familly')->orderBy('name');
+
+        if ($request->has('active')) {
+            $articles->where('active', $request->boolean('active'));
+        }
 
         $family = $request->query('family');
         if (is_string($family) && $family !== '') {

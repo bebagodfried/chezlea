@@ -5,6 +5,9 @@ export type PageData<T> = {
   total: number;
 };
 export type StockArticle = {
+  active: boolean;
+  unit: string;
+  stock_threshold: number;
   id: number;
   name: string;
   family: string | null;

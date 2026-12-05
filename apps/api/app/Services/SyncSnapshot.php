@@ -32,7 +32,7 @@ class SyncSnapshot
     {
         $fields = match (true) {
             $model instanceof User           => ['firstname', 'lastname', 'username', 'active', 'deleted_at'],
-            $model instanceof Article        => ['name', 'price', 'familly_id', 'description', 'image', 'tag', 'stock'],
+            $model instanceof Article        => ['name', 'price', 'familly_id', 'description', 'image', 'tag', 'stock', 'active', 'unit', 'stock_threshold'],
             $model instanceof Familly        => ['name', 'description'],
             $model instanceof Table          => ['label', 'description'],
             $model instanceof Order          => ['table_id', 'server_id', 'type', 'status', 'total', 'remise', 'commentaire', 'date_validation', 'cle_idempotence'],

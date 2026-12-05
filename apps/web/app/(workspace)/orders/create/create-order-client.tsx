@@ -85,12 +85,13 @@ export function CreateOrderClient(props: Props) {
   const pageSize = 9;
 
   const filtered = useMemo(() => {
+    const available = articles.filter((article) => article.active !== false);
     const byFamily = filter
-      ? articles.filter((article) => {
+      ? available.filter((article) => {
           const family = families.find((f) => f.id === article.familly_id);
           return family?.name === filter;
         })
-      : articles;
+      : available;
     const q = query.trim().toLowerCase();
     if (!q) return byFamily;
     return byFamily.filter((a) => a.name.toLowerCase().includes(q));

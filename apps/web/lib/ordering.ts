@@ -8,6 +8,9 @@ export type Family = {
 };
 
 export type Article = {
+  active: boolean;
+  unit: string;
+  stock_threshold: number;
   id: number;
   name: string;
   price: number;
@@ -108,11 +111,11 @@ async function getList<T>(path: string): Promise<T[] | null> {
   return result.data;
 }
 
-export async function getCatalog(): Promise<CatalogData> {
+export async function getCatalog(sellableOnly = false): Promise<CatalogData> {
   const [tables, families, articles] = await Promise.all([
     getList<Table>("/tables"),
     getList<Family>("/families"),
-    getList<Article>("/articles"),
+    getList<Article>(sellableOnly ? "/articles?active=1" : "/articles"),
   ]);
 
   return {

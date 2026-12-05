@@ -40,7 +40,7 @@ async function CreateOrderContent() {
         message="Votre compte ne peut pas créer de commande."
       />
     );
-  const { families, articles, tables } = await getCatalog();
+  const { families, articles, tables } = await getCatalog(true);
   return (
     <CreateOrderClient
       key={session.user.id}

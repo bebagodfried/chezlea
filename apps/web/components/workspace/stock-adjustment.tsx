@@ -31,8 +31,11 @@ export function StockAdjustment({ article }: { article: StockArticle }) {
       <DialogContent>
         <DialogTitle>{article.name}</DialogTitle>
         <DialogDescription>
-          Stock actuel : {article.stock ?? "non suivi"}. Chaque mouvement est
-          conservé dans le journal.
+          Stock actuel :{" "}
+          {article.stock === null
+            ? "non suivi"
+            : `${article.stock} ${article.unit}`}
+          . Chaque mouvement est conservé dans le journal.
         </DialogDescription>
         <OperationForm
           key={String(article.stock)}
@@ -75,6 +78,9 @@ export function StockAdjustment({ article }: { article: StockArticle }) {
             {nature === "inventaire" || nature === "initial"
               ? "Quantité comptée"
               : "Quantité du mouvement"}
+            <span className="text-xs font-normal text-muted-foreground">
+              Unité : {article.unit}
+            </span>
             <Input
               id={`stock-${article.id}-quantite`}
               name="quantite"

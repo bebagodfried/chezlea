@@ -14,6 +14,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { NativeSelect } from "@/components/ui/native-select";
 import { articlePhoto } from "@/lib/article-images";
 import type { Article, Family } from "@/lib/ordering";
 import type { User } from "@/lib/types";
@@ -34,6 +35,7 @@ export function CatalogClient({
   const searchParams = useSearchParams();
   const query = searchParams.get("q")?.toLocaleLowerCase("fr") ?? "";
   const [filter, setFilter] = useState("");
+  const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<User | null>(null);
   const lastTrigger = useRef<HTMLElement | null>(null);
@@ -54,6 +56,7 @@ export function CatalogClient({
     : [...(articles ?? [])]
         .filter(
           (a) =>
+            (status === "all" || a.active === (status === "active")) &&
             (!filter ||
               families?.find((f) => f.id === a.familly_id)?.name === filter) &&
             a.name.toLocaleLowerCase("fr").includes(query),
@@ -66,16 +69,32 @@ export function CatalogClient({
     <div className="grid min-w-0 gap-6">
       <PageHeading
         filters={
-          <Filters
-            className="sm:justify-end"
-            options={categories}
-            value={filter}
-            label={isUsers ? "Filtrer par rôle" : "Filtrer par famille"}
-            onChange={(value) => {
-              setFilter(value);
-              setPage(1);
-            }}
-          />
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {!isUsers && (
+              <NativeSelect
+                aria-label="Filtrer par statut de l’article"
+                value={status}
+                onChange={(event) => {
+                  setStatus(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">Tous les statuts</option>
+                <option value="active">Actifs</option>
+                <option value="inactive">Désactivés</option>
+              </NativeSelect>
+            )}
+            <Filters
+              className="sm:justify-end"
+              options={categories}
+              value={filter}
+              label={isUsers ? "Filtrer par rôle" : "Filtrer par famille"}
+              onChange={(value) => {
+                setFilter(value);
+                setPage(1);
+              }}
+            />
+          </div>
         }
       >
         {isUsers ? "Gestion du personnel" : "Gestion des articles"}
@@ -105,6 +124,11 @@ export function CatalogClient({
                 <div className="grid min-w-0 flex-1 gap-3">
                   <h2 className="truncate text-sm font-semibold" title={name}>
                     {name}
+                    {article && !article.active && (
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        Désactivé
+                      </span>
+                    )}
                   </h2>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">

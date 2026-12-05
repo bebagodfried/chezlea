@@ -18,7 +18,7 @@
   "paths": {
     "/inventory": {
       "get": {
-        "summary": "Inventaire administrateur : articles par 24, mouvements par 25, recherche partagée; stock faible de 1 à 5",
+        "summary": "Inventaire administrateur : articles par 24, mouvements par 25, recherche partagée ; alerte selon le seuil propre à chaque article (stock positif ≤ seuil), y compris désactivé.",
         "parameters": [
           {
             "name": "q",
@@ -114,6 +114,25 @@
                                   "integer",
                                   "null"
                                 ]
+                              },
+                              "active": {
+                                "type": "boolean",
+                                "default": true,
+                                "description": "Désactivé : conservé dans le catalogue et l’historique, refusé pour les nouvelles lignes de commande et compléments."
+                              },
+                              "unit": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 32,
+                                "default": "pièce",
+                                "description": "Unité de vente descriptive. Les quantités restent entières."
+                              },
+                              "stock_threshold": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1000000000,
+                                "default": 5,
+                                "description": "Stock positif inférieur ou égal au seuil : alerte. Stock nul : rupture. Sans effet sur un stock non suivi."
                               }
                             }
                           }
@@ -890,6 +909,25 @@
                     "minimum": 0,
                     "maximum": 1000000000,
                     "description": "Obligatoire si destockable=true. Sinon ignoré. Une initialisation est inscrite dans le journal."
+                  },
+                  "active": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Désactivé : conservé dans le catalogue et l’historique, refusé pour les nouvelles lignes de commande et compléments."
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "default": "pièce",
+                    "description": "Unité de vente descriptive. Les quantités restent entières."
+                  },
+                  "stock_threshold": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000,
+                    "default": 5,
+                    "description": "Stock positif inférieur ou égal au seuil : alerte. Stock nul : rupture. Sans effet sur un stock non suivi."
                   }
                 },
                 "required": [
@@ -944,6 +982,25 @@
                     "type": "string",
                     "format": "binary",
                     "description": "Facultatif. JPG/PNG/WebP, maximum 2 Mo et 4096 × 4096 pixels."
+                  },
+                  "active": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Désactivé : conservé dans le catalogue et l’historique, refusé pour les nouvelles lignes de commande et compléments."
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "default": "pièce",
+                    "description": "Unité de vente descriptive. Les quantités restent entières."
+                  },
+                  "stock_threshold": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000,
+                    "default": 5,
+                    "description": "Stock positif inférieur ou égal au seuil : alerte. Stock nul : rupture. Sans effet sur un stock non suivi."
                   }
                 },
                 "required": [
@@ -979,6 +1036,40 @@
           },
           "422": {
             "description": "Champs invalides"
+          }
+        }
+      },
+      "get": {
+        "summary": "Catalogue complet, y compris désactivés. active=1 pour la prise de commande ; active=0 pour les articles désactivés.",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Catalogue sans pagination si per_page absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Article"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Filtre active invalide"
           }
         }
       }
@@ -1142,6 +1233,25 @@
                     "type": "boolean",
                     "default": false,
                     "description": "Retire la photo actuelle; incompatible avec un nouveau fichier image."
+                  },
+                  "active": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Désactivé : conservé dans le catalogue et l’historique, refusé pour les nouvelles lignes de commande et compléments."
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "default": "pièce",
+                    "description": "Unité de vente descriptive. Les quantités restent entières."
+                  },
+                  "stock_threshold": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000,
+                    "default": 5,
+                    "description": "Stock positif inférieur ou égal au seuil : alerte. Stock nul : rupture. Sans effet sur un stock non suivi."
                   }
                 },
                 "required": [
@@ -1201,6 +1311,25 @@
                     "type": "boolean",
                     "default": false,
                     "description": "Retire la photo actuelle; incompatible avec un nouveau fichier image."
+                  },
+                  "active": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Désactivé : conservé dans le catalogue et l’historique, refusé pour les nouvelles lignes de commande et compléments."
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "default": "pièce",
+                    "description": "Unité de vente descriptive. Les quantités restent entières."
+                  },
+                  "stock_threshold": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000,
+                    "default": 5,
+                    "description": "Stock positif inférieur ou égal au seuil : alerte. Stock nul : rupture. Sans effet sur un stock non suivi."
                   }
                 },
                 "required": [
@@ -1384,7 +1513,7 @@
             "description": "Création interdite"
           },
           "422": {
-            "description": "Commande refusée, stock insuffisant ou clé déjà utilisée pour un autre panier/propriétaire : conserver la commande locale avec le motif."
+            "description": "Commande refusée, stock insuffisant ou clé déjà utilisée pour un autre panier/propriétaire : conserver la commande locale avec le motif. Les articles désactivés sont refusés atomiquement. Un rejeu déjà accepté reste idempotent après désactivation."
           }
         }
       }
@@ -1597,7 +1726,7 @@
             "description": "Habilitation refusée ou caisse personnelle non ouverte pour le caissier"
           },
           "422": {
-            "description": "Données invalides, conflit de reprise ou transition interdite; conserver la saisie pour correction"
+            "description": "Données invalides, conflit de reprise ou transition interdite; conserver la saisie pour correction Les articles désactivés sont refusés atomiquement. Un rejeu déjà accepté reste idempotent après désactivation."
           }
         }
       }
@@ -2756,6 +2885,76 @@
             }
           }
         ]
+      },
+      "Article": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer"
+          },
+          "familly_id": {
+            "type": "integer"
+          },
+          "family": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tag": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stock": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "default": true,
+            "description": "Désactivé : conservé dans le catalogue et l’historique, refusé pour les nouvelles lignes de commande et compléments."
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "default": "pièce",
+            "description": "Unité de vente descriptive. Les quantités restent entières."
+          },
+          "stock_threshold": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "default": 5,
+            "description": "Stock positif inférieur ou égal au seuil : alerte. Stock nul : rupture. Sans effet sur un stock non suivi."
+          }
+        }
       }
     }
   }

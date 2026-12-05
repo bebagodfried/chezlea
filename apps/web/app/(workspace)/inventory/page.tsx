@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ async function Content({ searchParams }: Props) {
   const labels: Record<string, string> = {
     tracked: "Articles suivis",
     untracked: "Stock non suivi",
-    low: "Stock faible (1 à 5)",
+    low: "Seuil d’alerte atteint",
     out: "En rupture",
   };
   const natures: Record<string, string> = {
@@ -86,7 +87,7 @@ async function Content({ searchParams }: Props) {
                 <option value="all">Tous les articles</option>
                 <option value="tracked">Stock suivi</option>
                 <option value="untracked">Stock non suivi</option>
-                <option value="low">Stock faible (1 à 5)</option>
+                <option value="low">Seuil d’alerte atteint</option>
                 <option value="out">En rupture</option>
               </NativeSelect>
             </label>
@@ -99,19 +100,26 @@ async function Content({ searchParams }: Props) {
                   <h2 className="font-semibold">{a.name}</h2>
                   <p className="text-sm text-muted-foreground">
                     {a.family ?? "Sans famille"}
+                    {!a.active && " · Désactivé"}
                   </p>
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  Seuil : {a.stock_threshold} {a.unit} ·{" "}
+                  <Link className="underline" href={`/articles/${a.id}`}>
+                    Modifier
+                  </Link>
+                </p>
                 <div className="flex items-center justify-between gap-3">
                   <span
                     className={
                       a.stock === 0
                         ? "font-semibold text-destructive"
-                        : a.stock !== null && a.stock <= 5
+                        : a.stock !== null && a.stock <= a.stock_threshold
                           ? "font-semibold text-amber-700"
                           : "font-medium"
                     }
                   >
-                    {a.stock === null ? "Non suivi" : `${a.stock} unité(s)`}
+                    {a.stock === null ? "Non suivi" : `${a.stock} ${a.unit}`}
                   </span>
                   <StockAdjustment article={a} />
                 </div>

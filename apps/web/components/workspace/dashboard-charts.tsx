@@ -61,14 +61,17 @@ export function DashboardCharts({
   const stocks = articles
     ? [
         {
-          label: "Disponible (plus de 5)",
-          value: articles.filter((a) => a.stock !== null && a.stock > 5).length,
+          label: "Au-dessus du seuil",
+          value: articles.filter(
+            (a) => a.stock !== null && a.stock > a.stock_threshold,
+          ).length,
           color: "bg-emerald-500",
         },
         {
-          label: "Stock faible (1 à 5)",
+          label: "Seuil d’alerte atteint",
           value: articles.filter(
-            (a) => a.stock !== null && a.stock > 0 && a.stock <= 5,
+            (a) =>
+              a.stock !== null && a.stock > 0 && a.stock <= a.stock_threshold,
           ).length,
           color: "bg-amber-500",
         },

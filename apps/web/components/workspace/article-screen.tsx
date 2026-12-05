@@ -59,10 +59,15 @@ export async function ArticleScreen({
   const rows = [
     ["Prix", `${article.price} Fr CFA`],
     ["Famille", family],
+    ["Statut", article.active ? "Actif" : "Désactivé"],
+    ["Unité", article.unit],
     ["Image", article.image],
     ["Description", article.description],
     ["Tag", article.tag],
-    ...(article.stock !== null ? [["Stock", String(article.stock)]] : []),
+    ["Seuil d’alerte", `${article.stock_threshold} ${article.unit}`],
+    ...(article.stock !== null
+      ? [["Stock", `${article.stock} ${article.unit}`]]
+      : []),
   ];
   return (
     <div className="grid gap-8 text-sm">
@@ -131,7 +136,7 @@ export async function ArticleScreen({
             <Button
               variant="destructive"
               disabled
-              title="La suppression des articles n’est pas encore disponible dans l’API."
+              title="Désactivez cet article depuis Modifier pour conserver son historique."
             >
               <Trash2 data-icon="inline-start" />
               Supprimer

@@ -22,6 +22,7 @@ export function CatalogCreateForm({
 }) {
   const router = useRouter();
   const [destockable, setDestockable] = useState(false);
+  const [active, setActive] = useState(initialArticle?.active ?? true);
   const article = kind === "article";
   const tracked =
     initialArticle?.stock !== null && initialArticle?.stock !== undefined;
@@ -54,6 +55,23 @@ export function CatalogCreateForm({
       </label>
       {article && (
         <>
+          <input type="hidden" name="active" value={active ? "1" : "0"} />
+          <div className="grid gap-2">
+            <div className="flex items-center gap-3">
+              <Checkbox
+                id="creation-active"
+                checked={active}
+                onCheckedChange={setActive}
+              />
+              <Label htmlFor="creation-active">
+                Article actif — disponible à la commande
+              </Label>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Un article désactivé reste consultable dans le catalogue et
+              l’historique.
+            </p>
+          </div>
           <label htmlFor="creation-price" className="grid gap-2">
             Prix unitaire (FCFA)
             <Input
@@ -66,6 +84,37 @@ export function CatalogCreateForm({
               step="1"
               required
             />
+          </label>
+          <label htmlFor="creation-unit" className="grid gap-2">
+            Unité de vente
+            <Input
+              id="creation-unit"
+              name="unit"
+              defaultValue={initialArticle?.unit ?? "pièce"}
+              required
+              maxLength={32}
+              placeholder="Ex. : bouteille, portion, canette"
+            />
+            <span className="text-xs text-muted-foreground">
+              Les quantités sont comptées en unités entières.
+            </span>
+          </label>
+          <label htmlFor="creation-threshold" className="grid gap-2">
+            Seuil d’alerte de stock
+            <Input
+              id="creation-threshold"
+              name="stock_threshold"
+              type="number"
+              min="0"
+              max="1000000000"
+              step="1"
+              required
+              defaultValue={initialArticle?.stock_threshold ?? 5}
+            />
+            <span className="text-xs text-muted-foreground">
+              Alerte lorsque le stock suivi atteint ce seuil. À 0, seule la
+              rupture est signalée.
+            </span>
           </label>
           <label htmlFor="creation-family" className="grid gap-2">
             Famille

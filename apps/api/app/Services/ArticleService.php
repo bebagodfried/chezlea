@@ -72,8 +72,8 @@ class ArticleService
             }
             $updated = DB::transaction(function () use ($articleId, $data, $userId, $path, &$obsolete): Article {
                 $article    = Article::query()->whereKey($articleId)->lockForUpdate()->firstOrFail();
-                $before     = $article->only(['id', 'name', 'price', 'familly_id', 'description', 'tag', 'image', 'stock']);
-                $attributes = Arr::only($data, ['name', 'price', 'familly_id', 'description', 'tag']);
+                $before     = $article->only(['id', 'name', 'price', 'familly_id', 'description', 'tag', 'image', 'stock', 'active', 'unit', 'stock_threshold']);
+                $attributes = Arr::only($data, ['name', 'price', 'familly_id', 'description', 'tag', 'active', 'unit', 'stock_threshold']);
                 if ($path !== null || (bool) ($data['remove_image'] ?? false)) {
                     $obsolete            = $article->image;
                     $attributes['image'] = $path;
