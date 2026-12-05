@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Coins, Eye, Printer, RefreshCw } from "lucide-react";
+import { Coins, Eye, Printer, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -143,7 +143,10 @@ export function OrdersClient({ initialOrders }: Props) {
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)] print:block">
       <section className="grid min-w-0 gap-6 print:hidden">
-        <PageHeading>
+        <PageHeading
+          backHref={isDetail ? "/orders" : undefined}
+          backLabel="Retour aux commandes"
+        >
           {isDetail ? "Détails des commandes" : "Gestion des commandes"}
         </PageHeading>
         {success ? (
@@ -227,17 +230,6 @@ export function OrdersClient({ initialOrders }: Props) {
             <EmptyView content="commande" />
           ) : null}
         </div>
-        {isDetail ? (
-          <Button
-            variant="outline"
-            className="w-fit"
-            render={<Link href="/orders" />}
-            nativeButton={false}
-          >
-            <ArrowLeft />
-            Retour aux commandes
-          </Button>
-        ) : null}
       </section>
       <aside
         aria-label="Ticket de table"

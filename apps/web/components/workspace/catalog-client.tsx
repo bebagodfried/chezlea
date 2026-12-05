@@ -63,16 +63,20 @@ export function CatalogClient({
   const visible = filtered.slice((safePage - 1) * 9, safePage * 9);
   return (
     <div className="grid min-w-0 gap-6">
-      <Filters
-        options={categories}
-        value={filter}
-        label={isUsers ? "Filtrer par rôle" : "Filtrer par famille"}
-        onChange={(value) => {
-          setFilter(value);
-          setPage(1);
-        }}
-      />
-      <PageHeading>
+      <PageHeading
+        filters={
+          <Filters
+            className="sm:justify-end"
+            options={categories}
+            value={filter}
+            label={isUsers ? "Filtrer par rôle" : "Filtrer par famille"}
+            onChange={(value) => {
+              setFilter(value);
+              setPage(1);
+            }}
+          />
+        }
+      >
         {isUsers ? "Gestion du personnel" : "Gestion des articles"}
       </PageHeading>
       {message ? <Alert message={message} /> : null}

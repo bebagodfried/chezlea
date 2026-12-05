@@ -1,8 +1,7 @@
 "use client";
 
-import { ArrowLeft, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { submitOrderAction } from "@/app/actions/orders";
@@ -200,29 +199,23 @@ export function CreateOrderClient(props: Props) {
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
       <section className="grid min-w-0 gap-6">
         <PageHeading
-          actions={
-            <Button
-              variant="outline"
-              size="sm"
-              render={<Link href="/orders" />}
-              nativeButton={false}
-            >
-              <ArrowLeft />
-              Commandes
-            </Button>
+          backHref="/orders"
+          backLabel="Retour aux commandes"
+          filters={
+            <Filters
+              className="sm:justify-end"
+              options={families.map((family) => family.name)}
+              value={filter}
+              label="Filtrer par famille"
+              onChange={(value) => {
+                setFilter(value);
+                setPage(1);
+              }}
+            />
           }
         >
           Passer commande
         </PageHeading>
-        <Filters
-          options={families.map((family) => family.name)}
-          value={filter}
-          label="Filtrer par famille"
-          onChange={(value) => {
-            setFilter(value);
-            setPage(1);
-          }}
-        />
         <Input
           type="search"
           aria-label="Filtrer les articles"

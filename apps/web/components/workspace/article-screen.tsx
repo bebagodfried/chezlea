@@ -13,6 +13,7 @@ import { apiFetch } from "@/lib/api";
 import type { Article, Family } from "@/lib/ordering";
 import { getAccessToken } from "@/lib/session";
 import { ArticleEditForm } from "./article-edit-form";
+import { PageHeading } from "./page-heading";
 
 export type ArticleScreenProps = { params: Promise<{ id: string }> };
 
@@ -62,25 +63,14 @@ export async function ArticleScreen({
   ];
   return (
     <div className="grid gap-8 text-sm">
-      <div className="flex items-center gap-4 border-b border-border pb-4">
-        <Button
-          variant="outline"
-          size="icon"
-          className="rounded-full bg-white shadow-xs"
-          render={
-            <Link href={edit ? `/articles/${id}/details` : "/articles"} />
-          }
-          nativeButton={false}
-          aria-label={
-            edit ? "Retour aux détails de l’article" : "Retour aux articles"
-          }
-        >
-          <ArrowLeft className="size-4" />
-        </Button>
-        <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words sm:text-3xl">
-          {article.name}
-        </h1>
-      </div>
+      <PageHeading
+        backHref={edit ? `/articles/${id}/details` : "/articles"}
+        backLabel={
+          edit ? "Retour aux détails de l’article" : "Retour aux articles"
+        }
+      >
+        {article.name}
+      </PageHeading>
       {edit ? (
         <ArticleEditForm article={article} families={families} />
       ) : (

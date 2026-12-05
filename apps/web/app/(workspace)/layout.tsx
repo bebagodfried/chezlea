@@ -10,8 +10,15 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground" aria-live="polite">
-          Chargement…
+        <div className="p-6 text-sm text-muted-foreground h-full w-full flex items-center justify-center absolute z-50 animate-pulse" aria-live="polite">
+          <Image
+            src="/images/brand-logo-2x.png"
+            alt="Chez Léa"
+            width={56}
+            height={56}
+            className="size-14 object-contain"
+            priority
+          />
         </div>
       }
     >
@@ -37,7 +44,7 @@ async function WorkspaceShell({ children }: { children: ReactNode }) {
       <header className="flex h-24 items-center justify-between gap-4 px-4 sm:px-6 lg:px-12 print:hidden">
         <Link href="/dashboard" aria-label="Accueil Chez Léa">
           <Image
-            src="/images/logo.png"
+            src="/images/brand-logo-2x.png"
             alt="Chez Léa"
             width={56}
             height={56}
