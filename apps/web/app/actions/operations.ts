@@ -2,7 +2,13 @@
 import { revalidatePath } from "next/cache";
 import { apiFetch } from "@/lib/api";
 import { getAccessToken } from "@/lib/session";
-export type Operation = "stock" | "open" | "close" | "payment";
+export type Operation =
+  | "stock"
+  | "open"
+  | "close"
+  | "payment"
+  | "article"
+  | "table";
 export async function mutateOperation(kind: Operation, form: FormData) {
   const token = await getAccessToken();
   if (!token)
@@ -12,6 +18,20 @@ export async function mutateOperation(kind: Operation, form: FormData) {
   let path: string;
   let body: unknown;
   switch (kind) {
+    case "article":
+      path = "/articles";
+      body = {
+        name: text("name"),
+        price: text("price"),
+        familly_id: text("familly_id"),
+        description: text("description"),
+        tag: text("tag"),
+      };
+      break;
+    case "table":
+      path = "/tables";
+      body = { label: text("label"), description: text("description") };
+      break;
     case "stock":
       if (!Number.isSafeInteger(id) || id < 1)
         return { ok: false, message: "Article invalide." };
@@ -81,6 +101,7 @@ export async function mutateOperation(kind: Operation, form: FormData) {
     "/caisse",
     "/orders",
     "/articles",
+    "/tables",
     "/sales",
   ])
     revalidatePath(route);

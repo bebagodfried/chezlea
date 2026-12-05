@@ -63,3 +63,22 @@ it('creates an order from cart items', function (): void {
     expect($order->server_id)->toBe($user->id);
     expect($order->orderItems)->toHaveCount(1);
 });
+
+it('allows administrators to create articles and tables with validated fields', function (): void {
+    $admin = User::factory()->create();
+    $admin->assignRole('admin');
+    Sanctum::actingAs($admin, ['api:access']);
+    $family = Familly::query()->create(['name' => 'boisson', 'description' => '']);
+    $id     = $this->postJson('/api/v1/articles', ['name' => 'Nouveau jus', 'price' => 750, 'familly_id' => $family->id, 'description' => 'Jus frais', 'tag' => 'frais', 'stock' => 999])->assertCreated()
+        ->assertJsonPath('name', 'Nouveau jus')->assertJsonPath('family', 'boisson')->assertJsonPath('stock', null)->json('id');
+    $this->assertDatabaseHas('articles', ['id' => $id, 'price' => 750, 'stock' => null]);
+    $this->postJson('/api/v1/tables', ['label' => 'Terrasse 1', 'description' => 'Extérieur'])->assertCreated()->assertJsonPath('label', 'Terrasse 1');
+    $this->getJson('/api/v1/tables')->assertJsonFragment(['label' => 'Terrasse 1']);
+    $this->postJson('/api/v1/articles', ['name' => 'Invalide', 'price' => -10, 'familly_id' => 99999])->assertUnprocessable();
+    $this->postJson('/api/v1/tables', ['label' => 'Terrasse 1'])->assertUnprocessable();
+});
+it('rejects article and table creation by ordinary users', function (): void {
+    Sanctum::actingAs(User::factory()->create(), ['api:access']);
+    $this->postJson('/api/v1/articles', [])->assertForbidden();
+    $this->postJson('/api/v1/tables', [])->assertForbidden();
+});

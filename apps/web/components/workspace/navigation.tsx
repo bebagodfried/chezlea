@@ -63,8 +63,41 @@ const links = [
     roles: ["admin", "caissier", "serveur"],
   },
 ];
+const creationActions = [
+  {
+    section: "/articles",
+    href: "/articles/create",
+    label: "Nouvel article",
+    roles: ["admin"],
+  },
+  {
+    section: "/tables",
+    href: "/tables/create",
+    label: "Nouvelle table",
+    roles: ["admin"],
+  },
+  {
+    section: "/users",
+    href: "/register",
+    label: "Nouvel utilisateur",
+    roles: ["admin"],
+  },
+  {
+    section: "/orders",
+    href: "/orders/create",
+    label: "Nouvelle commande",
+    roles: ["admin", "caissier", "serveur"],
+  },
+];
 export function WorkspaceNavigation({ roles }: { roles: string[] }) {
   const pathname = usePathname();
+  const createAction = creationActions.find(
+    (action) =>
+      (pathname === action.section ||
+        pathname.startsWith(`${action.section}/`)) &&
+      pathname !== action.href &&
+      action.roles.some((role) => roles.includes(role)),
+  );
   const [more, setMore] = useState(false);
   const mobileRoutes = ["/inventory", "/caisse", "/tables", "/orders"];
   const visibleLinks = links.filter((link) =>
@@ -137,18 +170,20 @@ export function WorkspaceNavigation({ roles }: { roles: string[] }) {
       )}
       <span className="mx-1 h-5 w-px shrink-0 bg-white/10" aria-hidden="true" />
       <Button
-        render={
-          <Link href={pathname === "/users" ? "/register" : "/orders/create"} />
-        }
-        nativeButton={false}
+        render={createAction ? <Link href={createAction.href} /> : undefined}
+        nativeButton={!createAction}
+        disabled={!createAction}
         size="icon"
-        className="size-9 shrink-0 rounded-full bg-emerald-600 text-white hover:bg-emerald-500 sm:size-10"
+        className={cn(
+          "size-9 shrink-0 rounded-full sm:size-10",
+          createAction
+            ? "bg-emerald-600 text-white hover:bg-emerald-500"
+            : "bg-zinc-600 text-zinc-300",
+        )}
         aria-label={
-          pathname === "/users" ? "Ajouter un utilisateur" : "Nouvelle commande"
+          createAction?.label ?? "Nouveau (indisponible sur cet écran)"
         }
-        title={
-          pathname === "/users" ? "Ajouter un utilisateur" : "Nouvelle commande"
-        }
+        title={createAction?.label ?? "Création indisponible sur cet écran"}
       >
         <Plus className="size-5" />
       </Button>

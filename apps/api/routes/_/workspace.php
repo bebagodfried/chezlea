@@ -16,6 +16,8 @@ Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\E
 
     Route::get('tables', [TableController::class, 'index']);
     Route::get('families', [FamilyController::class, 'index']);
+    Route::post('articles', [ArticleController::class, 'store']);
+    Route::post('tables', [TableController::class, 'store']);
     Route::get('articles', [ArticleController::class, 'index']);
     Route::get('orders', [OrderController::class, 'index']);
     Route::post('orders', [OrderController::class, 'store']);

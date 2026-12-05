@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreArticleRequest;
 use App\Http\Resources\ArticleResource;
 use App\Models\Article;
 use Illuminate\Http\JsonResponse;
@@ -12,6 +13,13 @@ use Illuminate\Http\Request;
 
 class ArticleController extends Controller
 {
+    public function store(StoreArticleRequest $request): JsonResponse
+    {
+        $record = Article::query()->create($request->validated())->load('familly');
+
+        return new JsonResponse(new ArticleResource($record), 201);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $articles = Article::query()->with('familly')->orderBy('name');
