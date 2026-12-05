@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\ArticleController;
+use App\Http\Controllers\Api\V1\CaisseController;
 use App\Http\Controllers\Api\V1\FamilyController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\TableController;
@@ -15,4 +16,10 @@ Route::middleware(['auth:sanctum', 'abilities:api:access'])->group(function (): 
     Route::get('orders', [OrderController::class, 'index']);
     Route::post('orders', [OrderController::class, 'store']);
     Route::get('orders/{order}', [OrderController::class, 'show']);
+
+    Route::get('caisse', [CaisseController::class, 'index']);
+    Route::post('caisse/ouvrir', [CaisseController::class, 'open']);
+    Route::post('caisse/{session}/cloturer', [CaisseController::class, 'close']);
+    Route::post('encaissements', [CaisseController::class, 'store']);
+    Route::get('encaissements/{encaissement}/recu', [CaisseController::class, 'receipt']);
 });

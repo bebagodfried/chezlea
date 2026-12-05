@@ -1,17 +1,26 @@
 "use client";
 
+import { ArrowLeft, Coins, Eye, Printer, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchOrdersAction, submitOrderAction } from "@/app/actions/orders";
 import { EmptyView } from "@/components/orders/empty-view";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
+import { PageHeading } from "@/components/workspace/page-heading";
+import {
+  type QueuedOrder,
   readOrdersCache,
   readQueue,
   removeQueuedOrder,
   writeOrdersCache,
-  type QueuedOrder,
 } from "@/lib/client-order-store";
 import type { Order } from "@/lib/ordering";
 
@@ -20,7 +29,7 @@ type Props = { initialOrders: Order[] };
 export function OrdersClient({ initialOrders }: Props) {
   const searchParams = useSearchParams();
   const [orders, setOrders] = useState<Order[]>(() => initialOrders);
-  const [queue, setQueue] = useState<QueuedOrder[]>(() => readQueue());
+  const [queue, setQueue] = useState<QueuedOrder[]>([]);
   const [syncing, setSyncing] = useState(false);
   const [offline, setOffline] = useState(false);
 
@@ -39,24 +48,34 @@ export function OrdersClient({ initialOrders }: Props) {
     }
   }, [initialOrders]);
 
-  async function sync() {
+  const sync = useCallback(async () => {
     setSyncing(true);
     try {
       const q = readQueue();
       const remaining: QueuedOrder[] = [];
       for (const item of q) {
         const res = await submitOrderAction({
+          cle_idempotence: item.localId,
           type: item.type,
           table_id: item.tableId,
           commentaire: item.commentaire,
-          items: item.items.map((i) => ({ article_id: i.article_id, quantity: i.quantity, name: i.name, price: i.price })),
+          items: item.items.map((i) => ({
+            article_id: i.article_id,
+            quantity: i.quantity,
+            name: i.name,
+            price: i.price,
+          })),
         });
         if (res.ok && !res.queued) {
           removeQueuedOrder(item.localId);
         } else if (res.ok && res.queued) {
           remaining.push(item);
           // backend still unreachable; stop trying further
-          remaining.push(...q.slice(q.indexOf(item) + 1).filter((x) => !remaining.includes(x)));
+          remaining.push(
+            ...q
+              .slice(q.indexOf(item) + 1)
+              .filter((x) => !remaining.includes(x)),
+          );
           break;
         } else {
           // validation error: keep it so user can see? drop to avoid blocking
@@ -77,152 +96,225 @@ export function OrdersClient({ initialOrders }: Props) {
     } finally {
       setSyncing(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
+    setQueue(readQueue());
     void sync();
     const onOnline = () => void sync();
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [sync]);
 
   const filtered = useMemo(() => {
     let list = orders.filter((o) => o.status !== "paid");
-    if (selectedTable) list = list.filter((o) => String(o.table_id ?? "") === selectedTable);
-    else if (selectedOrder) list = list.filter((o) => String(o.id) === selectedOrder);
+    if (selectedTable)
+      list = list.filter((o) => String(o.table_id ?? "") === selectedTable);
+    else if (selectedOrder)
+      list = list.filter((o) => String(o.id) === selectedOrder);
     return list;
   }, [orders, selectedOrder, selectedTable]);
 
   const isDetail = Boolean(selectedOrder || selectedTable);
-  const total = filtered.reduce((sum, o) => sum + o.total, 0);
+  const ticketOrders = isDetail ? filtered : [];
+  const total = ticketOrders.reduce((sum, order) => sum + order.total, 0);
+  const groups = Array.from(
+    filtered
+      .reduce((map, order) => {
+        const key = order.table_id
+          ? `table-${order.table_id}`
+          : `order-${order.id}`;
+        const group = map.get(key) ?? {
+          label:
+            order.table ??
+            (order.table_id ? `Table ${order.table_id}` : "À emporter"),
+          href: order.table_id
+            ? `/orders?table=${order.table_id}`
+            : `/orders?order=${order.id}`,
+          total: 0,
+        };
+        group.total += order.total;
+        map.set(key, group);
+        return map;
+      }, new Map<string, { label: string; href: string; total: number }>())
+      .values(),
+  );
 
   return (
-    <div className="mx-auto max-w-7xl">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-4xl font-bold text-[#1f2937]">
-          {isDetail ? "Details des commandes" : "Gestion des commandes"}
-        </h2>
-        <button
-          type="button"
-          onClick={() => void sync()}
-          className="rounded-full border border-gray-200 bg-white px-4 py-2 text-sm shadow-[1px_1px_2px_rgba(0,0,0,0.25)]"
-        >
-          {syncing ? "Synchronisation..." : "Synchroniser"}
-        </button>
-      </div>
-      <div className="mb-6 h-px w-full bg-black/10" />
-
-      {success ? (
-        <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          Commande enregistrée
-        </div>
-      ) : null}
-      {queuedNotice || queue.length > 0 ? (
-        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          {queue.length > 0
-            ? `${queue.length} commande(s) en attente d'envoi (API indisponible). Elles seront synchronisées automatiquement.`
-            : "Commande enregistrée localement en attente de synchronisation."}
-        </div>
-      ) : null}
-      {offline ? (
-        <div className="mb-4 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">
-          Mode hors connexion : affichage des dernières commandes connues.
-        </div>
-      ) : null}
-
-      {queue.length > 0 && !isDetail ? (
-        <div className="mb-6 grid gap-4 md:grid-cols-3">
-          {queue.map((order) => (
-            <div key={order.localId} className="rounded-[2rem] border border-amber-200 bg-amber-50 p-4 shadow-[1px_1px_2px_rgba(0,0,0,0.1)]">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-base font-bold text-gray-800">{order.tableLabel ?? (order.tableId ? `Table ${order.tableId}` : "À emporter")}</h3>
-                  <p className="mt-1 text-sm text-gray-500">{new Date(order.createdAt).toLocaleString("fr-FR")}</p>
-                </div>
-                <span className="text-xs font-medium uppercase tracking-wide text-amber-700">En attente d'envoi</span>
-              </div>
-              <p className="mt-3 text-sm text-gray-600">
-                {order.items.length} article(s){order.commentaire ? ` · ${order.commentaire}` : ""}
-              </p>
-              <div className="mt-4 font-bold text-[#665e18]">{order.total}<strong> Fr CFA</strong></div>
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)] print:block">
+      <section className="grid min-w-0 gap-6 print:hidden">
+        <PageHeading>
+          {isDetail ? "Détails des commandes" : "Gestion des commandes"}
+        </PageHeading>
+        {success ? (
+          <Alert variant="success" message="Commande enregistrée" />
+        ) : null}
+        {queuedNotice || queue.length > 0 ? (
+          <Alert
+            message={`${queue.length} commande(s) en attente d’envoi. Synchronisation automatique au retour de la connexion.`}
+          />
+        ) : null}
+        {offline ? (
+          <Alert>
+            <div className="grid gap-3">
+              <p>Mode hors connexion : dernières commandes connues.</p>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={syncing}
+                onClick={() => void sync()}
+              >
+                <RefreshCw className={syncing ? "animate-spin" : ""} />
+                {syncing ? "Synchronisation…" : "Réessayer"}
+              </Button>
             </div>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="grid gap-4 md:grid-cols-3">
-        {filtered.length > 0 ? (
-          filtered.map((order) => (
-            <div key={order.id} className="rounded-[2rem] bg-white p-4 shadow-[1px_1px_2px_rgba(0,0,0,0.25)]">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-base font-bold text-gray-800">
-                    {order.table ?? (order.table_id ? `Table ${order.table_id}` : "À emporter")}
-                  </h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    {order.created_at ? new Date(order.created_at).toLocaleString("fr-FR") : ""}
-                  </p>
-                </div>
-                <span className="text-xs font-medium uppercase tracking-wide text-[#ff9800]">
-                  {order.status === "pending" ? "En attente" : order.status === "preparing" ? "En préparation" : order.status === "served" ? "Servie" : "Payée"}
-                </span>
-              </div>
-              <p className="mt-3 text-sm text-gray-600">
-                {order.items.length} article(s){order.commentaire ? ` · ${order.commentaire}` : ""}
-              </p>
-              <div className="mt-4 flex items-center justify-between">
-                <span className="font-bold text-[#665e18]">{order.total}<strong> Fr CFA</strong></span>
-                <Link href={`/orders?order=${order.id}`} className="text-sm text-gray-700 underline-offset-4 hover:underline">details</Link>
-              </div>
-            </div>
-          ))
-        ) : queue.length === 0 ? (
-          <div className="col-span-full">
-            <EmptyView content="article" route={null} />
+          </Alert>
+        ) : null}
+        {queue.length > 0 && !isDetail ? (
+          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+            {queue.map((order) => (
+              <Card
+                key={order.localId}
+                className="gap-3 border-amber-200 bg-amber-50/60 p-5"
+              >
+                <h2 className="font-semibold">
+                  {order.tableLabel ?? "À emporter"}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {order.total} Fr CFA · En attente d’envoi
+                </p>
+              </Card>
+            ))}
           </div>
         ) : null}
-      </div>
-
-      {isDetail ? (
-        <div className="mt-6 rounded-[2rem] bg-white p-6 shadow-[1px_1px_2px_rgba(0,0,0,0.25)]">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-gray-800">Détails</h3>
-            <span className="text-lg font-bold">Total {total}<strong>xof</strong></span>
-          </div>
-          <div className="mt-4 space-y-3">
-            {filtered.flatMap((order) =>
-              order.items.map((item) => (
-                <div key={`${order.id}-${item.id}`} className="flex items-center justify-between border-b border-black/5 pb-2 text-sm">
-                  <div>
-                    <p className="font-medium text-gray-800">{item.name ?? `Article #${item.article_id}`}</p>
-                    <p className="text-gray-500">{item.quantity} × {item.price} Fr CFA</p>
+        <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+          {isDetail
+            ? filtered.flatMap((order) =>
+                order.items.map((item) => (
+                  <Card key={`${order.id}-${item.id}`} className="gap-3 p-5">
+                    <h2 className="text-sm font-medium">
+                      {item.name ?? `Article #${item.article_id}`}
+                    </h2>
+                    <strong className="text-lg font-semibold text-primary">
+                      {item.price * item.quantity} Fr CFA
+                    </strong>
+                    <p className="text-xs text-muted-foreground">
+                      {item.quantity} × {item.price} Fr CFA
+                    </p>
+                  </Card>
+                )),
+              )
+            : groups.map((group) => (
+                <Card key={group.href} className="gap-4 p-5">
+                  <h2 className="font-semibold">{group.label}</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                      <Coins className="size-4" />
+                      {group.total} Fr CFA
+                    </span>
+                    <Button
+                      size="sm"
+                      render={<Link href={group.href} />}
+                      nativeButton={false}
+                    >
+                      <Eye />
+                      Détails
+                    </Button>
                   </div>
-                  <span className="font-semibold text-[#665e18]">{item.quantity * item.price} Fr CFA</span>
-                </div>
-              )),
-            )}
-          </div>
+                </Card>
+              ))}
+          {filtered.length === 0 && queue.length === 0 ? (
+            <EmptyView content="commande" />
+          ) : null}
         </div>
-      ) : null}
-
-      <Link
-        href={isDetail ? "/orders" : "/tables"}
-        className="fixed bottom-10 right-10 grid size-16 place-items-center rounded-full bg-[#28a745] text-white shadow-lg transition-transform hover:scale-105"
-        aria-label={isDetail ? "Retour aux commandes" : "Nouvelle commande"}
-        title={isDetail ? "Retour aux commandes" : "Nouvelle commande"}
-      >
         {isDetail ? (
-          <svg viewBox="0 0 24 24" className="size-7 fill-none stroke-current stroke-2" aria-hidden="true">
-            <path d="M3 10.5 12 3l9 7.5" />
-            <path d="M5 9.5V21h14V9.5" />
-          </svg>
-        ) : (
-          <svg viewBox="0 0 24 24" className="size-7 fill-none stroke-current stroke-2" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        )}
-      </Link>
+          <Button
+            variant="outline"
+            className="w-fit"
+            render={<Link href="/orders" />}
+            nativeButton={false}
+          >
+            <ArrowLeft />
+            Retour aux commandes
+          </Button>
+        ) : null}
+      </section>
+      <aside
+        aria-label="Ticket de table"
+        className="min-w-0 xl:sticky xl:top-6 print:static print:mx-auto print:max-w-[80mm]"
+      >
+        <Card className="gap-0 print:border-0 print:shadow-none">
+          <CardHeader className="gap-2 border-b pb-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <h2 className="font-semibold">
+                Ticket{" "}
+                {isDetail
+                  ? `de la ${filtered[0]?.table ?? "table"}`
+                  : "de table"}
+              </h2>
+              <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
+                {ticketOrders.length || "-"} commande(s)
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="py-5 font-mono text-xs">
+            {ticketOrders.length ? (
+              <div className="divide-y">
+                {ticketOrders.map((order) => (
+                  <div className="grid gap-3 py-3 first:pt-0" key={order.id}>
+                    <time className="text-[11px] text-muted-foreground">
+                      {order.created_at?.replace("T", " ").slice(0, 19)}
+                    </time>
+                    {order.items.map((item) => (
+                      <div
+                        className="flex items-start justify-between gap-4"
+                        key={item.id}
+                      >
+                        <span className="min-w-0 break-words">
+                          {item.name ?? `Article #${item.article_id}`}
+                        </span>
+                        <span className="shrink-0 tabular-nums">
+                          {item.price} × {item.quantity} ={" "}
+                          {item.price * item.quantity}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="py-6 text-center leading-relaxed text-muted-foreground">
+                Aucune commande enregistrée.
+                <br />
+                Ajoutez des commandes pour continuer.
+              </p>
+            )}
+            <div className="mt-5 flex justify-between gap-3 border-t pt-5 text-sm font-semibold">
+              <span>Total</span>
+              <span className="tabular-nums">{total} XOF</span>
+            </div>
+          </CardContent>
+          <CardFooter className="flex-wrap gap-3 border-t pt-5 print:hidden">
+            <Button
+              className="flex-1"
+              variant="outline"
+              disabled={!ticketOrders.length}
+              onClick={() => window.print()}
+            >
+              <Printer />
+              Imprimer
+            </Button>
+            <Button
+              className="flex-1"
+              disabled
+              title="L’encaissement nécessite une session de caisse ; raccordement à réaliser."
+            >
+              <Coins />
+              Encaisser
+            </Button>
+          </CardFooter>
+        </Card>
+      </aside>
     </div>
   );
 }

@@ -21,6 +21,7 @@ class StoreOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'cle_idempotence'    => ['nullable', 'uuid'],
             'type'               => ['required', 'string', Rule::in(['sur_place', 'a_emporter'])],
             'table_id'           => ['nullable', 'integer', 'exists:tables,id', 'required_if:type,sur_place'],
             'commentaire'        => ['nullable', 'string', 'max:1000'],

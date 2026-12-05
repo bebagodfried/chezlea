@@ -13,10 +13,16 @@ export type CartItem = {
 };
 
 export type SubmitOrderInput = {
+  cle_idempotence: string;
   type: "sur_place" | "a_emporter";
   table_id: number | null;
   commentaire: string | null;
-  items: { article_id: number; quantity: number; name: string; price: number }[];
+  items: {
+    article_id: number;
+    quantity: number;
+    name: string;
+    price: number;
+  }[];
 };
 
 export type SubmitOrderResult =
@@ -47,6 +53,7 @@ export async function submitOrderAction(
       method: "POST",
       token,
       body: {
+        cle_idempotence: input.cle_idempotence,
         type: input.type,
         table_id: input.table_id,
         commentaire: input.commentaire,

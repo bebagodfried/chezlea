@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Models\Encaissement;
+use App\Models\EvenementAudit;
+use App\Models\Order;
+use App\Models\Paiement;
+use App\Support\Montant;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class EncaissementService
+{
+    public function __construct(private CaisseService $caisse) {}
+
+    public function solde(Order $order): int
+    {
+        $total  = Montant::centimes((string) $order->getAttribute('total'));
+        $remise = Montant::centimes((string) ($order->getAttribute('remise') ?? '0'));
+        $net    = max(0, $total - $remise);
+        $paid   = 0;
+        foreach (DB::table('paiements')->where('order_id', $order->getKey())->get() as $payment) {
+            /** @var object{montant: numeric-string|int|float, nature: string} $payment */
+            $paid += ($payment->nature === 'remboursement' ? -1 : 1) * Montant::centimes((string) $payment->montant);
+        }
+
+        return max(0, $net - $paid);
+    }
+
+    /**
+     * @param list<int> $orderIds
+     */
+    public function encaisser(int $userId, int $sessionId, array $orderIds, string $amount, string $remise, string $mode, string $key): Encaissement
+    {
+        sort($orderIds);
+        $remiseCentimes = Montant::centimes($remise);
+        $amountCentimes = Montant::centimes($amount);
+        if ($remiseCentimes < 0) {
+            throw ValidationException::withMessages(['remise' => 'La remise est invalide.']);
+        }
+
+        /** @var Encaissement $result */
+        $result = DB::transaction(function () use ($userId, $sessionId, $orderIds, $amount, $amountCentimes, $remise, $remiseCentimes, $mode, $key): Encaissement {
+            $session = $this->caisse->verrouiller($sessionId, $userId);
+
+            $existing = Encaissement::query()->where('cle_idempotence', $key)->first();
+            if ($existing instanceof Encaissement) {
+                if ((int) $existing->getAttribute('session_caisse_id') !== $session->getKey() || (int) $existing->getAttribute('user_id') !== $userId) {
+                    throw ValidationException::withMessages(['cle_idempotence' => 'Cette clé d’idempotence a déjà été utilisée.']);
+                }
+
+                return $existing;
+            }
+
+            $orders = Order::query()->whereIn('id', $orderIds)->lockForUpdate()->get()->keyBy('id');
+            if ($orders->count() !== count($orderIds)) {
+                throw ValidationException::withMessages(['order_ids' => 'Certaines commandes sont introuvables.']);
+            }
+
+            $soldes   = [];
+            $totalDue = 0;
+            foreach ($orderIds as $orderId) {
+                $order = $orders->get($orderId);
+                if (! $order instanceof Order) {
+                    continue;
+                }
+                $solde = $this->solde($order);
+                if ($solde <= 0) {
+                    throw ValidationException::withMessages(['order_ids' => 'Une commande sélectionnée est déjà soldée.']);
+                }
+                $soldes[$orderId] = $solde;
+                $totalDue += $solde;
+            }
+
+            if ($remiseCentimes > $totalDue) {
+                throw ValidationException::withMessages(['remise' => 'La remise dépasse le montant dû.']);
+            }
+
+            // Répartit la remise proportionnellement au solde (reste sur la dernière ligne).
+            $remiseRestante   = $remiseCentimes;
+            $allocatedRemises = [];
+            $ids              = array_values($orderIds);
+            foreach ($ids as $index => $orderId) {
+                $solde = $soldes[$orderId];
+                if ($index === count($ids) - 1) {
+                    $allocated = $remiseRestante;
+                } else {
+                    $allocated = (int) floor($remiseCentimes * ($solde / max(1, $totalDue)));
+                    $allocated = min($allocated, $remiseRestante, $solde);
+                }
+                $allocatedRemises[$orderId] = $allocated;
+                $remiseRestante -= $allocated;
+            }
+
+            $netDue = $totalDue - $remiseCentimes;
+            if ($amountCentimes > $netDue) {
+                throw ValidationException::withMessages(['montant' => 'Le montant dépasse le solde des commandes sélectionnées (après remise).']);
+            }
+            if ($amountCentimes <= 0 && $netDue > 0) {
+                throw ValidationException::withMessages(['montant' => 'Le montant doit être supérieur à zéro.']);
+            }
+
+            $details   = [];
+            $remaining = $amountCentimes;
+            foreach ($orderIds as $orderId) {
+                $order = $orders->get($orderId);
+                if (! $order instanceof Order) {
+                    continue;
+                }
+                $total              = Montant::centimes((string) $order->getAttribute('total'));
+                $oldRemise          = Montant::centimes((string) ($order->getAttribute('remise') ?? '0'));
+                $allocated          = $allocatedRemises[$orderId] ?? 0;
+                $newRemise          = $oldRemise + $allocated;
+                $due                = max(0, $total - $newRemise);
+                $soldeBefore        = $soldes[$orderId];
+                $soldeAfterDiscount = max(0, $soldeBefore - $allocated);
+                $applied            = min($soldeAfterDiscount, $remaining);
+
+                if ($allocated > 0) {
+                    $order->forceFill(['remise' => Montant::decimal($newRemise)])->save();
+                }
+
+                $details[] = [
+                    'order_id'   => $order->getKey(),
+                    'order_uuid' => $order->getAttribute('uuid'),
+                    'total'      => Montant::decimal($total),
+                    'remise'     => Montant::decimal($allocated),
+                    'du'         => Montant::decimal($due),
+                    'montant'    => Montant::decimal($applied),
+                    'solde'      => Montant::decimal($soldeAfterDiscount - $applied),
+                ];
+                $remaining -= $applied;
+            }
+
+            $event = Encaissement::query()->create([
+                'cle_idempotence'   => $key,
+                'session_caisse_id' => $session->getKey(),
+                'user_id'           => $userId,
+                'montant'           => $amount,
+                'remise'            => $remise,
+                'mode'              => $mode,
+                'order_ids'         => $orderIds,
+                'details'           => $details,
+                'encaisse_le'       => now(),
+            ]);
+
+            foreach ($details as $line) {
+                $lineAmount = Montant::centimes((string) $line['montant']);
+                if ($lineAmount <= 0) {
+                    continue;
+                }
+                Paiement::query()->create([
+                    'order_id'          => $line['order_id'],
+                    'session_caisse_id' => $session->getKey(),
+                    'encaissement_id'   => $event->getKey(),
+                    'user_id'           => $userId,
+                    'montant'           => $line['montant'],
+                    'mode'              => $mode,
+                    'nature'            => 'encaissement',
+                    'encaisse_le'       => now(),
+                ]);
+                $order = $orders->get($line['order_id']);
+                if ($order instanceof Order && $this->solde($order) === 0) {
+                    $order->forceFill(['status' => 'paid'])->save();
+                }
+            }
+
+            EvenementAudit::query()->create([
+                'user_id'    => $userId,
+                'action'     => 'paiement.encaisse',
+                'objet_type' => 'encaissement',
+                'objet_uuid' => $event->getAttribute('uuid'),
+                'apres'      => ['montant' => $amount, 'remise' => $remise, 'mode' => $mode, 'order_ids' => $orderIds],
+                'survenu_le' => now(),
+            ]);
+            SyncOutbox::record('encaissement.created', $event, ['order_ids' => $orderIds, 'montant' => $amount, 'remise' => $remise, 'mode' => $mode]);
+
+            return $event;
+        });
+
+        return $result;
+    }
+}

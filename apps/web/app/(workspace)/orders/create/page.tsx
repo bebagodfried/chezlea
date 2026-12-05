@@ -10,7 +10,11 @@ export const metadata: Metadata = {
 
 export default function CreateOrderPage() {
   return (
-    <Suspense fallback={<div className="h-[60vh] animate-pulse rounded-3xl bg-white/70" />}>
+    <Suspense
+      fallback={
+        <div className="h-[60vh] animate-pulse rounded-3xl bg-white/70" />
+      }
+    >
       <CreateOrderContent />
     </Suspense>
   );
@@ -18,5 +22,11 @@ export default function CreateOrderPage() {
 
 async function CreateOrderContent() {
   const { families, articles, tables } = await getCatalog();
-  return <CreateOrderClient families={families} articles={articles} tables={tables} />;
+  return (
+    <CreateOrderClient
+      families={families}
+      articles={articles}
+      tables={tables}
+    />
+  );
 }

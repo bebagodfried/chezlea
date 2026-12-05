@@ -8,8 +8,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOrderRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Article;
+use App\Models\EvenementAudit;
+use App\Models\MouvementStock;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\SyncOutbox;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -58,14 +61,27 @@ class OrderController extends Controller
         $items     = $validated['items'];
         $type      = $validated['type'];
         $tableId   = $type === 'a_emporter' ? null : ($validated['table_id'] ?? null);
+        $key       = isset($validated['cle_idempotence']) ? (string) $validated['cle_idempotence'] : null;
 
-        $order = DB::transaction(function () use ($request, $items, $type, $tableId, $validated): Order {
+        if ($key !== null) {
+            $existing = Order::query()
+                ->where('cle_idempotence', $key)
+                ->where('server_id', $request->user()?->id)
+                ->with(['table', 'orderItems.article'])
+                ->first();
+            if ($existing instanceof Order) {
+                return new JsonResponse(data: new OrderResource($existing), status: Response::HTTP_OK);
+            }
+        }
+
+        $order = DB::transaction(function () use ($request, $items, $type, $tableId, $validated, $key): Order {
             $articleIds = array_column($items, 'article_id');
             $articles   = Article::query()->whereIn('id', $articleIds)->get()->keyBy('id');
 
             $total = 0;
             $order = new Order;
             $order->server()->associate($request->user());
+            $order->cle_idempotence = $key;
             $order->table_id        = $tableId;
             $order->type            = $type;
             $order->status          = 'pending';
@@ -75,18 +91,18 @@ class OrderController extends Controller
             $order->save();
 
             foreach ($items as $item) {
-                $article = $articles->get((int) $item['article_id']);
+                $article = Article::query()->whereKey((int) $item['article_id'])->lockForUpdate()->first();
                 if (! $article instanceof Article) {
                     throw ValidationException::withMessages(['items' => 'Un article du panier n’existe plus.']);
                 }
 
                 $quantity = (int) $item['quantity'];
-                if ($article->hasStock() && $article->stock !== null && $article->stock < $quantity) {
-                    throw ValidationException::withMessages(['items' => "Stock insuffisant pour {$article->name}."]);
-                }
-
-                if ($article->hasStock() && $article->stock !== null) {
-                    $article->stock = $article->stock - $quantity;
+                $stock    = $article->stock ?? 0;
+                if ($article->hasStock()) {
+                    if ($stock < $quantity) {
+                        throw ValidationException::withMessages(['items' => "Stock insuffisant pour {$article->name}."]);
+                    }
+                    $article->stock = $stock - $quantity;
                     $article->save();
                 }
 
@@ -98,14 +114,40 @@ class OrderController extends Controller
                 $orderItem->status   = 'pending';
                 $orderItem->save();
 
-                $total += ((int) $article->price) * $quantity;
+                if ($article->hasStock()) {
+                    MouvementStock::query()->create([
+                        'article_id'    => $article->getKey(),
+                        'user_id'       => $request->user()?->id,
+                        'order_item_id' => $orderItem->getKey(),
+                        'nature'        => 'vente',
+                        'quantite'      => $quantity,
+                        'stock_avant'   => $stock,
+                        'stock_apres'   => $stock - $quantity,
+                        'motif'         => 'Validation commande ' . ($order->getAttribute('uuid') ?? $order->getKey()),
+                        'survenu_le'    => now(),
+                    ]);
+                }
+
+                $total += $orderItem->price * $quantity;
             }
 
             $order->total = $total;
             $order->save();
 
-            return $order->load(['table', 'orderItems.article']);
+            EvenementAudit::query()->create([
+                'user_id'    => $request->user()?->id,
+                'action'     => 'commande.validee',
+                'objet_type' => 'order',
+                'objet_uuid' => $order->getAttribute('uuid'),
+                'apres'      => ['order_id' => $order->getKey(), 'total' => $total, 'type' => $type],
+                'survenu_le' => now(),
+            ]);
+            SyncOutbox::record('order.validated', $order, ['order_id' => $order->getKey(), 'total' => $total]);
+
+            return $order;
         });
+
+        $order->load(['table', 'orderItems.article']);
 
         return new JsonResponse(data: new OrderResource($order), status: Response::HTTP_CREATED);
     }

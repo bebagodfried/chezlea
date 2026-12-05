@@ -8,6 +8,10 @@ const PROTECTED_PREFIXES = [
   "/register",
   "/orders",
   "/tables",
+  "/articles",
+  "/users",
+  "/sales",
+  "/account",
 ];
 const AUTH_PAGES = ["/login", "/forgot-password"];
 
@@ -163,5 +167,9 @@ export const config = {
     "/forgot-password",
     "/orders/:path*",
     "/tables/:path*",
+    "/articles/:path*",
+    "/users/:path*",
+    "/sales/:path*",
+    "/account/:path*",
   ],
 };

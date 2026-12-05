@@ -1,21 +1,36 @@
 "use client";
 
+import { ArrowLeft, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { submitOrderAction } from "@/app/actions/orders";
 import { EmptyView } from "@/components/orders/empty-view";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Filters } from "@/components/workspace/filters";
+import { PageHeading } from "@/components/workspace/page-heading";
+import { Pagination } from "@/components/workspace/pagination";
 import {
   clearCart,
   enqueueOrder,
+  type QueuedOrder,
   readCart,
   readCatalogCache,
   readSelectedTableId,
   writeCart,
   writeCatalogCache,
   writeSelectedTableId,
-  type QueuedOrder,
 } from "@/lib/client-order-store";
 import type { Article, Family, Table } from "@/lib/ordering";
 
@@ -29,7 +44,10 @@ export function CreateOrderClient(props: Props) {
   const [catalog, setCatalog] = useState(props);
 
   useEffect(() => {
-    const hasProps = props.articles.length > 0 || props.tables.length > 0 || props.families.length > 0;
+    const hasProps =
+      props.articles.length > 0 ||
+      props.tables.length > 0 ||
+      props.families.length > 0;
     if (hasProps) {
       writeCatalogCache(props);
       setCatalog(props);
@@ -41,11 +59,12 @@ export function CreateOrderClient(props: Props) {
 
   const { families, articles, tables } = catalog;
   const router = useRouter();
-  const [cart, setCart] = useState(() => readCart());
-  const [selectedTableId, setSelectedTableId] = useState<number | "">(() => {
-    const id = readSelectedTableId();
-    return id ?? "";
-  });
+  const [cart, setCart] = useState<ReturnType<typeof readCart>>([]);
+  const [selectedTableId, setSelectedTableId] = useState<number | "">("");
+  useEffect(() => {
+    setCart(readCart());
+    setSelectedTableId(readSelectedTableId() ?? "");
+  }, []);
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -73,7 +92,10 @@ export function CreateOrderClient(props: Props) {
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const visible = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const visible = filtered.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
+  );
   const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
 
   function persistCart(next: typeof cart) {
@@ -85,7 +107,10 @@ export function CreateOrderClient(props: Props) {
     const existing = cart.find((i) => i.id === article.id);
     const next = existing
       ? cart.map((i) => (i.id === article.id ? { ...i, qty: i.qty + 1 } : i))
-      : [...cart, { id: article.id, name: article.name, price: article.price, qty: 1 }];
+      : [
+          ...cart,
+          { id: article.id, name: article.name, price: article.price, qty: 1 },
+        ];
     persistCart(next);
   }
 
@@ -118,7 +143,9 @@ export function CreateOrderClient(props: Props) {
       return;
     }
 
+    const cleIdempotence = crypto.randomUUID();
     const payload = {
+      cle_idempotence: cleIdempotence,
       type,
       table_id: type === "a_emporter" ? null : (selectedTableId as number),
       commentaire: commentaire.trim() || null,
@@ -139,7 +166,7 @@ export function CreateOrderClient(props: Props) {
       if (result.queued) {
         const table = tables.find((t) => t.id === payload.table_id);
         const queued: QueuedOrder = {
-          localId: crypto.randomUUID(),
+          localId: cleIdempotence,
           createdAt: new Date().toISOString(),
           tableId: payload.table_id,
           tableLabel: table?.label ?? null,
@@ -170,283 +197,229 @@ export function CreateOrderClient(props: Props) {
   }
 
   return (
-    <div className="mx-auto flex max-w-[1600px] flex-col gap-6 xl:flex-row">
-      <div className="min-w-0 flex-1">
-        <div className="mb-4 flex items-center gap-3">
-          <Link
-            href="/orders"
-            className="grid size-9 place-items-center rounded-full bg-white text-gray-700 shadow-[1px_1px_2px_rgba(0,0,0,0.25)]"
-            aria-label="Retour"
-          >
-            <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" aria-hidden="true">
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-          </Link>
-          <h2 className="text-4xl font-bold text-[#1f2937]">Passe commande</h2>
-        </div>
-        {showOfflineCatalog ? (
-          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Catalogue indisponible (API hors ligne). Reconnectez-vous au réseau pour charger les articles.
-          </div>
-        ) : null}
-
-        <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <button
-              type="button"
-              onClick={() => { setFilter(""); setPage(1); }}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${
-                !filter ? "bg-[#03a9f4] text-black" : "border border-gray-200 bg-white text-black"
-              }`}
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
+      <section className="grid min-w-0 gap-6">
+        <PageHeading
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href="/orders" />}
+              nativeButton={false}
             >
-              Tous
-            </button>
-            {families.map((family) => {
-              const active = filter === family.name;
-              return (
-                <button
-                  key={family.id}
-                  type="button"
-                  onClick={() => { setFilter(family.name); setPage(1); }}
-                  className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${
-                    active ? "bg-[#03a9f4] text-black" : "border border-gray-200 bg-white text-black"
-                  }`}
-                >
-                  {family.name}
-                </button>
-              );
-            })}
-          </div>
-          <input
-            value={query}
-            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-            placeholder="Filtrer un article..."
-            className="h-10 w-full max-w-xs rounded-full border border-gray-200 bg-white px-4 text-sm outline-none"
-          />
-        </div>
-
-        <div className="mb-6 h-px w-full bg-black/10" />
-
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visible.length > 0 ? (
-            visible.map((article) => (
-              <div
-                key={article.id}
-                className="overflow-hidden rounded-[2rem] bg-white shadow-[1px_1px_2px_rgba(0,0,0,0.25)]"
-              >
-                <button type="button" onClick={() => add(article)} className="block w-full text-left">
-                  <div className="relative h-56 bg-gray-200">
-                    {/* biome-ignore lint/performance/noImgElement: local placeholder parity */}
-                    <img
-                      src={article.image ?? "/images/placeholder.jpg"}
-                      alt={article.name}
-                      className="h-full w-full object-cover"
-                    />
-                    {article.tag ? (
-                      <span className="absolute top-2 right-2 rounded-full bg-[#80761e] px-2 py-1 text-xs font-bold text-white">
-                        {article.tag}
-                      </span>
-                    ) : null}
-                  </div>
-                </button>
-                <div className="p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="line-clamp-1 text-base font-bold text-gray-800">{article.name}</h3>
-                    <span className="shrink-0 font-bold text-[#665e18]">
-                      {article.price}
-                      <strong>xof</strong>
-                    </span>
-                  </div>
-                  <p className="mt-1 min-h-6 text-base text-gray-600">{article.description ?? ""}</p>
-                  <div className="mt-3 flex items-center justify-end">
-                    <button
-                      type="button"
-                      onClick={() => add(article)}
-                      className="rounded-full bg-[#03a9f4] px-3 py-1 text-sm text-black transition-colors"
+              <ArrowLeft />
+              Commandes
+            </Button>
+          }
+        >
+          Passer commande
+        </PageHeading>
+        <Filters
+          options={families.map((family) => family.name)}
+          value={filter}
+          label="Filtrer par famille"
+          onChange={(value) => {
+            setFilter(value);
+            setPage(1);
+          }}
+        />
+        <Input
+          type="search"
+          aria-label="Filtrer les articles"
+          placeholder="Rechercher un article…"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setPage(1);
+          }}
+          className="h-10 max-w-md bg-white"
+        />
+        {showOfflineCatalog ? (
+          <Alert message="Catalogue indisponible. Reconnectez-vous au réseau pour charger les articles." />
+        ) : null}
+        <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+          {visible.map((article) => (
+            <Card key={article.id} className="gap-4 overflow-hidden py-0">
+              <CardContent className="grid gap-4 p-4">
+                <div className="flex items-center gap-3">
+                  <Image
+                    src={article.image || "/images/placeholder.jpg"}
+                    unoptimized={Boolean(article.image)}
+                    alt=""
+                    width={64}
+                    height={64}
+                    className="size-16 shrink-0 rounded-xl object-cover"
+                  />
+                  <div className="grid min-w-0 gap-1">
+                    <h2
+                      className="truncate text-sm font-semibold"
+                      title={article.name}
                     >
-                      <span className="mr-1 inline-block">+</span>
-                      Ajouter
-                    </button>
+                      {article.name}
+                    </h2>
+                    <p className="text-sm font-medium text-primary">
+                      {article.price} Fr CFA
+                    </p>
                   </div>
                 </div>
-              </div>
-            ))
-          ) : (
-            <div className="col-span-full">
-              <EmptyView content="article" route={null} />
-            </div>
-          )}
-        </div>
-
-        {totalPages > 1 ? (
-          <div className="mt-8 flex items-center justify-center gap-2">
-            <PagerButton page={safePage - 1} disabled={safePage <= 1} label="‹" onClick={setPage} />
-            {Array.from({ length: totalPages }, (_, i) => i + 1)
-              .slice(Math.max(0, safePage - 3), Math.max(0, safePage - 3) + 6)
-              .map((n) => (
-                <PagerButton key={n} page={n} active={n === safePage} label={String(n)} onClick={setPage} />
-              ))}
-            <PagerButton page={safePage + 1} disabled={safePage >= totalPages} label="›" onClick={setPage} />
-          </div>
-        ) : null}
-      </div>
-
-      <aside className="w-full xl:w-[420px] xl:shrink-0">
-        <div className="sticky top-4 rounded-[2rem] bg-white p-6 shadow-[1px_1px_2px_rgba(0,0,0,0.25)]">
-          <div className="mb-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-gray-800">Commande</h2>
-              <span className="text-sm text-gray-500">
-                <span>{cart.length}</span> article(s)
-              </span>
-            </div>
-
-            <div className="mt-4 max-h-96 space-y-3 overflow-y-auto">
-              {cart.length > 0 ? (
-                cart.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between rounded-lg p-3 transition-colors">
-                    <div>
-                      <h4 className="text-base text-gray-900">{item.name}</h4>
-                      <p className="font-bold text-[#665e18]">
-                        {item.price}
-                        <strong>Fr CFA</strong>
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => changeQty(item.id, -1)}
-                        className="grid size-8 place-items-center rounded-full border border-gray-300 bg-transparent p-0 text-gray-500 shadow-[1px_1px_2px_rgba(0,0,0,0.25)] hover:text-[#665e18]"
-                        aria-label="Diminuer"
-                      >
-                        <span className="text-xs">−</span>
-                      </button>
-                      <span className="grid size-8 place-items-center">{item.qty}</span>
-                      <button
-                        type="button"
-                        onClick={() => changeQty(item.id, 1)}
-                        className="grid size-8 place-items-center rounded-full border border-gray-300 bg-transparent p-0 text-gray-500 shadow-[1px_1px_2px_rgba(0,0,0,0.25)] hover:text-[#665e18]"
-                        aria-label="Augmenter"
-                      >
-                        <span className="text-sm">+</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => remove(item.id)}
-                        className="ml-2 grid size-8 place-items-center bg-transparent p-0 text-[#dc3545] hover:scale-110"
-                        aria-label="Supprimer"
-                      >
-                        <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true">
-                          <path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm1 6h2v8h-2V9Zm4 0h2v8h-2V9ZM7 9h2v8H7V9Z" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <EmptyView content="commande" route={null} />
-              )}
-            </div>
-          </div>
-
-          <div className="my-4 h-px bg-black/10" />
-
-          <div className="py-2">
-            <div className="mt-4 flex items-center justify-between text-lg font-bold">
-              <span>Total</span>
-              <span>
-                {total}
-                <strong>xof</strong>
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-3">
-            {error ? <p className="text-sm text-[#dc3545]">{error}</p> : null}
-            {notice ? <p className="text-sm text-emerald-700">{notice}</p> : null}
-
-            <label htmlFor="type" className="text-sm font-medium text-gray-700">Type de commande</label>
-            <select
-              id="type"
-              value={type}
-              onChange={(e) => setType(e.target.value as "sur_place" | "a_emporter")}
-              className="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm"
-            >
-              <option value="sur_place">Sur place</option>
-              <option value="a_emporter">À emporter</option>
-            </select>
-
-            <label htmlFor="table_id" className="text-sm font-medium text-gray-700">Table (sur place)</label>
-            <select
-              id="table_id"
-              value={selectedTableId}
-              onChange={(e) => onSelectTable(e.target.value)}
-              className="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm"
-            >
-              <option value="">Sélectionner une table</option>
-              {tables
-                .slice()
-                .sort((a, b) => a.label.localeCompare(b.label))
-                .map((table) => (
-                  <option key={table.id} value={table.id}>{table.label}</option>
-                ))}
-            </select>
-
-            <label htmlFor="commentaire" className="text-sm font-medium text-gray-700">Commentaire pour la cuisine</label>
-            <textarea
-              id="commentaire"
-              value={commentaire}
-              onChange={(e) => setCommentaire(e.target.value)}
-              maxLength={1000}
-              className="min-h-24 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
-            />
-
-            <button
-              type="button"
-              onClick={submit}
-              disabled={cart.length <= 0 || isPending}
-              className="w-full rounded-lg bg-black px-4 py-3 font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isPending ? "Envoi..." : "Valider la commande"}
-            </button>
-          </div>
-
-          {typeof selectedTableId === "number" ? (
-            <p className="mt-3 text-xs text-gray-500">
-              Table sélectionnée : {tables.find((t) => t.id === selectedTableId)?.label ?? selectedTableId}
-            </p>
+                {article.description ? (
+                  <p className="line-clamp-2 text-xs text-muted-foreground">
+                    {article.description}
+                  </p>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => add(article)}
+                  disabled={article.stock !== null && article.stock <= 0}
+                  aria-label={`Ajouter ${article.name}`}
+                >
+                  <Plus />
+                  {article.stock !== null && article.stock <= 0
+                    ? "Stock épuisé"
+                    : "Ajouter"}
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+          {!visible.length ? (
+            <EmptyView content="article" message="Aucun article trouvé" />
           ) : null}
         </div>
-      </aside>
+        <Pagination page={safePage} pages={totalPages} onChange={setPage} />
+      </section>
+      <Card className="gap-0 xl:sticky xl:top-6">
+        <CardHeader className="flex-row items-center justify-between gap-3 border-b pb-5">
+          <h2 className="inline-flex items-center gap-2 font-semibold">
+            <ShoppingCart className="size-4" />
+            Commande
+          </h2>
+          <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
+            {cart.reduce((sum, item) => sum + item.qty, 0)} article(s)
+          </span>
+        </CardHeader>
+        <CardContent className="grid gap-5 py-5">
+          <div className="max-h-80 overflow-y-auto" aria-live="polite">
+            {cart.length ? (
+              <div className="divide-y">
+                {cart.map((item) => (
+                  <div key={item.id} className="grid gap-3 py-3 first:pt-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="text-sm font-medium">{item.name}</h3>
+                      <span className="shrink-0 text-sm tabular-nums">
+                        {item.price * item.qty} Fr CFA
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-xs text-muted-foreground">
+                        {item.price} Fr CFA / unité
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-sm"
+                          onClick={() => changeQty(item.id, -1)}
+                          aria-label={`Diminuer ${item.name}`}
+                        >
+                          <Minus />
+                        </Button>
+                        <span className="min-w-4 text-center text-sm tabular-nums">
+                          {item.qty}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-sm"
+                          onClick={() => changeQty(item.id, 1)}
+                          aria-label={`Augmenter ${item.name}`}
+                        >
+                          <Plus />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-destructive"
+                          onClick={() => remove(item.id)}
+                          aria-label={`Retirer ${item.name}`}
+                        >
+                          <Trash2 />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="py-6 text-center text-sm leading-relaxed text-muted-foreground">
+                Aucun article dans le panier.
+                <br />
+                Ajoutez des articles pour continuer.
+              </p>
+            )}
+          </div>
+          <div className="grid gap-4 border-t pt-5">
+            <div className="grid gap-2">
+              <Label htmlFor="order-type">Type</Label>
+              <NativeSelect
+                id="order-type"
+                value={type}
+                onChange={(event) =>
+                  setType(event.target.value as "sur_place" | "a_emporter")
+                }
+              >
+                <option value="sur_place">Sur place</option>
+                <option value="a_emporter">À emporter</option>
+              </NativeSelect>
+            </div>
+            {type === "sur_place" ? (
+              <div className="grid gap-2">
+                <Label htmlFor="order-table">Table</Label>
+                <NativeSelect
+                  id="order-table"
+                  value={selectedTableId}
+                  onChange={(event) => onSelectTable(event.target.value)}
+                >
+                  <option value="">Sélectionner une table</option>
+                  {tables.map((table) => (
+                    <option key={table.id} value={table.id}>
+                      {table.label}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+            ) : null}
+            <div className="grid gap-2">
+              <Label htmlFor="order-comment">Commentaire</Label>
+              <Input
+                id="order-comment"
+                value={commentaire}
+                onChange={(event) => setCommentaire(event.target.value)}
+                placeholder="Optionnel"
+              />
+            </div>
+          </div>
+          <div className="flex justify-between gap-3 border-t pt-4 text-base font-semibold">
+            <span>Total</span>
+            <span className="tabular-nums">{total} XOF</span>
+          </div>
+          {error ? <Alert variant="error" message={error} /> : null}
+          {notice ? <Alert message={notice} /> : null}
+        </CardContent>
+        <CardFooter className="border-t pt-5">
+          <Button
+            type="button"
+            className="h-10 w-full"
+            onClick={submit}
+            disabled={!cart.length || isPending}
+          >
+            <ShoppingCart />
+            {isPending ? "Envoi…" : "Passer la commande"}
+          </Button>
+        </CardFooter>
+      </Card>
     </div>
-  );
-}
-
-function PagerButton({
-  page,
-  label,
-  active,
-  disabled,
-  onClick,
-}: {
-  page: number;
-  label: string;
-  active?: boolean;
-  disabled?: boolean;
-  onClick: (page: number) => void;
-}) {
-  if (disabled) {
-    return <span className="grid size-9 place-items-center rounded-full text-gray-400">{label}</span>;
-  }
-  return (
-    <button
-      type="button"
-      onClick={() => onClick(page)}
-      className={`grid size-9 place-items-center rounded-full text-sm ${
-        active ? "font-semibold text-black" : "text-gray-500 hover:bg-white"
-      }`}
-    >
-      {label}
-    </button>
   );
 }

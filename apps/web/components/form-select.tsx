@@ -1,7 +1,6 @@
-import { ChevronDown } from "lucide-react";
 import type { ComponentProps } from "react";
-
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 
 type SelectOption = {
@@ -33,8 +32,8 @@ function FormSelect({
   return (
     <div className="grid gap-1.5">
       {label ? <Label htmlFor={selectId}>{label}</Label> : null}
-      <div className="relative">
-        <select
+      <div>
+        <NativeSelect
           id={selectId}
           name={name}
           aria-invalid={hasError}
@@ -53,8 +52,7 @@ function FormSelect({
               {option.label}
             </option>
           ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        </NativeSelect>
       </div>
       {hint && !hasError ? (
         <p id={`${selectId}-hint`} className="text-xs text-muted-foreground">

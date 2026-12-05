@@ -10,7 +10,11 @@ export const metadata: Metadata = {
 
 export default function OrdersPage() {
   return (
-    <Suspense fallback={<div className="h-[50vh] animate-pulse rounded-3xl bg-white/70" />}>
+    <Suspense
+      fallback={
+        <div className="h-[50vh] animate-pulse rounded-3xl bg-white/70" />
+      }
+    >
       <OrdersContent />
     </Suspense>
   );

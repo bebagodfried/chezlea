@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\CloseCaisseRequest;
+use App\Http\Requests\OpenCaisseRequest;
+use App\Http\Requests\StoreEncaissementRequest;
+use App\Models\Encaissement;
+use App\Models\Impression;
+use App\Models\SessionCaisse;
+use App\Models\User;
+use App\Services\CaisseService;
+use App\Services\EncaissementService;
+use App\Services\SyncOutbox;
+use App\Support\Montant;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
+
+class CaisseController extends Controller
+{
+    public function __construct(private CaisseService $caisse, private EncaissementService $encaissements) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $userId        = (int) $request->user()->id;
+        $current       = SessionCaisse::query()->where('user_id', $userId)->whereNull('cloturee_le')->first();
+        $sessions      = SessionCaisse::query()->where('user_id', $userId)->latest('id')->limit(30)->get();
+        $encaissements = Encaissement::query()->where('user_id', $userId)->latest('id')->limit(50)->get();
+
+        return new JsonResponse([
+            'current' => $current ? [
+                'id'                  => $current->getKey(),
+                'date_operationnelle' => $current->getAttribute('date_operationnelle')?->format('Y-m-d'),
+                'fond_initial'        => (string) $current->getAttribute('fond_initial'),
+                'attendu'             => Montant::decimal($this->caisse->attendu($current)),
+                'ouverte_le'          => $current->getAttribute('ouverte_le'),
+            ] : null,
+            'sessions' => $sessions->map(fn (SessionCaisse $s) => [
+                'id'                  => $s->getKey(),
+                'date_operationnelle' => $s->getAttribute('date_operationnelle')?->format('Y-m-d'),
+                'fond_initial'        => (string) $s->getAttribute('fond_initial'),
+                'montant_compte'      => $s->getAttribute('montant_compte') ? (string) $s->getAttribute('montant_compte') : null,
+                'ecart'               => $s->getAttribute('ecart') ? (string) $s->getAttribute('ecart') : null,
+                'ouverte_le'          => $s->getAttribute('ouverte_le'),
+                'cloturee_le'         => $s->getAttribute('cloturee_le'),
+            ])->values(),
+            'encaissements' => $encaissements->map(fn (Encaissement $e) => [
+                'id'          => $e->getKey(),
+                'uuid'        => $e->getAttribute('uuid'),
+                'montant'     => (string) $e->getAttribute('montant'),
+                'remise'      => (string) $e->getAttribute('remise'),
+                'mode'        => $e->getAttribute('mode'),
+                'order_ids'   => $e->getAttribute('order_ids'),
+                'encaisse_le' => $e->getAttribute('encaisse_le'),
+            ])->values(),
+        ]);
+    }
+
+    public function open(OpenCaisseRequest $request): JsonResponse
+    {
+        $session = $this->caisse->ouvrir((int) $request->user()->id, $request->string('fond_initial')->toString(), $request->string('date_operationnelle')->toString());
+
+        return new JsonResponse(['id' => $session->getKey(), 'uuid' => $session->getAttribute('uuid')], Response::HTTP_CREATED);
+    }
+
+    public function close(CloseCaisseRequest $request, SessionCaisse $session): JsonResponse
+    {
+        $closed = $this->caisse->cloturer((int) $session->getKey(), (int) $request->user()->id, $request->string('montant_compte')->toString(), $request->input('motif_ecart'));
+
+        return new JsonResponse(['id' => $closed->getKey(), 'ecart' => (string) $closed->getAttribute('ecart')]);
+    }
+
+    public function store(StoreEncaissementRequest $request): JsonResponse
+    {
+        $data  = $request->validated();
+        $event = $this->encaissements->encaisser(
+            (int) $request->user()->id,
+            (int) $data['session_caisse_id'],
+            array_map('intval', $data['order_ids']),
+            Montant::decimal(Montant::centimes((string) $data['montant'])),
+            Montant::decimal(Montant::centimes((string) ($data['remise'] ?? '0'))),
+            (string) $data['mode'],
+            (string) $data['cle_idempotence'],
+        );
+
+        return new JsonResponse([
+            'id'      => $event->getKey(),
+            'uuid'    => $event->getAttribute('uuid'),
+            'montant' => (string) $event->getAttribute('montant'),
+            'remise'  => (string) $event->getAttribute('remise'),
+            'details' => $event->getAttribute('details'),
+        ], Response::HTTP_CREATED);
+    }
+
+    public function receipt(Request $request, Encaissement $encaissement): Response
+    {
+        $encaissement = Encaissement::query()->findOrFail($encaissement->getKey());
+        $cashier      = User::query()->find($encaissement->getAttribute('user_id'));
+        $details      = $encaissement->getAttribute('details') ?? [];
+        $copies       = [
+            ['label' => 'EXEMPLAIRE CLIENT', 'code' => 'reglement_client'],
+            ['label' => 'EXEMPLAIRE CAISSE', 'code' => 'reglement_caisse'],
+            ['label' => 'EXEMPLAIRE CUISINE', 'code' => 'reglement_cuisine'],
+        ];
+
+        DB::transaction(function () use ($encaissement, $request, $copies): void {
+            $locked = Encaissement::query()->whereKey($encaissement->getKey())->lockForUpdate()->firstOrFail();
+            foreach ($copies as $copy) {
+                $previous   = Impression::query()->where('encaissement_id', $locked->getKey())->where('type', $copy['code'])->latest('id')->first();
+                $impression = Impression::query()->create([
+                    'encaissement_id'       => $locked->getKey(),
+                    'user_id'               => $request->user()?->id,
+                    'type'                  => $copy['code'],
+                    'impression_origine_id' => $previous?->getKey(),
+                    'statut'                => 'pdf_genere',
+                    'tentatives'            => 1,
+                ]);
+                SyncOutbox::record('impression.created', $impression, ['type' => $copy['code'], 'encaissement_id' => $locked->getKey()]);
+            }
+        });
+
+        $html = view('print.recu-caisse', [
+            'encaissement' => $encaissement,
+            'details'      => $details,
+            'cashier'      => $cashier,
+            'date'         => now()->format('d/m/Y H:i'),
+            'copies'       => $copies,
+        ])->render();
+
+        return response($html);
+    }
+}

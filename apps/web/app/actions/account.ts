@@ -62,6 +62,7 @@ export async function updateProfileAction(
 
   if (result.ok) {
     revalidatePath("/dashboard");
+    revalidatePath("/account");
 
     return { ok: true, message: "Profil mis à jour." };
   }
@@ -150,6 +151,7 @@ export async function revokeSessionAction(formData: FormData) {
   });
 
   revalidatePath("/dashboard");
+  revalidatePath("/account");
 }
 
 export async function revokeAllSessionsAction() {

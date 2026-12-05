@@ -1,28 +1,30 @@
+import { PackageOpen } from "lucide-react";
 import Link from "next/link";
-
-type Props = {
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+export function EmptyView({
+  content,
+  message,
+  route,
+}: {
   content: string;
   message?: string;
   route?: string | null;
-};
-
-export function EmptyView({ content, message, route }: Props) {
+}) {
   return (
-    <div className="py-8 text-center text-gray-500">
-      <div className="mx-auto mb-2 grid size-10 place-items-center rounded-full border border-gray-300 text-2xl text-gray-400">
-        *
-      </div>
-      <p>{message ?? `Aucune ${content} enregistre`}</p>
-      <p className="text-sm">Ajoutez des {content}s pour continuer</p>
+    <Card className="col-span-full items-center gap-3 border-dashed bg-white/60 px-6 py-10 text-center shadow-none">
+      <PackageOpen
+        className="size-8 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <p className="text-sm text-muted-foreground">
+        {message ?? `Aucun ${content} enregistré`}
+      </p>
       {route ? (
-        <Link
-          href={route}
-          className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#03a9f4] px-4 py-2 text-sm text-black"
-        >
-          <span>+</span>
+        <Button render={<Link href={route} />} nativeButton={false}>
           Ajouter
-        </Link>
+        </Button>
       ) : null}
-    </div>
+    </Card>
   );
 }

@@ -14,6 +14,8 @@ class Order extends Model
     use HasFactory;
 
     protected $fillable = [
+        'uuid',
+        'cle_idempotence',
         'table_id',
         'server_id',
         'type',
@@ -22,6 +24,15 @@ class Order extends Model
         'commentaire',
         'date_validation',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $order): void {
+            if (empty($order->uuid)) {
+                $order->uuid = (string) \Illuminate\Support\Str::uuid();
+            }
+        });
+    }
 
     protected function casts(): array
     {

@@ -8,6 +8,7 @@ import { loginAction, verifyLoginOtpAction } from "@/app/actions/auth";
 import { FormField } from "@/components/form-field";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
+import { Label } from "@/components/ui/label";
 import {
   authInputClassName,
   authSubmitClassName,
@@ -107,10 +108,10 @@ function LoginForm() {
         />
         <div className="grid gap-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium">Mot de passe</span>
+            <Label htmlFor="password">Mot de passe</Label>
             <Link
               href="/forgot-password"
-              className="text-xs font-medium text-[#ca8a04] underline-offset-4 hover:text-[#a16207] hover:underline"
+              className="text-xs font-medium text-primary underline-offset-4 hover:text-primary/80 hover:underline"
             >
               Mot de passe oublié ?
             </Link>
