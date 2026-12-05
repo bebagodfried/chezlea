@@ -8,6 +8,7 @@ import {
   Ellipsis,
   Package,
   Plus,
+  ScrollText,
   Undo2,
   Users,
   Wallet,
@@ -26,6 +27,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const links = [
+  {
+    href: "/audit",
+    label: "Journal d’audit",
+    icon: ScrollText,
+    roles: ["admin"],
+  },
   {
     href: "/corrections",
     label: "Annulations et remboursements",

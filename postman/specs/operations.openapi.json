@@ -2605,6 +2605,269 @@
           }
         }
       }
+    },
+    "/reports/sales": {
+      "get": {
+        "summary": "Rapports pour administrateur, caissier avec caisse ouverte ou superviseur.",
+        "description": "Ventes payées selon la date de création des commandes ; paiements selon encaisse_le ; annulations selon leur date tracée (date de mise à jour pour les anciennes opérations). Panier moyen net pondéré par commande, arrondi au centime. Restes à payer actuels toutes dates.",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "today",
+                "week",
+                "month",
+                "custom"
+              ],
+              "default": "month"
+            }
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "server_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "order_type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sur_place",
+                "a_emporter"
+              ]
+            }
+          },
+          {
+            "name": "cancellation_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rapport calculé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "403": {
+            "description": "Accès interdit ou caisse personnelle requise"
+          },
+          "422": {
+            "description": "Filtres invalides ; période de 366 jours maximum"
+          }
+        }
+      }
+    },
+    "/audit": {
+      "get": {
+        "summary": "Journal administrateur en lecture seule, 25 événements par page.",
+        "description": "30 derniers jours par défaut, période explicite de 366 jours maximum. Auteur conservé en cas de suppression logique du compte. Filtre action exact ; objet par UUID. Aucun accès en écriture via cette API.",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "actor_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "object_uuid",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Événements et choix de filtres",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "filters": {
+                      "type": "object"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "uuid": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "action": {
+                                "type": "string"
+                              },
+                              "actor": {
+                                "type": "string"
+                              },
+                              "actor_id": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "object_type": {
+                                "type": "string"
+                              },
+                              "object_uuid": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "before": {},
+                              "after": {},
+                              "occurred_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            }
+                          }
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "last_page": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "actors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "403": {
+            "description": "Administrateur requis"
+          },
+          "422": {
+            "description": "Filtres invalides"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3237,6 +3500,185 @@
           "active": {
             "type": "boolean",
             "default": true
+          }
+        }
+      },
+      "SalesReport": {
+        "type": "object",
+        "properties": {
+          "filters": {
+            "type": "object",
+            "properties": {
+              "start_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "end_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "server_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "order_type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "sur_place",
+                  "a_emporter",
+                  null
+                ]
+              }
+            }
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "orders_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cancelled_orders": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cancelled_quantity": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "average_ticket": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$"
+              },
+              "gross_revenue": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$"
+              },
+              "discounts": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$"
+              },
+              "net_revenue": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$"
+              },
+              "collected": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$"
+              },
+              "refunded": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$"
+              },
+              "net_collected": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$"
+              },
+              "cancelled_amount": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$"
+              }
+            }
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "sur_place",
+                    "a_emporter"
+                  ]
+                },
+                "orders_count": {
+                  "type": "integer"
+                },
+                "quantity": {
+                  "type": "integer"
+                },
+                "gross_revenue": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$"
+                },
+                "discounts": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$"
+                },
+                "net_revenue": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$"
+                },
+                "average_ticket": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$"
+                }
+              }
+            }
+          },
+          "outstanding": {
+            "type": "object",
+            "description": "Situation actuelle, sans filtre de date, pour les commandes pending avec un solde positif. Filtres serveur et type appliqués. Total initial moins remises, crédits d’annulation et paiements nets des remboursements.",
+            "properties": {
+              "as_of": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "orders_count": {
+                "type": "integer"
+              },
+              "amount": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$"
+              }
+            }
+          },
+          "articles": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "families": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "server_options": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "cancellations": {
+            "type": "object",
+            "description": "Liste paginée ; totaux de période dans summary."
           }
         }
       }

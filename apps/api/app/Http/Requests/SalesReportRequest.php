@@ -24,6 +24,7 @@ class SalesReportRequest extends FormRequest
             'period'            => ['nullable', Rule::in(['today', 'week', 'month', 'custom'])],
             'start_date'        => ['nullable', 'required_with:end_date', 'required_if:period,custom', 'date_format:Y-m-d'],
             'end_date'          => ['nullable', 'required_with:start_date', 'required_if:period,custom', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+            'order_type'        => ['nullable', Rule::in(['sur_place', 'a_emporter'])],
             'server_id'         => ['nullable', 'integer', 'min:1', 'exists:users,id'],
             'cancellation_page' => ['nullable', 'integer', 'min:1'],
             'per_page'          => ['nullable', 'integer', 'min:1', 'max:100'],

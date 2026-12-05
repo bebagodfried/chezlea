@@ -122,3 +122,41 @@ it('allows supervisors to read reports without granting cash or catalog manageme
     $this->postJson('/api/v1/articles', [])->assertForbidden();
     $this->postJson('/api/v1/tables', [])->assertForbidden();
 });
+
+it('groups paid sales by order type and calculates weighted net ticket averages', function (): void {
+    reportOrder($this->server, $this->article, quantity: 1, price: 1000, discount: '100.01');
+    reportOrder($this->server, $this->article, quantity: 1, price: 500);
+    $table  = App\Models\Table::query()->create(['label' => 'Salle']);
+    $onSite = Order::query()->create(['server_id' => $this->server->id, 'table_id' => $table->id, 'type' => 'sur_place', 'status' => 'paid', 'total' => 3000, 'created_at' => '2026-12-02 12:00:00']);
+    $onSite->orderItems()->create(['article_id' => $this->article->id, 'quantity' => 1, 'price' => 3000, 'status' => 'pending']);
+    $response = $this->getJson('/api/v1/reports/sales?start_date=2026-12-01&end_date=2026-12-05')->assertOk()->assertJsonPath('summary.orders_count', 3)->assertJsonPath('summary.net_revenue', '4399.99')->assertJsonPath('summary.average_ticket', '1466.66');
+    $types    = collect($response->json('types'))->keyBy('type');
+    expect($types['a_emporter']['orders_count'])->toBe(2)->and($types['a_emporter']['average_ticket'])->toBe('700.00')->and($types['sur_place']['average_ticket'])->toBe('3000.00');
+    $this->getJson('/api/v1/reports/sales?order_type=sur_place&start_date=2026-12-01&end_date=2026-12-05')->assertOk()->assertJsonPath('summary.orders_count', 1)->assertJsonPath('summary.average_ticket', '3000.00')->assertJsonCount(1, 'types')->assertJsonPath('filters.order_type', 'sur_place');
+    $this->getJson('/api/v1/reports/sales?order_type=invalid')->assertUnprocessable();
+});
+
+it('reports current outstanding balances across all dates with partial payments and cancellation credits', function (): void {
+    $pending = reportOrder($this->server, $this->article, status: 'pending', quantity: 1, price: 1000, date: '2026-10-01 12:00:00', discount: '100.00');
+    $session = SessionCaisse::query()->create(['user_id' => $this->admin->id, 'date_operationnelle' => '2026-12-05', 'fond_initial' => '0', 'status' => 'ouverte', 'ouverte_le' => now()]);
+    Paiement::query()->create(['order_id' => $pending->id, 'session_caisse_id' => $session->id, 'user_id' => $this->admin->id, 'montant' => '200.10', 'mode' => 'especes', 'nature' => 'encaissement', 'encaisse_le' => now()]);
+    App\Models\Annulation::query()->create(['order_id' => $pending->id, 'user_id' => $this->admin->id, 'cle_idempotence' => (string) Illuminate\Support\Str::uuid(), 'motif' => 'Annulation partielle', 'restituer_stock' => false, 'brut' => '100', 'remise' => '10', 'montant' => '90', 'details' => [], 'annule_le' => now()]);
+    reportOrder($this->admin, $this->article, status: 'pending', quantity: 1, price: 300);
+    reportOrder($this->server, $this->article, status: 'cancelled', quantity: 1, price: 5000);
+    reportOrder($this->server, $this->article, quantity: 1, price: 7000);
+    $this->getJson('/api/v1/reports/sales?start_date=2026-12-04&end_date=2026-12-05')->assertOk()->assertJsonPath('summary.orders_count', 0)->assertJsonPath('summary.average_ticket', '0.00')->assertJsonPath('outstanding.orders_count', 2)->assertJsonPath('outstanding.amount', '909.90');
+    $this->getJson('/api/v1/reports/sales?server_id=' . $this->server->id)->assertOk()->assertJsonPath('outstanding.orders_count', 1)->assertJsonPath('outstanding.amount', '609.90');
+    $this->getJson('/api/v1/reports/sales?order_type=sur_place')->assertOk()->assertJsonPath('outstanding.orders_count', 0)->assertJsonPath('outstanding.amount', '0.00');
+});
+
+it('keeps order type filters consistent across payments cancellations and exact outstanding cents', function (): void {
+    $pending = reportOrder($this->server, $this->article, status: 'pending', quantity: 1, price: 1);
+    $session = SessionCaisse::query()->create(['user_id' => $this->admin->id, 'date_operationnelle' => '2026-12-05', 'fond_initial' => '0', 'status' => 'ouverte', 'ouverte_le' => now()]);
+    foreach (['0.10', '0.10', '0.10'] as $amount) {
+        Paiement::query()->create(['order_id' => $pending->id, 'session_caisse_id' => $session->id, 'user_id' => $this->admin->id, 'montant' => $amount, 'mode' => 'carte', 'nature' => 'encaissement', 'encaisse_le' => '2026-12-05 12:00:00']);
+    }
+    Paiement::query()->create(['order_id' => $pending->id, 'session_caisse_id' => $session->id, 'user_id' => $this->admin->id, 'montant' => '0.10', 'mode' => 'carte', 'nature' => 'remboursement', 'encaisse_le' => '2026-12-05 12:00:00']);
+    reportOrder($this->server, $this->article, status: 'cancelled', quantity: 1, price: 400, date: '2026-12-05 12:00:00');
+    $this->getJson('/api/v1/reports/sales?order_type=a_emporter&start_date=2026-12-01&end_date=2026-12-05')->assertOk()->assertJsonPath('summary.collected', '0.30')->assertJsonPath('summary.refunded', '0.10')->assertJsonPath('summary.cancelled_amount', '400.00')->assertJsonPath('outstanding.amount', '0.80');
+    $this->getJson('/api/v1/reports/sales?order_type=sur_place&start_date=2026-12-01&end_date=2026-12-05')->assertOk()->assertJsonPath('summary.collected', '0.00')->assertJsonPath('summary.refunded', '0.00')->assertJsonPath('summary.cancelled_amount', '0.00')->assertJsonPath('outstanding.amount', '0.00')->assertJsonPath('cancellations.total', 0);
+});

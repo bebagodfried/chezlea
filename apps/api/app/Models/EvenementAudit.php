@@ -10,6 +10,11 @@ class EvenementAudit extends DurableRecord
 {
     protected $table = 'evenements_audit';
 
+    public function actor(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id')->withTrashed();
+    }
+
     protected static function booted(): void
     {
         parent::booted();

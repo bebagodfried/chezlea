@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/cookies";
 
 const PROTECTED_PREFIXES = [
+  "/audit",
   "/corrections",
   "/kitchen",
   "/dashboard",
@@ -164,6 +165,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/audit/:path*",
     "/corrections/:path*",
     "/kitchen/:path*",
     "/dashboard/:path*",

@@ -24,11 +24,16 @@ class SalesReportService
             'week'  => $today->subDays(6),
             default => $today->startOfMonth(),
         };
-        $end      = isset($filters['end_date']) ? CarbonImmutable::parse($filters['end_date'])->startOfDay() : $today;
-        $serverId = isset($filters['server_id']) ? (int) $filters['server_id'] : null;
-        $sales    = $this->range(DB::table('orders')->where('orders.status', 'paid'), 'orders.created_at', $start, $end);
+        $end       = isset($filters['end_date']) ? CarbonImmutable::parse($filters['end_date'])->startOfDay() : $today;
+        $serverId  = isset($filters['server_id']) ? (int) $filters['server_id'] : null;
+        $orderType = $filters['order_type'] ?? null;
+        $sales     = $this->range(DB::table('orders')->where('orders.status', 'paid'), 'orders.created_at', $start, $end);
         if ($serverId !== null) {
             $sales->where('orders.server_id', $serverId);
+        }
+
+        if ($orderType !== null) {
+            $sales->where('orders.type', $orderType);
         }
 
         $items = DB::table('order_items')->joinSub((clone $sales)->select('orders.id'), 'sales', 'sales.id', '=', 'order_items.order_id')
@@ -52,9 +57,17 @@ class SalesReportService
             ->selectRaw('SUM(' . $discount . ') as discounts')->groupBy('users.id', 'users.username')->orderBy('users.username')->get()
             ->map(fn (object $row): array => ['server_id' => (int) $row->id, 'server_name' => $row->username, 'orders_count' => (int) $row->orders_count, 'quantity' => (int) $row->quantity, 'gross_revenue' => Montant::decimal((int) $row->gross), 'discounts' => Montant::decimal((int) $row->discounts), 'net_revenue' => Montant::decimal((int) $row->gross - (int) $row->discounts)])->all();
 
+        $types = (clone $sales)->leftJoinSub($lineTotals, 'line_totals', 'line_totals.order_id', '=', 'orders.id')->leftJoinSub($cancelDiscounts, 'cancel_discounts', 'cancel_discounts.order_id', '=', 'orders.id')
+            ->select('orders.type')->selectRaw('COUNT(*) as orders_count, COALESCE(SUM(line_totals.quantity), 0) as quantity, COALESCE(SUM(line_totals.gross), 0) as gross')
+            ->selectRaw('SUM(' . $discount . ') as discounts')->groupBy('orders.type')->orderBy('orders.type')->get()
+            ->map(fn (object $row): array => ['type' => $row->type, 'orders_count' => (int) $row->orders_count, 'quantity' => (int) $row->quantity, 'gross_revenue' => Montant::decimal((int) $row->gross), 'discounts' => Montant::decimal((int) $row->discounts), 'net_revenue' => Montant::decimal((int) $row->gross - (int) $row->discounts), 'average_ticket' => $this->average((int) $row->gross - (int) $row->discounts, (int) $row->orders_count)])->all();
+
         $paymentsQuery = $this->range(DB::table('paiements')->join('orders', 'orders.id', '=', 'paiements.order_id')->whereIn('paiements.nature', ['encaissement', 'remboursement']), 'paiements.encaisse_le', $start, $end);
         if ($serverId !== null) {
             $paymentsQuery->where('orders.server_id', $serverId);
+        }
+        if ($orderType !== null) {
+            $paymentsQuery->where('orders.type', $orderType);
         }
         $payments = $paymentsQuery->select('paiements.mode')->selectRaw("COUNT(*) as count, SUM(CASE WHEN paiements.nature = 'encaissement' THEN ROUND(paiements.montant * 100) ELSE 0 END) as collected, SUM(CASE WHEN paiements.nature = 'remboursement' THEN ROUND(paiements.montant * 100) ELSE 0 END) as refunded")
             ->groupBy('paiements.mode')->orderBy('paiements.mode')->get()->map(fn (object $row): array => ['mode' => $row->mode, 'count' => (int) $row->count, 'collected' => Montant::decimal((int) $row->collected), 'refunded' => Montant::decimal((int) $row->refunded), 'net_collected' => Montant::decimal((int) $row->collected - (int) $row->refunded)])->all();
@@ -67,6 +80,9 @@ class SalesReportService
         if ($serverId !== null) {
             $cancellationsQuery->where('orders.server_id', $serverId);
         }
+        if ($orderType !== null) {
+            $cancellationsQuery->where('orders.type', $orderType);
+        }
         $cancelTotals  = (clone $cancellationsQuery)->selectRaw('COUNT(*) as line_count, COUNT(DISTINCT orders.id) as orders_count, COALESCE(SUM(order_items.quantity), 0) as quantity, COALESCE(SUM(order_items.quantity * order_items.price * 100), 0) as amount')->first();
         $perPage       = (int) ($filters['per_page'] ?? 25);
         $lastPage      = max(1, (int) ceil((int) $cancelTotals->line_count / $perPage));
@@ -77,13 +93,37 @@ class SalesReportService
         $sumMoney = static fn (array $rows, string $key): int => array_sum(array_map(static fn (array $row): int => Montant::centimes($row[$key]), $rows));
 
         return [
-            'filters'        => ['start_date' => $start->toDateString(), 'end_date' => $end->toDateString(), 'server_id' => $serverId],
+            'filters'        => ['start_date' => $start->toDateString(), 'end_date' => $end->toDateString(), 'server_id' => $serverId, 'order_type' => $orderType],
             'timezone'       => config('app.timezone'),
-            'summary'        => ['orders_count' => array_sum(array_column($servers, 'orders_count')), 'quantity' => array_sum(array_column($servers, 'quantity')), 'gross_revenue' => Montant::decimal($sumMoney($servers, 'gross_revenue')), 'discounts' => Montant::decimal($sumMoney($servers, 'discounts')), 'net_revenue' => Montant::decimal($sumMoney($servers, 'net_revenue')), 'collected' => Montant::decimal($sumMoney($payments, 'collected')), 'refunded' => Montant::decimal($sumMoney($payments, 'refunded')), 'net_collected' => Montant::decimal($sumMoney($payments, 'net_collected')), 'cancelled_orders' => (int) $cancelTotals->orders_count, 'cancelled_quantity' => (int) $cancelTotals->quantity, 'cancelled_amount' => Montant::decimal((int) $cancelTotals->amount)],
+            'summary'        => ['average_ticket' => $this->average($sumMoney($servers, 'net_revenue'), array_sum(array_column($servers, 'orders_count'))), 'orders_count' => array_sum(array_column($servers, 'orders_count')), 'quantity' => array_sum(array_column($servers, 'quantity')), 'gross_revenue' => Montant::decimal($sumMoney($servers, 'gross_revenue')), 'discounts' => Montant::decimal($sumMoney($servers, 'discounts')), 'net_revenue' => Montant::decimal($sumMoney($servers, 'net_revenue')), 'collected' => Montant::decimal($sumMoney($payments, 'collected')), 'refunded' => Montant::decimal($sumMoney($payments, 'refunded')), 'net_collected' => Montant::decimal($sumMoney($payments, 'net_collected')), 'cancelled_orders' => (int) $cancelTotals->orders_count, 'cancelled_quantity' => (int) $cancelTotals->quantity, 'cancelled_amount' => Montant::decimal((int) $cancelTotals->amount)],
+            'types'          => $types,
+            'outstanding'    => $this->outstanding($serverId, $orderType),
             'articles'       => $articles, 'families' => $families, 'servers' => $servers, 'payments' => $payments,
             'cancellations'  => ['data' => $cancellations, 'current_page' => $page, 'per_page' => $perPage, 'total' => (int) $cancelTotals->line_count, 'last_page' => $lastPage],
             'server_options' => DB::table('users')->whereIn('id', DB::table('orders')->select('server_id'))->orderBy('username')->get(['id', 'username'])->map(fn (object $row): array => ['id' => (int) $row->id, 'name' => $row->username])->all(),
         ];
+    }
+
+    private function average(int $net, int $count): string
+    {
+        return Montant::decimal($count > 0 ? intdiv($net + intdiv($count, 2), $count) : 0);
+    }
+
+    /** @return array{as_of: string, orders_count: int, amount: string} */
+    private function outstanding(?int $serverId, ?string $orderType): array
+    {
+        $paid = DB::table('paiements')->whereIn('nature', ['encaissement', 'remboursement'])->select('order_id')
+            ->selectRaw("SUM(CASE WHEN nature = 'remboursement' THEN -ROUND(montant * 100) ELSE ROUND(montant * 100) END) as amount")->groupBy('order_id');
+        $cancelled = DB::table('annulations')->select('order_id')->selectRaw('SUM(ROUND(montant * 100)) as amount')->groupBy('order_id');
+        $open      = DB::table('orders')->where('orders.status', 'pending')
+            ->leftJoinSub($paid, 'paid', 'paid.order_id', '=', 'orders.id')
+            ->leftJoinSub($cancelled, 'cancelled', 'cancelled.order_id', '=', 'orders.id')
+            ->when($serverId !== null, fn (Builder $query) => $query->where('orders.server_id', $serverId))
+            ->when($orderType !== null, fn (Builder $query) => $query->where('orders.type', $orderType))
+            ->selectRaw('ROUND(orders.total * 100) - ROUND(COALESCE(orders.remise, 0) * 100) - COALESCE(cancelled.amount, 0) - COALESCE(paid.amount, 0) as due');
+        $totals = DB::query()->fromSub($open, 'balances')->where('due', '>', 0)->selectRaw('COUNT(*) as orders_count, COALESCE(SUM(due), 0) as amount')->first();
+
+        return ['as_of' => CarbonImmutable::now()->toIso8601String(), 'orders_count' => (int) $totals->orders_count, 'amount' => Montant::decimal((int) $totals->amount)];
     }
 
     private function range(Builder $query, string $column, CarbonImmutable $start, CarbonImmutable $end): Builder

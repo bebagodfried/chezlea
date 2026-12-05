@@ -47,7 +47,7 @@ async function Content({ searchParams }: Props) {
     : result.status === 403
       ? "L’accès aux rapports est réservé aux administrateurs, superviseurs et caissiers."
       : result.status === 422
-        ? "Filtres invalides : vérifiez les dates (366 jours maximum) et le serveur sélectionné."
+        ? "Filtres invalides : vérifiez les dates (366 jours maximum) le serveur et le type sélectionnés."
         : "Impossible de charger les rapports. Vérifiez la connexion à l’API et réessayez.";
   return (
     <SalesClient

@@ -1,7 +1,23 @@
 export type SalesReport = {
-  filters: { start_date: string; end_date: string; server_id: number | null };
+  filters: {
+    start_date: string;
+    end_date: string;
+    server_id: number | null;
+    order_type: string | null;
+  };
   timezone: string;
+  outstanding: { as_of: string; orders_count: number; amount: string };
+  types: {
+    type: string;
+    orders_count: number;
+    quantity: number;
+    gross_revenue: string;
+    discounts: string;
+    net_revenue: string;
+    average_ticket: string;
+  }[];
   summary: {
+    average_ticket: string;
     orders_count: number;
     quantity: number;
     gross_revenue: string;
@@ -70,6 +86,7 @@ export const salesQueryKeys = [
   "start_date",
   "end_date",
   "server_id",
+  "order_type",
   "cancellation_page",
   "per_page",
 ] as const;

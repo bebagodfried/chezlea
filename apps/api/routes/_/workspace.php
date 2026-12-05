@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\ArticleController;
+use App\Http\Controllers\Api\V1\AuditController;
 use App\Http\Controllers\Api\V1\CaisseController;
 use App\Http\Controllers\Api\V1\CorrectionController;
 use App\Http\Controllers\Api\V1\FamilyController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Api\V1\TableController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\EnsureCashSessionOpen::class])->group(function (): void {
+    Route::get('audit', AuditController::class);
     Route::get('reports/sales', SalesReportController::class)->name('reports.sales');
 
     Route::get('tables', [TableController::class, 'index']);

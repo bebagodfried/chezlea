@@ -19,6 +19,7 @@ import { PageHeading } from "./page-heading";
 
 const views = {
   articles: "Par article",
+  types: "Sur place / À emporter",
   families: "Par famille",
   servers: "Par serveur",
   payments: "Règlements",
@@ -35,6 +36,15 @@ const modes: Record<string, string> = {
   autre: "Autre",
 };
 const columns: Record<View, Column[]> = {
+  types: [
+    { key: "type_label", label: "Type" },
+    { key: "orders_count", label: "Commandes payées" },
+    { key: "quantity", label: "Quantité vendue" },
+    { key: "gross_revenue", label: "CA brut", format: "money" },
+    { key: "discounts", label: "Remises", format: "money" },
+    { key: "net_revenue", label: "CA net", format: "money" },
+    { key: "average_ticket", label: "Panier moyen net", format: "money" },
+  ],
   articles: [
     { key: "family_name", label: "Famille" },
     { key: "article_name", label: "Article" },
@@ -99,6 +109,7 @@ export function SalesClient({
   const [end, setEnd] = useState(
     query.end_date || report?.filters.end_date || "",
   );
+  const [orderType, setOrderType] = useState(query.order_type || "");
   const [server, setServer] = useState(query.server_id || "");
   function navigate(next: Record<string, string>) {
     startTransition(() =>
@@ -121,7 +132,12 @@ export function SalesClient({
             ...row,
             mode_label: modes[row.mode] ?? row.mode,
           }))
-        : report[view];
+        : view === "types"
+          ? report.types.map((row) => ({
+              ...row,
+              type_label: row.type === "sur_place" ? "Sur place" : "À emporter",
+            }))
+          : report[view];
   const currentColumns = columns[view];
   function format(value: unknown, kind?: Column["format"]) {
     if (value === null || value === undefined || value === "") return "—";
@@ -174,11 +190,12 @@ export function SalesClient({
       <Card className="py-0 print:hidden">
         <CardContent className="p-4">
           <form
-            className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]"
+            className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-3"
             onSubmit={(event) => {
               event.preventDefault();
               const next: Record<string, string> = { view, period };
               if (server) next.server_id = server;
+              if (orderType) next.order_type = orderType;
               if (period === "custom") {
                 next.start_date = start;
                 next.end_date = end;
@@ -239,6 +256,18 @@ export function SalesClient({
                 ))}
               </NativeSelect>
             </div>
+            <div className="grid gap-2">
+              <Label htmlFor="sales-order-type">Type de commande</Label>
+              <NativeSelect
+                id="sales-order-type"
+                value={orderType}
+                onChange={(event) => setOrderType(event.target.value)}
+              >
+                <option value="">Tous les types</option>
+                <option value="sur_place">Sur place</option>
+                <option value="a_emporter">À emporter</option>
+              </NativeSelect>
+            </div>
             <Button className="h-10" type="submit" disabled={pending}>
               <Filter />
               {pending ? "Chargement…" : "Appliquer"}
@@ -256,6 +285,12 @@ export function SalesClient({
                   (option) => option.id === report.filters.server_id,
                 )?.name ?? `Serveur #${report.filters.server_id}`)
               : "Tous les serveurs"}{" "}
+            ·{" "}
+            {report.filters.order_type
+              ? report.filters.order_type === "sur_place"
+                ? "Sur place"
+                : "À emporter"
+              : "Tous les types"}{" "}
             · Fuseau {report.timezone}
           </p>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 print:grid-cols-2">
@@ -274,6 +309,17 @@ export function SalesClient({
                 title: "Commandes payées",
                 value: report.summary.orders_count,
                 detail: `${report.summary.quantity} article(s) vendu(s)`,
+              },
+              {
+                title: "Panier moyen net",
+                value: money(report.summary.average_ticket),
+                detail:
+                  "CA net divisé par le nombre de commandes payées de la période",
+              },
+              {
+                title: "Reste à payer actuel",
+                value: money(report.outstanding.amount),
+                detail: `${report.outstanding.orders_count} commande(s) ouverte(s) · toutes dates · filtres serveur et type appliqués`,
               },
               {
                 title: "Annulations",
@@ -327,8 +373,8 @@ export function SalesClient({
               {view === "payments"
                 ? "Règlements et remboursements enregistrés à leur date d’encaissement, y compris les paiements partiels. Le filtre serveur désigne le serveur de la commande, pas le caissier."
                 : view === "cancellations"
-                  ? "Statuts annulés des commandes et des lignes. La date est la dernière mise à jour connue ; le commentaire n’est pas un motif d’annulation certifié. Totaux sur toute la période, liste paginée."
-                  : "Commandes payées uniquement, filtrées par date de création. Lignes annulées exclues. CA article/famille avant remises ; remises et CA net calculés par commande dans la vue serveur. Stock actuel, non historique."}
+                  ? "Annulations à leur date enregistrée, avec leur motif. Pour les anciennes opérations sans trace d’annulation, la date et le commentaire proviennent de la commande ou de la ligne. Totaux sur toute la période, liste paginée."
+                  : "Commandes payées uniquement, filtrées par date de création. Lignes annulées exclues. CA article/famille avant remises ; remises et CA net calculés par commande dans les vues serveur et type. Stock actuel, non historique."}
             </p>
             <Card className="gap-0 overflow-hidden py-0 print:shadow-none">
               <div className="overflow-x-auto">
@@ -389,7 +435,7 @@ export function SalesClient({
                     ? `${report.cancellations.total} ligne(s) annulée(s) · Total brut annulé`
                     : view === "payments"
                       ? "Total encaissé net"
-                      : view === "servers"
+                      : view === "servers" || view === "types"
                         ? "Total CA net"
                         : "Total CA brut"}
                 </span>
@@ -399,7 +445,7 @@ export function SalesClient({
                       ? report.summary.cancelled_amount
                       : view === "payments"
                         ? report.summary.net_collected
-                        : view === "servers"
+                        : view === "servers" || view === "types"
                           ? report.summary.net_revenue
                           : report.summary.gross_revenue,
                   )}
