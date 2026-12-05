@@ -196,7 +196,7 @@ export function CreateOrderClient(props: Props) {
   }
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       <section className="grid min-w-0 gap-6">
         <PageHeading
           backHref="/orders"

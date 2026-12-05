@@ -88,6 +88,7 @@ it('denies ordinary users and allows cashiers', function (): void {
     $this->getJson('/api/v1/reports/sales')->assertForbidden();
     Role::findOrCreate('caissier', 'web');
     $this->server->assignRole('caissier');
+    app(App\Services\CaisseService::class)->ouvrir($this->server->id, '0.00', now()->toDateString());
     $this->getJson('/api/v1/reports/sales')->assertOk();
 });
 

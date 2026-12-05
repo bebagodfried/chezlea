@@ -5,12 +5,13 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\ArticleController;
 use App\Http\Controllers\Api\V1\CaisseController;
 use App\Http\Controllers\Api\V1\FamilyController;
+use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\SalesReportController;
 use App\Http\Controllers\Api\V1\TableController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:sanctum', 'abilities:api:access'])->group(function (): void {
+Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\EnsureCashSessionOpen::class])->group(function (): void {
     Route::get('reports/sales', SalesReportController::class)->name('reports.sales');
 
     Route::get('tables', [TableController::class, 'index']);
@@ -20,9 +21,12 @@ Route::middleware(['auth:sanctum', 'abilities:api:access'])->group(function (): 
     Route::post('orders', [OrderController::class, 'store']);
     Route::get('orders/{order}', [OrderController::class, 'show']);
 
-    Route::get('caisse', [CaisseController::class, 'index']);
-    Route::post('caisse/ouvrir', [CaisseController::class, 'open']);
-    Route::post('caisse/{session}/cloturer', [CaisseController::class, 'close']);
-    Route::post('encaissements', [CaisseController::class, 'store']);
-    Route::get('encaissements/{encaissement}/recu', [CaisseController::class, 'receipt']);
+    Route::get('inventory', [InventoryController::class, 'index']);
+    Route::post('inventory/{article}/movements', [InventoryController::class, 'store']);
+
+    Route::get('caisse', [CaisseController::class, 'index'])->middleware('can:cash.manage');
+    Route::post('caisse/ouvrir', [CaisseController::class, 'open'])->middleware('can:cash.manage');
+    Route::post('caisse/{session}/cloturer', [CaisseController::class, 'close'])->middleware('can:cash.manage');
+    Route::post('encaissements', [CaisseController::class, 'store'])->middleware('can:cash.manage');
+    Route::get('encaissements/{encaissement}/recu', [CaisseController::class, 'receipt'])->middleware('can:cash.manage');
 });

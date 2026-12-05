@@ -35,7 +35,7 @@
             </div>
             <p>N° {{ $encaissement->uuid }}</p>
             <p>Date : {{ $encaissement->encaisse_le?->format('d/m/Y H:i') ?? $date }}</p>
-            <p>Caissier : {{ $cashier?->name ?? '-' }} · Session caisse : {{ $encaissement->session_caisse_id }}</p>
+            <p>Caissier : {{ $cashier?->username ?? '-' }} · Session caisse : {{ $encaissement->session_caisse_id }}</p>
             <p>Mode : {{ $encaissement->mode }} · Remise : {{ $encaissement->remise }} FCFA</p>
             <table>
                 <thead><tr><th>Commande</th><th>Total</th><th>Remise</th><th>Encaissé</th><th>Solde</th></tr></thead>
@@ -52,6 +52,10 @@
                 </tbody>
             </table>
             <p class="total">TOTAL ENCAISSÉ : {{ $encaissement->montant }} FCFA</p>
+            @if($encaissement->montant_recu !== null)
+                <p>ESPÈCES REÇUES : {{ $encaissement->montant_recu }} FCFA</p>
+                <p class="total">MONNAIE RENDUE : {{ $encaissement->monnaie_rendue }} FCFA</p>
+            @endif
             <p class="muted">Document de caisse. Distinct du bon cuisine.</p>
         </div>
     @endforeach

@@ -22,7 +22,7 @@ class EncaissementService
         $remise = Montant::centimes((string) ($order->getAttribute('remise') ?? '0'));
         $net    = max(0, $total - $remise);
         $paid   = 0;
-        foreach (DB::table('paiements')->where('order_id', $order->getKey())->get() as $payment) {
+        foreach (DB::table('paiements')->where('order_id', $order->getKey())->lockForUpdate()->get() as $payment) {
             /** @var object{montant: numeric-string|int|float, nature: string} $payment */
             $paid += ($payment->nature === 'remboursement' ? -1 : 1) * Montant::centimes((string) $payment->montant);
         }
@@ -33,29 +33,38 @@ class EncaissementService
     /**
      * @param list<int> $orderIds
      */
-    public function encaisser(int $userId, int $sessionId, array $orderIds, string $amount, string $remise, string $mode, string $key): Encaissement
+    public function encaisser(int $userId, int $sessionId, array $orderIds, string $amount, string $remise, string $mode, string $key, ?string $received = null): Encaissement
     {
         sort($orderIds);
         $remiseCentimes = Montant::centimes($remise);
         $amountCentimes = Montant::centimes($amount);
+        $received       = $mode === 'especes' ? Montant::decimal(Montant::centimes($received ?? $amount)) : null;
+        $change         = $received === null ? null : Montant::decimal(Montant::centimes($received) - $amountCentimes);
+        if ($received !== null && Montant::centimes($received) < $amountCentimes) {
+            throw ValidationException::withMessages(['montant_recu' => 'Le montant reçu est inférieur au montant à régler.']);
+        }
         if ($remiseCentimes < 0) {
             throw ValidationException::withMessages(['remise' => 'La remise est invalide.']);
         }
 
         /** @var Encaissement $result */
-        $result = DB::transaction(function () use ($userId, $sessionId, $orderIds, $amount, $amountCentimes, $remise, $remiseCentimes, $mode, $key): Encaissement {
-            $session = $this->caisse->verrouiller($sessionId, $userId);
-
+        $result = DB::transaction(function () use ($userId, $sessionId, $orderIds, $amount, $amountCentimes, $remise, $remiseCentimes, $mode, $key, $received, $change): Encaissement {
+            \App\Models\User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
             $existing = Encaissement::query()->where('cle_idempotence', $key)->first();
             if ($existing instanceof Encaissement) {
-                if ((int) $existing->getAttribute('session_caisse_id') !== $session->getKey() || (int) $existing->getAttribute('user_id') !== $userId) {
+                if ((int) $existing->getAttribute('session_caisse_id') !== $sessionId || (int) $existing->getAttribute('user_id') !== $userId) {
                     throw ValidationException::withMessages(['cle_idempotence' => 'Cette clé d’idempotence a déjà été utilisée.']);
+                }
+
+                if ($existing->order_ids !== $orderIds || (string) $existing->montant !== $amount || (string) $existing->remise !== $remise || $existing->mode !== $mode || ($existing->montant_recu ?? ($mode === 'especes' ? (string) $existing->montant : null)) !== $received) {
+                    throw ValidationException::withMessages(['cle_idempotence' => 'Cette clé a déjà été utilisée pour un autre paiement.']);
                 }
 
                 return $existing;
             }
 
-            $orders = Order::query()->whereIn('id', $orderIds)->lockForUpdate()->get()->keyBy('id');
+            $session = $this->caisse->verrouiller($sessionId, $userId);
+            $orders  = Order::query()->whereIn('id', $orderIds)->lockForUpdate()->get()->keyBy('id');
             if ($orders->count() !== count($orderIds)) {
                 throw ValidationException::withMessages(['order_ids' => 'Certaines commandes sont introuvables.']);
             }
@@ -66,6 +75,9 @@ class EncaissementService
                 $order = $orders->get($orderId);
                 if (! $order instanceof Order) {
                     continue;
+                }
+                if (in_array($order->status, ['cancelled', 'canceled'], true) || $order->orderItems()->whereIn('status', ['cancelled', 'canceled'])->lockForUpdate()->get()->isNotEmpty()) {
+                    throw ValidationException::withMessages(['order_ids' => 'Une commande annulée ne peut pas être encaissée.']);
                 }
                 $solde = $this->solde($order);
                 if ($solde <= 0) {
@@ -140,6 +152,8 @@ class EncaissementService
                 'session_caisse_id' => $session->getKey(),
                 'user_id'           => $userId,
                 'montant'           => $amount,
+                'montant_recu'      => $received,
+                'monnaie_rendue'    => $change,
                 'remise'            => $remise,
                 'mode'              => $mode,
                 'order_ids'         => $orderIds,
@@ -168,15 +182,21 @@ class EncaissementService
                 }
             }
 
+            foreach ($orders as $order) {
+                if ($this->solde($order) === 0) {
+                    $order->forceFill(['status' => 'paid'])->save();
+                }
+            }
+
             EvenementAudit::query()->create([
                 'user_id'    => $userId,
                 'action'     => 'paiement.encaisse',
                 'objet_type' => 'encaissement',
                 'objet_uuid' => $event->getAttribute('uuid'),
-                'apres'      => ['montant' => $amount, 'remise' => $remise, 'mode' => $mode, 'order_ids' => $orderIds],
+                'apres'      => ['montant' => $amount, 'remise' => $remise, 'mode' => $mode, 'order_ids' => $orderIds, 'montant_recu' => $received, 'monnaie_rendue' => $change],
                 'survenu_le' => now(),
             ]);
-            SyncOutbox::record('encaissement.created', $event, ['order_ids' => $orderIds, 'montant' => $amount, 'remise' => $remise, 'mode' => $mode]);
+            SyncOutbox::record('encaissement.created', $event, ['order_ids' => $orderIds, 'montant' => $amount, 'remise' => $remise, 'mode' => $mode, 'montant_recu' => $received, 'monnaie_rendue' => $change]);
 
             return $event;
         });

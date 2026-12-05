@@ -1,0 +1,72 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { type ReactNode, startTransition, useRef, useState } from "react";
+import { mutateOperation, type Operation } from "@/app/actions/operations";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+export function OperationForm({
+  kind,
+  children,
+  label,
+  onSuccess,
+}: {
+  kind: Operation;
+  children: ReactNode;
+  label: string;
+  onSuccess?: (id?: number, change?: string) => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(
+    null,
+  );
+  const request = useRef<{ signature: string; key: string } | null>(null);
+  const router = useRouter();
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        startTransition(async () => {
+          if (pending) return;
+          const signature = JSON.stringify([...form.entries()]);
+          if (request.current?.signature !== signature)
+            request.current = { signature, key: crypto.randomUUID() };
+          form.set("cle_idempotence", request.current.key);
+          setPending(true);
+          setResult(null);
+          try {
+            const response = await mutateOperation(kind, form);
+            setResult(response);
+            if (response.ok) {
+              request.current = null;
+              onSuccess?.(response.id, response.change);
+              router.refresh();
+            }
+          } catch {
+            setResult({
+              ok: false,
+              message:
+                "Connexion interrompue. Réessayez avec les mêmes valeurs pour éviter un doublon.",
+            });
+          } finally {
+            setPending(false);
+          }
+        });
+      }}
+    >
+      <fieldset disabled={pending} className="grid min-w-0 gap-4">
+        {children}
+      </fieldset>
+      {result && (
+        <Alert
+          variant={result.ok ? "success" : "error"}
+          message={result.message}
+        />
+      )}
+      <Button type="submit" disabled={pending}>
+        {pending ? "Enregistrement…" : label}
+      </Button>
+    </form>
+  );
+}

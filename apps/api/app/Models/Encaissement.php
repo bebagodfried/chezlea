@@ -12,11 +12,13 @@ class Encaissement extends DurableRecord
     protected function casts(): array
     {
         return [
-            'montant'     => 'decimal:2',
-            'remise'      => 'decimal:2',
-            'order_ids'   => 'array',
-            'details'     => 'array',
-            'encaisse_le' => 'datetime',
+            'montant_recu'   => 'decimal:2',
+            'monnaie_rendue' => 'decimal:2',
+            'montant'        => 'decimal:2',
+            'remise'         => 'decimal:2',
+            'order_ids'      => 'array',
+            'details'        => 'array',
+            'encaisse_le'    => 'datetime',
         ];
     }
 }

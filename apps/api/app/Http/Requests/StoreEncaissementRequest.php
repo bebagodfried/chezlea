@@ -12,7 +12,7 @@ class StoreEncaissementRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('cash.manage') ?? false;
     }
 
     /** @return array<string, mixed> */
@@ -24,6 +24,7 @@ class StoreEncaissementRequest extends FormRequest
             'order_ids'         => ['required', 'array', 'min:1'],
             'order_ids.*'       => ['required', 'integer', 'distinct', 'exists:orders,id'],
             'montant'           => ['required', Montant::REGLE, 'numeric', 'gt:0'],
+            'montant_recu'      => ['nullable', 'prohibited_unless:mode,especes', Montant::REGLE, 'numeric', 'gte:montant'],
             'remise'            => ['nullable', Montant::REGLE, 'numeric', 'min:0'],
             'mode'              => ['required', 'string', Rule::in(['especes', 'mobile_money', 'carte', 'autre'])],
         ];

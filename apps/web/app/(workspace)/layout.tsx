@@ -2,15 +2,24 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
+import {
+  CashSessionRefresh,
+  RequiredCashOpening,
+} from "@/components/workspace/cash-opening";
 import { HeaderActions } from "@/components/workspace/header-actions";
 import { WorkspaceNavigation } from "@/components/workspace/navigation";
+import { apiFetch } from "@/lib/api";
+import type { CashData } from "@/lib/operations";
 import { getSessionUser } from "@/lib/session";
 
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-muted-foreground h-full w-full flex items-center justify-center absolute z-50 animate-pulse" aria-live="polite">
+        <div
+          className="p-6 text-sm text-muted-foreground h-full w-full flex items-center justify-center absolute z-50 animate-pulse"
+          aria-live="polite"
+        >
           <Image
             src="/images/brand-logo-2x.png"
             alt="Chez Léa"
@@ -39,6 +48,23 @@ async function WorkspaceShell({ children }: { children: ReactNode }) {
       </div>
     );
   const { user } = session;
+  const isCashier = user.roles.includes("caissier");
+  if (isCashier) {
+    const cash = await apiFetch<CashData>("/caisse", { token: session.token });
+    if (!cash.ok || !cash.data || !cash.data.current)
+      return (
+        <div className="min-h-svh bg-zinc-50">
+          <RequiredCashOpening
+            today={cash.ok ? cash.data?.today : undefined}
+            error={
+              !cash.ok
+                ? "Impossible de vérifier votre caisse. Réessayez pour continuer."
+                : undefined
+            }
+          />
+        </div>
+      );
+  }
   return (
     <div className="min-h-svh bg-zinc-50 font-sans text-sm text-foreground print:bg-white">
       <header className="flex h-24 items-center justify-between gap-4 px-4 sm:px-6 lg:px-12 print:hidden">
@@ -55,7 +81,11 @@ async function WorkspaceShell({ children }: { children: ReactNode }) {
         <HeaderActions name={`${user.firstname} ${user.lastname}`} />
       </header>
       <main className="mx-auto w-full max-w-[1920px] px-4 pt-6 pb-28 sm:px-6 lg:px-12 print:p-0">
-        {children}
+        {isCashier ? (
+          <CashSessionRefresh>{children}</CashSessionRefresh>
+        ) : (
+          children
+        )}
       </main>
       <WorkspaceNavigation roles={user.roles} />
     </div>

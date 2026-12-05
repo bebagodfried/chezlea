@@ -29,7 +29,7 @@ it('lists catalog data for authenticated users', function (): void {
 });
 
 it('creates an order from cart items', function (): void {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['firstname' => 'Awa', 'lastname' => 'Diallo', 'username' => 'awa.serveur']);
     $user->assignRole('user');
 
     $family  = Familly::query()->create(['name' => 'pizza', 'description' => 'pizza']);
@@ -51,10 +51,15 @@ it('creates an order from cart items', function (): void {
         ->assertJsonPath('type', 'sur_place')
         ->assertJsonPath('table_id', $table->id)
         ->assertJsonPath('total', 4000)
+        ->assertJsonPath('server.id', $user->id)
+        ->assertJsonPath('server.name', 'Awa Diallo')
+        ->assertJsonPath('server.username', 'awa.serveur')
         ->assertJsonPath('items.0.name', 'MARGUERITA')
         ->assertJsonPath('items.0.quantity', 2);
 
     $order = Order::query()->firstOrFail();
+    $this->getJson('/api/v1/orders')->assertOk()->assertJsonPath('0.server.name', 'Awa Diallo');
+    $this->getJson('/api/v1/orders/' . $order->id)->assertOk()->assertJsonPath('server.id', $user->id)->assertJsonMissingPath('server.email');
     expect($order->server_id)->toBe($user->id);
     expect($order->orderItems)->toHaveCount(1);
 });

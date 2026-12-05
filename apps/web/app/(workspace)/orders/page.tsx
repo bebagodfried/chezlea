@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-
 import { listOrders } from "@/lib/ordering";
+import { getSessionUser } from "@/lib/session";
 import { OrdersClient } from "./orders-client";
 
 export const metadata: Metadata = {
@@ -21,6 +21,9 @@ export default function OrdersPage() {
 }
 
 async function OrdersContent() {
-  const orders = await listOrders();
-  return <OrdersClient initialOrders={orders} />;
+  const [orders, session] = await Promise.all([listOrders(), getSessionUser()]);
+  const canCollect =
+    session.kind === "authenticated" &&
+    session.user.roles.some((role) => ["admin", "caissier"].includes(role));
+  return <OrdersClient initialOrders={orders} canCollect={canCollect} />;
 }

@@ -24,9 +24,9 @@ import {
 } from "@/lib/client-order-store";
 import type { Order } from "@/lib/ordering";
 
-type Props = { initialOrders: Order[] };
+type Props = { initialOrders: Order[]; canCollect: boolean };
 
-export function OrdersClient({ initialOrders }: Props) {
+export function OrdersClient({ initialOrders, canCollect }: Props) {
   const searchParams = useSearchParams();
   const [orders, setOrders] = useState<Order[]>(() => initialOrders);
   const [queue, setQueue] = useState<QueuedOrder[]>([]);
@@ -39,7 +39,7 @@ export function OrdersClient({ initialOrders }: Props) {
   const queuedNotice = searchParams.get("queued");
 
   useEffect(() => {
-    if (initialOrders.length > 0) {
+    if (initialOrders) {
       writeOrdersCache(initialOrders);
       setOrders(initialOrders);
     } else {
@@ -92,6 +92,7 @@ export function OrdersClient({ initialOrders }: Props) {
         setOffline(false);
       } else {
         setOffline(true);
+        setOrders((current) => (current.length ? current : readOrdersCache()));
       }
     } finally {
       setSyncing(false);
@@ -107,7 +108,9 @@ export function OrdersClient({ initialOrders }: Props) {
   }, [sync]);
 
   const filtered = useMemo(() => {
-    let list = orders.filter((o) => o.status !== "paid");
+    let list = orders.filter(
+      (o) => !["paid", "cancelled", "canceled"].includes(o.status),
+    );
     if (selectedTable)
       list = list.filter((o) => String(o.table_id ?? "") === selectedTable);
     else if (selectedOrder)
@@ -117,7 +120,10 @@ export function OrdersClient({ initialOrders }: Props) {
 
   const isDetail = Boolean(selectedOrder || selectedTable);
   const ticketOrders = isDetail ? filtered : [];
-  const total = ticketOrders.reduce((sum, order) => sum + order.total, 0);
+  const total = ticketOrders.reduce(
+    (sum, order) => sum + Number(order.solde ?? order.total),
+    0,
+  );
   const groups = Array.from(
     filtered
       .reduce((map, order) => {
@@ -133,7 +139,7 @@ export function OrdersClient({ initialOrders }: Props) {
             : `/orders?order=${order.id}`,
           total: 0,
         };
-        group.total += order.total;
+        group.total += Number(order.solde ?? order.total);
         map.set(key, group);
         return map;
       }, new Map<string, { label: string; href: string; total: number }>())
@@ -141,7 +147,7 @@ export function OrdersClient({ initialOrders }: Props) {
   );
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)] print:block">
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px] print:block">
       <section className="grid min-w-0 gap-6 print:hidden">
         <PageHeading
           backHref={isDetail ? "/orders" : undefined}
@@ -204,6 +210,13 @@ export function OrdersClient({ initialOrders }: Props) {
                     <p className="text-xs text-muted-foreground">
                       {item.quantity} × {item.price} Fr CFA
                     </p>
+                    <p className="break-words text-xs text-muted-foreground">
+                      Serveur :{" "}
+                      {order.server?.name ??
+                        order.server?.username ??
+                        "Non renseigné"}{" "}
+                      · #{order.server_id}
+                    </p>
                   </Card>
                 )),
               )
@@ -254,6 +267,13 @@ export function OrdersClient({ initialOrders }: Props) {
               <div className="divide-y">
                 {ticketOrders.map((order) => (
                   <div className="grid gap-3 py-3 first:pt-0" key={order.id}>
+                    <p className="break-words font-sans text-xs font-medium">
+                      Serveur :{" "}
+                      {order.server?.name ??
+                        order.server?.username ??
+                        "Non renseigné"}{" "}
+                      · #{order.server_id}
+                    </p>
                     <time className="text-[11px] text-muted-foreground">
                       {order.created_at?.replace("T", " ").slice(0, 19)}
                     </time>
@@ -282,7 +302,7 @@ export function OrdersClient({ initialOrders }: Props) {
               </p>
             )}
             <div className="mt-5 flex justify-between gap-3 border-t pt-5 text-sm font-semibold">
-              <span>Total</span>
+              <span>Reste à payer</span>
               <span className="tabular-nums">{total} XOF</span>
             </div>
           </CardContent>
@@ -298,8 +318,20 @@ export function OrdersClient({ initialOrders }: Props) {
             </Button>
             <Button
               className="flex-1"
-              disabled
-              title="L’encaissement nécessite une session de caisse ; raccordement à réaliser."
+              disabled={!canCollect || !ticketOrders.length || offline}
+              render={
+                canCollect && ticketOrders.length && !offline ? (
+                  <Link
+                    href={`/caisse?orders=${ticketOrders.map((o) => o.id).join(",")}`}
+                  />
+                ) : undefined
+              }
+              nativeButton={!canCollect || !ticketOrders.length || offline}
+              title={
+                canCollect
+                  ? "Encaisser dans la caisse"
+                  : "Réservé aux administrateurs et caissiers"
+              }
             >
               <Coins />
               Encaisser

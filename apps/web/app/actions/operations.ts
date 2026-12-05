@@ -1,0 +1,93 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { apiFetch } from "@/lib/api";
+import { getAccessToken } from "@/lib/session";
+export type Operation = "stock" | "open" | "close" | "payment";
+export async function mutateOperation(kind: Operation, form: FormData) {
+  const token = await getAccessToken();
+  if (!token)
+    return { ok: false, message: "Votre session a expiré. Reconnectez-vous." };
+  const text = (key: string) => String(form.get(key) ?? "");
+  const id = Number(text("id"));
+  let path: string;
+  let body: unknown;
+  switch (kind) {
+    case "stock":
+      if (!Number.isSafeInteger(id) || id < 1)
+        return { ok: false, message: "Article invalide." };
+      path = `/inventory/${id}/movements`;
+      body = {
+        nature: text("nature"),
+        quantite: text("quantite"),
+        stock_attendu:
+          text("stock_attendu") === "" ? null : Number(text("stock_attendu")),
+        motif: text("motif"),
+        cle_idempotence: text("cle_idempotence"),
+      };
+      break;
+    case "open":
+      path = "/caisse/ouvrir";
+      body = {
+        fond_initial: text("fond_initial"),
+        date_operationnelle: text("date_operationnelle"),
+      };
+      break;
+    case "close":
+      if (!Number.isSafeInteger(id) || id < 1)
+        return { ok: false, message: "Session invalide." };
+      path = `/caisse/${id}/cloturer`;
+      body = {
+        montant_compte: text("montant_compte"),
+        motif_ecart: text("motif_ecart"),
+      };
+      break;
+    case "payment":
+      path = "/encaissements";
+      body = {
+        session_caisse_id: id,
+        order_ids: form.getAll("order_ids").map(Number),
+        montant: text("montant"),
+        remise: text("remise") || "0",
+        ...(text("mode") === "especes"
+          ? { montant_recu: text("montant_recu") }
+          : {}),
+        mode: text("mode"),
+        cle_idempotence: text("cle_idempotence"),
+      };
+      break;
+    default:
+      return { ok: false, message: "Opération inconnue." };
+  }
+  const result = await apiFetch<{ id: number; monnaie_rendue?: string | null }>(
+    path,
+    {
+      token,
+      method: "POST",
+      body,
+    },
+  );
+  if (!result.ok)
+    return {
+      ok: false,
+      message: result.errors
+        ? Object.values(result.errors).flat().join(" ")
+        : result.status === 403
+          ? "Vous n’avez pas accès à cette opération."
+          : (result.message ?? "L’opération a échoué."),
+    };
+  if (kind === "open" || kind === "close") revalidatePath("/", "layout");
+  for (const route of [
+    "/inventory",
+    "/caisse",
+    "/orders",
+    "/articles",
+    "/sales",
+  ])
+    revalidatePath(route);
+  return {
+    ok: true,
+    message: "Opération enregistrée.",
+    id: result.data?.id,
+    change: result.data?.monnaie_rendue ?? undefined,
+  };
+}

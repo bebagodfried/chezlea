@@ -42,6 +42,11 @@ class Order extends Model
         ];
     }
 
+    public function paiements(): HasMany
+    {
+        return $this->hasMany(Paiement::class);
+    }
+
     public function server(): BelongsTo
     {
         return $this->belongsTo(User::class, 'server_id');

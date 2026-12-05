@@ -24,12 +24,12 @@ class OrderController extends Controller
     public function index(Request $request): JsonResponse
     {
         $orders = Order::query()
-            ->with(['table', 'orderItems.article'])
-            ->where('status', '<>', 'paid')
+            ->with(['table', 'orderItems.article', 'server:id,firstname,lastname,username'])->withSum('paiements as montant_paye', DB::raw("CASE WHEN nature = 'remboursement' THEN -montant ELSE montant END"))
+            ->whereNotIn('status', ['paid', 'cancelled', 'canceled'])
             ->latest();
 
         $user = $request->user();
-        if ($user !== null && method_exists($user, 'hasRole') && $user->hasRole('serveur')) {
+        if ($user !== null && method_exists($user, 'hasRole') && $user->hasRole('serveur') && ! $user->can('cash.manage')) {
             $orders->where('server_id', $user->id);
         }
 
@@ -50,7 +50,7 @@ class OrderController extends Controller
 
     public function show(Order $order): JsonResponse
     {
-        $order->load(['table', 'orderItems.article']);
+        $order->load(['table', 'orderItems.article', 'server:id,firstname,lastname,username'])->loadSum('paiements as montant_paye', DB::raw("CASE WHEN nature = 'remboursement' THEN -montant ELSE montant END"));
 
         return new JsonResponse(data: new OrderResource($order));
     }
@@ -67,7 +67,7 @@ class OrderController extends Controller
             $existing = Order::query()
                 ->where('cle_idempotence', $key)
                 ->where('server_id', $request->user()?->id)
-                ->with(['table', 'orderItems.article'])
+                ->with(['table', 'orderItems.article', 'server:id,firstname,lastname,username'])->withSum('paiements as montant_paye', DB::raw("CASE WHEN nature = 'remboursement' THEN -montant ELSE montant END"))
                 ->first();
             if ($existing instanceof Order) {
                 return new JsonResponse(data: new OrderResource($existing), status: Response::HTTP_OK);
@@ -147,7 +147,7 @@ class OrderController extends Controller
             return $order;
         });
 
-        $order->load(['table', 'orderItems.article']);
+        $order->load(['table', 'orderItems.article', 'server:id,firstname,lastname,username'])->loadSum('paiements as montant_paye', DB::raw("CASE WHEN nature = 'remboursement' THEN -montant ELSE montant END"));
 
         return new JsonResponse(data: new OrderResource($order), status: Response::HTTP_CREATED);
     }

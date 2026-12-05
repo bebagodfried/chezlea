@@ -11,7 +11,7 @@ class OpenCaisseRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('cash.manage') ?? false;
     }
 
     /** @return array<string, mixed> */
@@ -19,7 +19,7 @@ class OpenCaisseRequest extends FormRequest
     {
         return [
             'fond_initial'        => ['required', Montant::REGLE, 'numeric', 'min:0'],
-            'date_operationnelle' => ['required', 'date'],
+            'date_operationnelle' => ['required', 'date_format:Y-m-d'],
         ];
     }
 }

@@ -35,10 +35,13 @@ export type OrderItem = {
 };
 
 export type Order = {
+  solde?: string;
+  remise?: string;
   id: number;
   table_id: number | null;
   table?: string | null;
   server_id: number;
+  server?: { id: number; name: string; username: string } | null;
   type: "sur_place" | "a_emporter";
   status: "pending" | "preparing" | "served" | "paid" | "queued";
   total: number;
@@ -87,7 +90,9 @@ export async function listOrders(params?: { table?: number; order?: number }) {
   const query = search.toString();
   const token = await getToken();
   if (!token) return [] as Order[];
-  const result = await apiFetch<Order[]>(`/orders${query ? `?${query}` : ""}`, { token });
+  const result = await apiFetch<Order[]>(`/orders${query ? `?${query}` : ""}`, {
+    token,
+  });
   if (!result.ok || !result.data) return [] as Order[];
   return result.data;
 }
