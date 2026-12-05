@@ -2868,6 +2868,125 @@
           }
         }
       }
+    },
+    "/reports/sales/export": {
+      "get": {
+        "summary": "Exports complets des ventes, avec les mêmes droits que le rapport.",
+        "description": "CSV UTF-8 avec BOM, séparateur point-virgule, métadonnées de date/filtres et neutralisation des formules. La vue annulations exporte toutes les lignes ; la pagination est ignorée. PDF A4 paysage consolidé, daté, avec six sections et numéros de page. Au-delà de 5 000 lignes cumulées : refus explicite 422, réduire la période ou utiliser le CSV. Aucune ligne omise silencieusement. Les ressources distantes et scripts sont désactivés dans le moteur PDF.",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "today",
+                "week",
+                "month",
+                "custom"
+              ],
+              "default": "month"
+            }
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "server_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "order_type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sur_place",
+                "a_emporter"
+              ]
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "pdf"
+              ]
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "articles",
+                "families",
+                "servers",
+                "types",
+                "payments",
+                "cancellations"
+              ],
+              "default": "articles"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Téléchargement privé sans mise en cache",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "403": {
+            "description": "Accès aux rapports refusé ou caisse personnelle requise"
+          },
+          "422": {
+            "description": "Filtres invalides ou PDF trop volumineux"
+          }
+        }
+      }
     }
   },
   "components": {

@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  FileDown,
   Filter,
   Printer,
 } from "lucide-react";
@@ -14,7 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { buildSalesCsv, type SalesReport } from "@/lib/sales";
+import type { SalesReport } from "@/lib/sales";
 import { PageHeading } from "./page-heading";
 
 const views = {
@@ -97,6 +98,8 @@ export function SalesClient({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [exporting, setExporting] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const view: View = Object.hasOwn(views, query.view ?? "")
     ? (query.view as View)
     : "articles";
@@ -150,29 +153,69 @@ export function SalesClient({
       }).format(new Date(String(value)));
     return String(value);
   }
-  function exportCsv() {
-    const csv = buildSalesCsv(currentColumns, rows);
-    const url = URL.createObjectURL(
-      new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" }),
-    );
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `ventes-${view}-${report?.filters.start_date}-${report?.filters.end_date}.csv`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+  async function download(format: "csv" | "pdf") {
+    if (!report || exporting) return;
+    setExporting(format);
+    setExportError(null);
+    try {
+      const params = new URLSearchParams({
+        format,
+        view,
+        start_date: report.filters.start_date,
+        end_date: report.filters.end_date,
+      });
+      if (report.filters.server_id)
+        params.set("server_id", String(report.filters.server_id));
+      if (report.filters.order_type)
+        params.set("order_type", report.filters.order_type);
+      const response = await fetch(`/sales/export?${params}`);
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.message ?? "Impossible de générer l’export.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download =
+        response.headers
+          .get("content-disposition")
+          ?.match(/filename="?([^";]+)"?/)?.[1] ??
+        `ventes-${report.filters.start_date}-${report.filters.end_date}.${format}`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setExportError(
+        error instanceof Error
+          ? error.message
+          : "Impossible de générer l’export.",
+      );
+    } finally {
+      setExporting(null);
+    }
   }
   return (
     <div className="grid min-w-0 gap-6" aria-busy={pending}>
       <PageHeading
         actions={
-          <div className="flex gap-2 print:hidden">
+          <div className="flex flex-wrap gap-2 print:hidden">
             <Button
               variant="outline"
-              onClick={exportCsv}
-              disabled={!report || !rows.length || pending}
+              onClick={() => download("csv")}
+              title="Toutes les lignes de la vue sélectionnée, avec les filtres affichés."
+              disabled={!report || pending || exporting !== null}
             >
               <Download />
-              {view === "cancellations" ? "CSV (page)" : "Exporter CSV"}
+              {exporting === "csv" ? "Export en cours…" : "CSV complet"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => download("pdf")}
+              title="Rapport consolidé des six vues, avec les filtres affichés."
+              disabled={!report || pending || exporting !== null}
+            >
+              <FileDown />
+              {exporting === "pdf" ? "Génération…" : "PDF complet"}
             </Button>
             <Button
               variant="outline"
@@ -180,7 +223,7 @@ export function SalesClient({
               disabled={!report || pending}
             >
               <Printer />
-              Imprimer
+              Imprimer la vue
             </Button>
           </div>
         }
@@ -275,6 +318,7 @@ export function SalesClient({
           </form>
         </CardContent>
       </Card>
+      {exportError && <Alert variant="error" message={exportError} />}
       {error ? <Alert variant="error" message={error} /> : null}
       {report ? (
         <>
