@@ -13,7 +13,10 @@ export type Operation =
   | "payment"
   | "article-update"
   | "article"
-  | "table";
+  | "table"
+  | "table-update"
+  | "family"
+  | "family-update";
 export async function mutateOperation(kind: Operation, form: FormData) {
   const token = await getAccessToken();
   if (!token)
@@ -56,9 +59,21 @@ export async function mutateOperation(kind: Operation, form: FormData) {
       break;
     }
     case "table":
-      path = "/tables";
-      body = { label: text("label"), description: text("description") };
+    case "table-update":
+    case "family":
+    case "family-update": {
+      const update = kind.endsWith("-update");
+      const family = kind.startsWith("family");
+      if (update && (!Number.isSafeInteger(id) || id < 1))
+        return { ok: false, message: "Élément invalide." };
+      path = `/${family ? "families" : "tables"}${update ? `/${id}` : ""}`;
+      body = {
+        [family ? "name" : "label"]: text("name") || text("label"),
+        description: text("description"),
+        active: !form.has("active") || text("active") === "1",
+      };
       break;
+    }
     case "stock":
       if (!Number.isSafeInteger(id) || id < 1)
         return { ok: false, message: "Article invalide." };
@@ -151,7 +166,8 @@ export async function mutateOperation(kind: Operation, form: FormData) {
     path,
     {
       token,
-      method: "POST",
+      method:
+        kind === "table-update" || kind === "family-update" ? "PUT" : "POST",
       body,
     },
   );
@@ -168,7 +184,16 @@ export async function mutateOperation(kind: Operation, form: FormData) {
     revalidatePath(`/articles/${id}`);
     revalidatePath(`/articles/${id}/details`);
   }
-  if (kind === "article" || kind === "article-update") {
+  if (
+    [
+      "article",
+      "article-update",
+      "table",
+      "table-update",
+      "family",
+      "family-update",
+    ].includes(kind)
+  ) {
     revalidatePath("/orders/create");
     revalidatePath("/orders/[id]/complement", "page");
   }

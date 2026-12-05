@@ -15,10 +15,12 @@ class FamilyResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'uuid'        => $this->uuid,
-            'id'          => $this->id,
-            'name'        => $this->name,
-            'description' => $this->description,
+            'uuid'           => $this->uuid,
+            'id'             => $this->id,
+            'active'         => $this->active,
+            'articles_count' => $this->whenCounted('articles'),
+            'name'           => $this->name,
+            'description'    => $this->description,
         ];
     }
 }

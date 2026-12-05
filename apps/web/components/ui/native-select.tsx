@@ -8,7 +8,7 @@ function NativeSelect({
   ...props
 }: ComponentProps<"select">) {
   return (
-    <div className="relative w-full">
+    <div className="relative">
       <select
         data-slot="native-select"
         className={cn(

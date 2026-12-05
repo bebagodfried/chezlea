@@ -18,6 +18,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { articlePhoto } from "@/lib/article-images";
 import type { Article, Family } from "@/lib/ordering";
 import type { User } from "@/lib/types";
+import { FamilyManager } from "./family-manager";
 import { Filters } from "./filters";
 import { PageHeading } from "./page-heading";
 import { Pagination } from "./pagination";
@@ -26,11 +27,13 @@ export function CatalogClient({
   families,
   users,
   message,
+  canManageFamilies = false,
 }: {
   articles?: Article[];
   families?: Family[];
   users?: User[];
   message?: string;
+  canManageFamilies?: boolean;
 }) {
   const searchParams = useSearchParams();
   const query = searchParams.get("q")?.toLocaleLowerCase("fr") ?? "";
@@ -45,6 +48,8 @@ export function CatalogClient({
     : [...(families ?? [])]
         .sort((a, b) => a.name.localeCompare(b.name, "fr"))
         .map((f) => f.name);
+  const available = (a: Article) =>
+    a.active && families?.find((f) => f.id === a.familly_id)?.active !== false;
   const filtered = isUsers
     ? users.filter(
         (u) =>
@@ -56,7 +61,7 @@ export function CatalogClient({
     : [...(articles ?? [])]
         .filter(
           (a) =>
-            (status === "all" || a.active === (status === "active")) &&
+            (status === "all" || available(a) === (status === "active")) &&
             (!filter ||
               families?.find((f) => f.id === a.familly_id)?.name === filter) &&
             a.name.toLocaleLowerCase("fr").includes(query),
@@ -68,6 +73,10 @@ export function CatalogClient({
   return (
     <div className="grid min-w-0 gap-6">
       <PageHeading
+        actions={
+          !isUsers &&
+          canManageFamilies && <FamilyManager families={families ?? []} />
+        }
         filters={
           <div className="flex flex-wrap items-center justify-end gap-3">
             {!isUsers && (
@@ -124,11 +133,14 @@ export function CatalogClient({
                 <div className="grid min-w-0 flex-1 gap-3">
                   <h2 className="truncate text-sm font-semibold" title={name}>
                     {name}
-                    {article && !article.active && (
-                      <span className="ml-2 text-xs font-normal text-muted-foreground">
-                        Désactivé
-                      </span>
-                    )}
+                    {article &&
+                      (!article.active ||
+                        families?.find((f) => f.id === article.familly_id)
+                          ?.active === false) && (
+                        <span className="ml-2 text-xs font-normal text-muted-foreground">
+                          {article.active ? "Famille désactivée" : "Désactivé"}
+                        </span>
+                      )}
                   </h2>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">

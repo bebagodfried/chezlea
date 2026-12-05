@@ -8,8 +8,10 @@ use App\Enums\OrderStatus;
 use App\Models\Article;
 use App\Models\BonPreparation;
 use App\Models\EvenementAudit;
+use App\Models\Familly;
 use App\Models\MouvementStock;
 use App\Models\Order;
+use App\Models\Table;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -52,6 +54,12 @@ class OrderService
                         }
 
                         return [$existing, false];
+                    }
+                }
+                if ($tableId !== null) {
+                    $table = Table::query()->whereKey($tableId)->lockForUpdate()->firstOrFail();
+                    if (! $table->active) {
+                        throw ValidationException::withMessages(['table_id' => 'Cette table est désactivée. Sélectionnez une table active.']);
                     }
                 }
                 $order = Order::query()->create([
@@ -150,6 +158,10 @@ class OrderService
             }
             if (! $article->active) {
                 throw ValidationException::withMessages(['items' => "L’article {$article->name} est désactivé. Retirez-le du panier."]);
+            }
+            $family = Familly::query()->whereKey($article->familly_id)->lockForUpdate()->firstOrFail();
+            if (! $family->active) {
+                throw ValidationException::withMessages(['items' => "La famille de {$article->name} est désactivée. Retirez-le du panier."]);
             }
             $quantity = $item['quantity'];
             $stock    = $article->stock;

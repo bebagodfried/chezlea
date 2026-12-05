@@ -136,6 +136,7 @@ export function CatalogCreateForm({
               {families.map((f) => (
                 <option value={f.id} key={f.id}>
                   {f.name}
+                  {!f.active && " (désactivée)"}
                 </option>
               ))}
             </NativeSelect>

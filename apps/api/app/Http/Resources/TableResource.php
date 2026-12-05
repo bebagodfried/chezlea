@@ -17,6 +17,7 @@ class TableResource extends JsonResource
         return [
             'uuid'        => $this->uuid,
             'id'          => $this->id,
+            'active'      => $this->active,
             'label'       => $this->label,
             'description' => $this->description,
         ];

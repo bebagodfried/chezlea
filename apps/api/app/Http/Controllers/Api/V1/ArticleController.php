@@ -45,6 +45,9 @@ class ArticleController extends Controller
 
         if ($request->has('active')) {
             $articles->where('active', $request->boolean('active'));
+            if ($request->boolean('active')) {
+                $articles->whereHas('familly', fn ($query) => $query->where('active', true));
+            }
         }
 
         $family = $request->query('family');

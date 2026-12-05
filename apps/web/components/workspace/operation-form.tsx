@@ -47,7 +47,7 @@ export function OperationForm({
             setResult({
               ok: false,
               message:
-                kind === "article" || kind === "table"
+                kind === "article" || kind === "table" || kind === "family"
                   ? "Connexion interrompue. Vérifiez la liste avant de réessayer."
                   : "Connexion interrompue. Réessayez avec les mêmes valeurs pour éviter un doublon.",
             });

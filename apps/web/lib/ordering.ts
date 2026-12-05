@@ -2,6 +2,8 @@ import { apiFetch } from "./api";
 import { getAccessToken } from "./session";
 
 export type Family = {
+  active: boolean;
+  articles_count?: number;
   id: number;
   name: string;
   description: string | null;
@@ -23,6 +25,7 @@ export type Article = {
 };
 
 export type Table = {
+  active: boolean;
   id: number;
   label: string;
   description: string | null;
@@ -119,8 +122,8 @@ export async function getCatalog(sellableOnly = false): Promise<CatalogData> {
   ]);
 
   return {
-    tables: tables ?? [],
-    families: families ?? [],
+    tables: (tables ?? []).filter((t) => !sellableOnly || t.active),
+    families: (families ?? []).filter((f) => !sellableOnly || f.active),
     articles: articles ?? [],
   };
 }

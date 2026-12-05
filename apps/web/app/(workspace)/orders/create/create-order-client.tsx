@@ -58,7 +58,11 @@ export function CreateOrderClient(props: Props) {
     if (cached) setCatalog({ ...cached, userId: props.userId });
   }, [props]);
 
-  const { families, articles, tables } = catalog;
+  const articles = catalog.articles;
+  const families = catalog.families.filter((f) => f.active !== false);
+  const tables = catalog.tables.filter(
+    (t) => t.active !== false || t.id === props.complement?.table_id,
+  );
   const router = useRouter();
   const cartKey = props.complement
     ? `chezlea_complement_cart_${props.userId}_${props.complement.id}`
@@ -85,7 +89,13 @@ export function CreateOrderClient(props: Props) {
   const pageSize = 9;
 
   const filtered = useMemo(() => {
-    const available = articles.filter((article) => article.active !== false);
+    const available = articles.filter(
+      (article) =>
+        article.active !== false &&
+        catalog.families.some(
+          (f) => f.id === article.familly_id && f.active !== false,
+        ),
+    );
     const byFamily = filter
       ? available.filter((article) => {
           const family = families.find((f) => f.id === article.familly_id);
@@ -95,7 +105,7 @@ export function CreateOrderClient(props: Props) {
     const q = query.trim().toLowerCase();
     if (!q) return byFamily;
     return byFamily.filter((a) => a.name.toLowerCase().includes(q));
-  }, [articles, families, filter, query]);
+  }, [articles, catalog.families, families, filter, query]);
 
   const showOfflineCatalog = articles.length === 0 && tables.length === 0;
 

@@ -20,6 +20,9 @@ Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\E
     Route::get('families', [FamilyController::class, 'index']);
     Route::put('articles/{article}', [ArticleController::class, 'update']);
     Route::post('articles', [ArticleController::class, 'store']);
+    Route::post('families', [FamilyController::class, 'store']);
+    Route::put('families/{family}', [FamilyController::class, 'update']);
+    Route::put('tables/{table}', [TableController::class, 'update']);
     Route::post('tables', [TableController::class, 'store']);
     Route::get('articles/{article}/photo', [ArticleController::class, 'photo']);
     Route::get('articles', [ArticleController::class, 'index']);

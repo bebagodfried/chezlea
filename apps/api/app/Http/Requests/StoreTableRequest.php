@@ -15,6 +15,6 @@ class StoreTableRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['label' => ['required', 'string', 'max:255', 'unique:tables,label'], 'description' => ['nullable', 'string', 'max:255']];
+        return ['label' => ['required', 'string', 'max:255', 'unique:tables,label'], 'description' => ['nullable', 'string', 'max:255'], 'active' => ['sometimes', 'boolean']];
     }
 }

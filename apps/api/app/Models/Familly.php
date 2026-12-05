@@ -19,7 +19,15 @@ class Familly extends Model
     protected $fillable = [
         'name',
         'description',
+        'active',
     ];
+
+    protected $attributes = ['active' => true];
+
+    protected function casts(): array
+    {
+        return ['active' => 'boolean'];
+    }
 
     public function articles(): HasMany
     {
