@@ -28,6 +28,28 @@ services:
     pids_limit: 300
     networks: [ backend, default ]
 
+  scheduler:
+    image: ${APP_NAME:-gravel}:api
+    container_name: ${APP_NAME:-gravel}_scheduler
+    working_dir: /var/www
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    environment:
+      - APP_ENV=production
+      - APP_DEBUG=false
+    volumes:
+      - ./apps/api:/var/www:ro,z
+      - ./apps/api/storage:/var/www/storage:rw,z
+      - ./apps/api/bootstrap/cache:/var/www/bootstrap/cache:rw,z
+    depends_on:
+      postgres:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 100
+    networks: [ backend ]
+
   composer:
     profiles: [ "tools" ]
     build:

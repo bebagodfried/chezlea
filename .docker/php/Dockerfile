@@ -36,6 +36,8 @@ RUN apk add --no-cache \
 # Install Composer
 COPY --from=composer:lts /usr/bin/composer /usr/bin/composer
 
+RUN apk add --no-cache postgresql18-client
+
 # Create non-root user
 RUN adduser -D -s /bin/sh user && addgroup user root
 
