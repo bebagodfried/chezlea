@@ -13,6 +13,7 @@ use App\Interfaces\SettingsServiceInterface;
 use App\Interfaces\TokenCreationServiceInterface;
 use App\Interfaces\TokenRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
+use App\Models\User;
 use App\Repositories\PermissionRepository;
 use App\Repositories\RoleRepository;
 use App\Repositories\SettingRepository;
@@ -22,6 +23,7 @@ use App\Services\RedisOtpService;
 use App\Services\RedisPasswordResetTokenService;
 use App\Services\SettingsService;
 use App\Services\TokenCreationService;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -39,5 +41,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SettingsServiceInterface::class, SettingsService::class);
     }
 
-    public function boot(): void {}
+    public function boot(): void
+    {
+        Gate::define('sales.view', fn (User $user): bool => $user->hasAnyRole(['admin', 'caissier']));
+    }
 }

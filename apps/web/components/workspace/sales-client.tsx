@@ -1,103 +1,463 @@
 "use client";
-import { Filter, Printer } from "lucide-react";
-import { useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Filter,
+  Printer,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { buildSalesCsv, type SalesReport } from "@/lib/sales";
 import { PageHeading } from "./page-heading";
-export function SalesClient() {
-  const [notice, setNotice] = useState(false);
+
+const views = {
+  articles: "Par article",
+  families: "Par famille",
+  servers: "Par serveur",
+  payments: "Règlements",
+  cancellations: "Annulations",
+};
+type View = keyof typeof views;
+type Column = { key: string; label: string; format?: "money" | "date" };
+const money = (value: unknown) =>
+  `${new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value))} FCFA`;
+const modes: Record<string, string> = {
+  especes: "Espèces",
+  mobile_money: "Mobile Money",
+  carte: "Carte",
+  autre: "Autre",
+};
+const columns: Record<View, Column[]> = {
+  articles: [
+    { key: "family_name", label: "Famille" },
+    { key: "article_name", label: "Article" },
+    { key: "orders_count", label: "Commandes" },
+    { key: "quantity", label: "Quantité vendue" },
+    { key: "stock", label: "Stock actuel" },
+    { key: "gross_revenue", label: "CA brut", format: "money" },
+  ],
+  families: [
+    { key: "family_name", label: "Famille" },
+    { key: "orders_count", label: "Commandes" },
+    { key: "quantity", label: "Quantité vendue" },
+    { key: "gross_revenue", label: "CA brut", format: "money" },
+  ],
+  servers: [
+    { key: "server_name", label: "Serveur" },
+    { key: "orders_count", label: "Commandes" },
+    { key: "quantity", label: "Quantité vendue" },
+    { key: "gross_revenue", label: "CA brut", format: "money" },
+    { key: "discounts", label: "Remises", format: "money" },
+    { key: "net_revenue", label: "CA net", format: "money" },
+  ],
+  payments: [
+    { key: "mode_label", label: "Mode de règlement" },
+    { key: "count", label: "Opérations" },
+    { key: "collected", label: "Encaissé", format: "money" },
+    { key: "refunded", label: "Remboursé", format: "money" },
+    { key: "net_collected", label: "Encaissement net", format: "money" },
+  ],
+  cancellations: [
+    { key: "updated_at", label: "Dernière mise à jour", format: "date" },
+    { key: "order_id", label: "Commande" },
+    { key: "server_name", label: "Serveur" },
+    { key: "article_name", label: "Article" },
+    { key: "scope_label", label: "Portée" },
+    { key: "quantity", label: "Quantité" },
+    { key: "amount", label: "Montant brut annulé", format: "money" },
+    { key: "comment", label: "Commentaire" },
+  ],
+};
+
+export function SalesClient({
+  report,
+  query,
+  error,
+}: {
+  report: SalesReport | null;
+  query: Record<string, string>;
+  error?: string;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const view: View = Object.hasOwn(views, query.view ?? "")
+    ? (query.view as View)
+    : "articles";
+  const [period, setPeriod] = useState(
+    query.period || (query.start_date ? "custom" : "month"),
+  );
+  const [start, setStart] = useState(
+    query.start_date || report?.filters.start_date || "",
+  );
+  const [end, setEnd] = useState(
+    query.end_date || report?.filters.end_date || "",
+  );
+  const [server, setServer] = useState(query.server_id || "");
+  function navigate(next: Record<string, string>) {
+    startTransition(() =>
+      router.push(`/sales?${new URLSearchParams(next)}`, { scroll: false }),
+    );
+  }
+  function changeView(next: string) {
+    navigate({ ...query, view: next, cancellation_page: "1" });
+  }
+  const rows: Record<string, unknown>[] = !report
+    ? []
+    : view === "cancellations"
+      ? report.cancellations.data.map((row) => ({
+          ...row,
+          scope_label:
+            row.scope === "commande" ? "Commande entière" : "Ligne article",
+        }))
+      : view === "payments"
+        ? report.payments.map((row) => ({
+            ...row,
+            mode_label: modes[row.mode] ?? row.mode,
+          }))
+        : report[view];
+  const currentColumns = columns[view];
+  function format(value: unknown, kind?: Column["format"]) {
+    if (value === null || value === undefined || value === "") return "—";
+    if (kind === "money") return money(value);
+    if (kind === "date")
+      return new Intl.DateTimeFormat("fr-FR", {
+        dateStyle: "short",
+        timeStyle: "short",
+        timeZone: report?.timezone ?? "UTC",
+      }).format(new Date(String(value)));
+    return String(value);
+  }
+  function exportCsv() {
+    const csv = buildSalesCsv(currentColumns, rows);
+    const url = URL.createObjectURL(
+      new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" }),
+    );
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `ventes-${view}-${report?.filters.start_date}-${report?.filters.end_date}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
   return (
-    <div className="grid gap-6">
-      <div className="print:hidden">
-        <PageHeading
-          actions={
-            <Button variant="outline" onClick={() => window.print()}>
+    <div className="grid min-w-0 gap-6" aria-busy={pending}>
+      <PageHeading
+        actions={
+          <div className="flex gap-2 print:hidden">
+            <Button
+              variant="outline"
+              onClick={exportCsv}
+              disabled={!report || !rows.length || pending}
+            >
+              <Download />
+              {view === "cancellations" ? "CSV (page)" : "Exporter CSV"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => window.print()}
+              disabled={!report || pending}
+            >
               <Printer />
               Imprimer
             </Button>
-          }
-        >
-          Historique des ventes
-        </PageHeading>
-      </div>
+          </div>
+        }
+      >
+        Rapports des ventes
+      </PageHeading>
       <Card className="py-0 print:hidden">
         <CardContent className="p-4">
           <form
-            className="flex flex-wrap items-center gap-3"
+            className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]"
             onSubmit={(event) => {
               event.preventDefault();
-              setNotice(true);
+              const next: Record<string, string> = { view, period };
+              if (server) next.server_id = server;
+              if (period === "custom") {
+                next.start_date = start;
+                next.end_date = end;
+              }
+              navigate(next);
             }}
           >
-            <div className="w-full sm:w-40">
-              <NativeSelect name="period" aria-label="Période">
-                <option value="">Toutes les périodes</option>
+            <div className="grid gap-2">
+              <Label htmlFor="sales-period">Période</Label>
+              <NativeSelect
+                id="sales-period"
+                value={period}
+                onChange={(event) => setPeriod(event.target.value)}
+              >
                 <option value="today">Aujourd’hui</option>
+                <option value="week">7 derniers jours</option>
+                <option value="month">Ce mois-ci</option>
+                <option value="custom">Personnalisée</option>
               </NativeSelect>
             </div>
-            <Input
-              className="h-10 w-full sm:w-44"
-              type="date"
-              name="start_date"
-              aria-label="Date de début"
-            />
-            <Input
-              className="h-10 w-full sm:w-44"
-              type="date"
-              name="end_date"
-              aria-label="Date de fin"
-            />
-            <Button type="submit" className="h-10">
+            <div className="grid gap-2">
+              <Label htmlFor="sales-start">Du</Label>
+              <Input
+                id="sales-start"
+                className="h-10"
+                type="date"
+                value={start}
+                disabled={period !== "custom"}
+                required={period === "custom"}
+                onChange={(event) => setStart(event.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="sales-end">Au</Label>
+              <Input
+                id="sales-end"
+                className="h-10"
+                type="date"
+                value={end}
+                min={start || undefined}
+                disabled={period !== "custom"}
+                required={period === "custom"}
+                onChange={(event) => setEnd(event.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="sales-server">Serveur</Label>
+              <NativeSelect
+                id="sales-server"
+                value={server}
+                onChange={(event) => setServer(event.target.value)}
+              >
+                <option value="">Tous les serveurs</option>
+                {report?.server_options.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <Button className="h-10" type="submit" disabled={pending}>
               <Filter />
-              Filtrer
+              {pending ? "Chargement…" : "Appliquer"}
             </Button>
           </form>
         </CardContent>
       </Card>
-      {notice ? (
-        <Alert message="Les filtres seront disponibles avec le raccordement du rapport des ventes." />
-      ) : null}
-      <Card className="gap-0 overflow-hidden py-0 print:border-0 print:shadow-none">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-left text-sm">
-            <thead className="border-b bg-muted/40 text-muted-foreground">
-              <tr>
-                {[
-                  "Famille",
-                  "Article",
-                  "Quantité vendue",
-                  "Reste en stock",
-                  "Chiffre d’affaires",
-                ].map((label) => (
-                  <th className="px-5 py-4 font-medium" key={label} scope="col">
+      {error ? <Alert variant="error" message={error} /> : null}
+      {report ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Du {report.filters.start_date} au {report.filters.end_date} ·{" "}
+            {report.filters.server_id
+              ? (report.server_options.find(
+                  (option) => option.id === report.filters.server_id,
+                )?.name ?? `Serveur #${report.filters.server_id}`)
+              : "Tous les serveurs"}{" "}
+            · Fuseau {report.timezone}
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 print:grid-cols-2">
+            {[
+              {
+                title: "CA net",
+                value: money(report.summary.net_revenue),
+                detail: `${money(report.summary.gross_revenue)} brut · ${money(report.summary.discounts)} de remises`,
+              },
+              {
+                title: "Encaissements nets",
+                value: money(report.summary.net_collected),
+                detail: `${money(report.summary.refunded)} remboursés sur la période`,
+              },
+              {
+                title: "Commandes payées",
+                value: report.summary.orders_count,
+                detail: `${report.summary.quantity} article(s) vendu(s)`,
+              },
+              {
+                title: "Annulations",
+                value: money(report.summary.cancelled_amount),
+                detail: `${report.summary.cancelled_orders} commande(s) concernée(s) · ${report.summary.cancelled_quantity} article(s)`,
+              },
+            ].map((stat) => (
+              <Card key={stat.title} className="gap-0 py-0">
+                <CardContent className="grid gap-2 p-5">
+                  <p className="text-sm text-muted-foreground">{stat.title}</p>
+                  <strong className="text-xl tabular-nums">{stat.value}</strong>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {stat.detail}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <div className="print:hidden">
+            <div className="lg:hidden">
+              <NativeSelect
+                aria-label="Type de rapport"
+                value={view}
+                onChange={(event) => changeView(event.target.value)}
+                disabled={pending}
+              >
+                {Object.entries(views).map(([key, label]) => (
+                  <option key={key} value={key}>
                     {label}
-                  </th>
+                  </option>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td
-                  colSpan={5}
-                  className="px-5 py-12 text-center text-muted-foreground"
+              </NativeSelect>
+            </div>
+            <div className="hidden flex-wrap gap-2 lg:flex">
+              {Object.entries(views).map(([key, label]) => (
+                <Button
+                  key={key}
+                  variant={view === key ? "default" : "outline"}
+                  aria-pressed={view === key}
+                  disabled={pending}
+                  onClick={() => changeView(key)}
                 >
-                  Le rapport des ventes par article n’est pas encore disponible
-                  dans l’API.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <CardContent className="flex flex-wrap items-center justify-between gap-2 border-t p-5">
-          <span className="text-muted-foreground">
-            Total chiffre d’affaires
-          </span>
-          <strong className="text-lg tabular-nums">— FCFA</strong>
-        </CardContent>
-      </Card>
+                  {label}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="grid min-w-0 gap-3">
+            <h2 className="text-lg font-semibold">{views[view]}</h2>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {view === "payments"
+                ? "Règlements et remboursements enregistrés à leur date d’encaissement, y compris les paiements partiels. Le filtre serveur désigne le serveur de la commande, pas le caissier."
+                : view === "cancellations"
+                  ? "Statuts annulés des commandes et des lignes. La date est la dernière mise à jour connue ; le commentaire n’est pas un motif d’annulation certifié. Totaux sur toute la période, liste paginée."
+                  : "Commandes payées uniquement, filtrées par date de création. Lignes annulées exclues. CA article/famille avant remises ; remises et CA net calculés par commande dans la vue serveur. Stock actuel, non historique."}
+            </p>
+            <Card className="gap-0 overflow-hidden py-0 print:shadow-none">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] text-left text-sm print:min-w-0 print:text-xs">
+                  <thead className="border-b bg-muted/40 text-muted-foreground">
+                    <tr>
+                      {currentColumns.map((column) => (
+                        <th
+                          key={column.key}
+                          scope="col"
+                          className="px-5 py-4 font-medium print:px-2"
+                        >
+                          {column.label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.length ? (
+                      rows.map((row, index) => (
+                        <tr
+                          key={String(
+                            row.id ??
+                              row.article_id ??
+                              row.family_id ??
+                              row.server_id ??
+                              row.mode ??
+                              index,
+                          )}
+                          className="border-b last:border-0"
+                        >
+                          {currentColumns.map((column) => (
+                            <td
+                              key={column.key}
+                              className="px-5 py-4 align-top tabular-nums print:px-2"
+                            >
+                              {format(row[column.key], column.format)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td
+                          colSpan={currentColumns.length}
+                          className="px-5 py-12 text-center text-muted-foreground"
+                        >
+                          Aucun résultat pour cette période.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t p-5">
+                <span className="text-muted-foreground">
+                  {view === "cancellations"
+                    ? `${report.cancellations.total} ligne(s) annulée(s) · Total brut annulé`
+                    : view === "payments"
+                      ? "Total encaissé net"
+                      : view === "servers"
+                        ? "Total CA net"
+                        : "Total CA brut"}
+                </span>
+                <strong className="tabular-nums">
+                  {money(
+                    view === "cancellations"
+                      ? report.summary.cancelled_amount
+                      : view === "payments"
+                        ? report.summary.net_collected
+                        : view === "servers"
+                          ? report.summary.net_revenue
+                          : report.summary.gross_revenue,
+                  )}
+                </strong>
+              </CardContent>
+            </Card>
+            {view === "cancellations" && report.cancellations.last_page > 1 ? (
+              <nav
+                className="flex items-center justify-center gap-4 print:hidden"
+                aria-label="Pagination des annulations"
+              >
+                <Button
+                  variant="outline"
+                  size="icon"
+                  disabled={pending || report.cancellations.current_page <= 1}
+                  aria-label="Annulations précédentes"
+                  onClick={() =>
+                    navigate({
+                      ...query,
+                      view,
+                      cancellation_page: String(
+                        report.cancellations.current_page - 1,
+                      ),
+                    })
+                  }
+                >
+                  <ChevronLeft />
+                </Button>
+                <span className="text-sm">
+                  {report.cancellations.current_page} /{" "}
+                  {report.cancellations.last_page}
+                </span>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  disabled={
+                    pending ||
+                    report.cancellations.current_page >=
+                      report.cancellations.last_page
+                  }
+                  aria-label="Annulations suivantes"
+                  onClick={() =>
+                    navigate({
+                      ...query,
+                      view,
+                      cancellation_page: String(
+                        report.cancellations.current_page + 1,
+                      ),
+                    })
+                  }
+                >
+                  <ChevronRight />
+                </Button>
+              </nav>
+            ) : null}
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
