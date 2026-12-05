@@ -82,3 +82,85 @@ it('rejects article and table creation by ordinary users', function (): void {
     $this->postJson('/api/v1/articles', [])->assertForbidden();
     $this->postJson('/api/v1/tables', [])->assertForbidden();
 });
+
+describe('initial stock on article creation', function (): void {
+    beforeEach(function (): void {
+        $this->admin = User::factory()->create();
+        $this->admin->assignRole('admin');
+        Sanctum::actingAs($this->admin, ['api:access']);
+        $family               = Familly::query()->create(['name' => 'canette', 'description' => '']);
+        $this->articlePayload = ['name' => 'Nouvelle canette', 'price' => 500, 'familly_id' => $family->id];
+    });
+    it('initializes tracked articles and immediately applies stock controls on orders', function (int $quantity): void {
+        $id = $this->postJson('/api/v1/articles', [...$this->articlePayload, 'destockable' => true, 'stock_initial' => $quantity])->assertCreated()->assertJsonPath('stock', $quantity)->json('id');
+        $this->assertDatabaseHas('mouvements_stock', ['article_id' => $id, 'user_id' => $this->admin->id, 'nature' => 'initial', 'quantite' => $quantity, 'stock_avant' => null, 'stock_apres' => $quantity]);
+        $this->assertDatabaseHas('evenements_audit', ['action' => 'stock.ajuste', 'motif' => 'Stock initial à la création de l’article']);
+        $order = $this->postJson('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $id, 'quantity' => 1]]]);
+        if ($quantity === 0) {
+            $order->assertUnprocessable();
+            expect(Article::query()->findOrFail($id)->stock)->toBe(0);
+        } else {
+            $order->assertCreated();
+            expect(Article::query()->findOrFail($id)->stock)->toBe($quantity - 1);
+        }
+    })->with([0, 24]);
+    it('keeps stock untracked when the checkbox is off even if a quantity is supplied', function (): void {
+        $this->postJson('/api/v1/articles', [...$this->articlePayload, 'destockable' => false, 'stock_initial' => 24])->assertCreated()->assertJsonPath('stock', null);
+        $this->assertDatabaseCount('mouvements_stock', 0);
+    });
+    it('requires a valid initial quantity when stock tracking is enabled', function (array $extra): void {
+        $this->postJson('/api/v1/articles', [...$this->articlePayload, 'destockable' => true, ...$extra])->assertUnprocessable()->assertJsonValidationErrors('stock_initial');
+        $this->assertDatabaseCount('articles', 0);
+        $this->assertDatabaseCount('mouvements_stock', 0);
+    })->with([[[]], [['stock_initial' => -1]], [['stock_initial' => 1.5]], [['stock_initial' => 1000000001]]]);
+    it('rolls article creation back if inventory initialization fails', function (): void {
+        $this->mock(App\Services\InventoryService::class)->shouldReceive('adjust')->once()->andThrow(new RuntimeException('Stock unavailable'));
+        $this->postJson('/api/v1/articles', [...$this->articlePayload, 'destockable' => true, 'stock_initial' => 24])->assertServerError();
+        $this->assertDatabaseCount('articles', 0);
+        $this->assertDatabaseCount('mouvements_stock', 0);
+    });
+});
+
+function articlePhotoUpload(): Illuminate\Http\UploadedFile
+{
+    return Illuminate\Http\UploadedFile::fake()->createWithContent('photo.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a52cAAAAASUVORK5CYII='));
+}
+describe('optional article photo', function (): void {
+    beforeEach(function (): void {
+        Illuminate\Support\Facades\Storage::fake('local');
+        $this->admin = User::factory()->create();
+        $this->admin->assignRole('admin');
+        Sanctum::actingAs($this->admin, ['api:access']);
+        $family        = Familly::query()->create(['name' => 'boisson', 'description' => '']);
+        $this->payload = ['name' => 'Jus photo', 'price' => '500', 'familly_id' => (string) $family->id];
+    });
+    it('stores a validated photo and initial inventory together from multipart data', function (): void {
+        $id      = $this->post('/api/v1/articles', [...$this->payload, 'destockable' => '1', 'stock_initial' => '12', 'image' => articlePhotoUpload()], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('stock', 12)->json('id');
+        $article = Article::query()->findOrFail($id);
+        expect($article->image)->toStartWith('articles/')->not->toContain('photo.png');
+        Illuminate\Support\Facades\Storage::disk('local')->assertExists($article->image);
+        $this->get('/api/v1/articles/' . $id . '/photo')->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
+    });
+    it('does not require a photo for article creation', function (): void {
+        $id = $this->postJson('/api/v1/articles', $this->payload)->assertCreated()->assertJsonPath('image', null)->json('id');
+        $this->get('/api/v1/articles/' . $id . '/photo')->assertNotFound();
+    });
+    it('rejects invalid files and oversized photos without creating an article', function (): void {
+        foreach ([Illuminate\Http\UploadedFile::fake()->createWithContent('image.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'), Illuminate\Http\UploadedFile::fake()->create('image.png', 2049, 'image/png'), Illuminate\Http\UploadedFile::fake()->createWithContent('image.jpg', 'not an image')] as $image) {
+            $this->post('/api/v1/articles', [...$this->payload, 'image' => $image], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('image');
+        }
+        $this->assertDatabaseCount('articles', 0);
+        expect(Illuminate\Support\Facades\Storage::disk('local')->allFiles('articles'))->toBe([]);
+    });
+    it('removes the uploaded file if inventory initialization fails', function (): void {
+        $this->mock(App\Services\InventoryService::class)->shouldReceive('adjust')->once()->andThrow(new RuntimeException('Inventory unavailable'));
+        $this->post('/api/v1/articles', [...$this->payload, 'image' => articlePhotoUpload(), 'destockable' => '1', 'stock_initial' => '12'], ['Accept' => 'application/json'])->assertServerError();
+        $this->assertDatabaseCount('articles', 0);
+        expect(Illuminate\Support\Facades\Storage::disk('local')->allFiles('articles'))->toBe([]);
+    });
+    it('requires authentication to read a photo', function (): void {
+        $id = $this->post('/api/v1/articles', [...$this->payload, 'image' => articlePhotoUpload()], ['Accept' => 'application/json'])->assertCreated()->json('id');
+        auth()->forgetGuards();
+        $this->getJson('/api/v1/articles/' . $id . '/photo')->assertUnauthorized();
+    });
+});

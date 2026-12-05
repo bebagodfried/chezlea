@@ -783,6 +783,71 @@
                       "null"
                     ],
                     "maxLength": 255
+                  },
+                  "destockable": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Active le suivi de stock dès la création."
+                  },
+                  "stock_initial": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000,
+                    "description": "Obligatoire si destockable=true. Sinon ignoré. Une initialisation est inscrite dans le journal."
+                  }
+                },
+                "required": [
+                  "name",
+                  "price",
+                  "familly_id"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "familly_id": {
+                    "type": "integer"
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 5000
+                  },
+                  "tag": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 255
+                  },
+                  "destockable": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Active le suivi de stock dès la création."
+                  },
+                  "stock_initial": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000,
+                    "description": "Obligatoire si destockable=true. Sinon ignoré. Une initialisation est inscrite dans le journal."
+                  },
+                  "image": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Facultatif. JPG/PNG/WebP, maximum 2 Mo et 4096 × 4096 pixels."
                   }
                 },
                 "required": [
@@ -878,6 +943,220 @@
             "description": "Champs invalides"
           }
         }
+      }
+    },
+    "/articles/{article}/photo": {
+      "get": {
+        "summary": "Photo de catalogue réservée aux utilisateurs authentifiés",
+        "parameters": [
+          {
+            "name": "article",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Image",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "403": {
+            "description": "Caisse requise pour les caissiers"
+          },
+          "404": {
+            "description": "Article sans photo ou photo absente"
+          }
+        }
+      }
+    },
+    "/articles/{article}": {
+      "put": {
+        "summary": "Modification administrateur; conserve la photo et le stock suivis sauf action explicite. Initialisation possible pour un stock non suivi.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "familly_id": {
+                    "type": "integer"
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 5000
+                  },
+                  "tag": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 255
+                  },
+                  "destockable": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Active le suivi de stock dès la création."
+                  },
+                  "stock_initial": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000,
+                    "description": "Seulement si le stock n’est pas encore suivi. Les stocks existants se corrigent via l’inventaire."
+                  },
+                  "remove_image": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Retire la photo actuelle; incompatible avec un nouveau fichier image."
+                  }
+                },
+                "required": [
+                  "name",
+                  "price",
+                  "familly_id"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "familly_id": {
+                    "type": "integer"
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 5000
+                  },
+                  "tag": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 255
+                  },
+                  "destockable": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Active le suivi de stock dès la création."
+                  },
+                  "stock_initial": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000,
+                    "description": "Seulement si le stock n’est pas encore suivi. Les stocks existants se corrigent via l’inventaire."
+                  },
+                  "image": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Facultatif. JPG/PNG/WebP, maximum 2 Mo et 4096 × 4096 pixels."
+                  },
+                  "remove_image": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Retire la photo actuelle; incompatible avec un nouveau fichier image."
+                  }
+                },
+                "required": [
+                  "name",
+                  "price",
+                  "familly_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Authentification requise"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "422": {
+            "description": "Champs invalides"
+          },
+          "200": {
+            "description": "Article modifié",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Article introuvable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "article",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "description": "Pour un fichier multipart, envoyer POST /articles/{article} avec _method=PUT."
       }
     }
   },

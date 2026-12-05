@@ -7,6 +7,7 @@ export type Operation =
   | "open"
   | "close"
   | "payment"
+  | "article-update"
   | "article"
   | "table";
 export async function mutateOperation(kind: Operation, form: FormData) {
@@ -19,15 +20,28 @@ export async function mutateOperation(kind: Operation, form: FormData) {
   let body: unknown;
   switch (kind) {
     case "article":
-      path = "/articles";
-      body = {
-        name: text("name"),
-        price: text("price"),
-        familly_id: text("familly_id"),
-        description: text("description"),
-        tag: text("tag"),
-      };
+    case "article-update": {
+      if (kind === "article-update" && (!Number.isSafeInteger(id) || id < 1))
+        return { ok: false, message: "Article invalide." };
+      const image = form.get("image");
+      if (image instanceof File && image.size > 2 * 1024 * 1024)
+        return { ok: false, message: "La photo ne doit pas dépasser 2 Mo." };
+      const data = new FormData();
+      for (const field of ["name", "price", "familly_id", "description", "tag"])
+        data.set(field, text(field));
+      if (form.has("destockable"))
+        data.set("destockable", text("destockable") === "1" ? "1" : "0");
+      if (text("destockable") === "1")
+        data.set("stock_initial", text("stock_initial"));
+      if (image instanceof File && image.size > 0) data.set("image", image);
+      if (kind === "article-update") {
+        data.set("_method", "PUT");
+        data.set("remove_image", text("remove_image") === "1" ? "1" : "0");
+      }
+      path = kind === "article-update" ? `/articles/${id}` : "/articles";
+      body = data;
       break;
+    }
     case "table":
       path = "/tables";
       body = { label: text("label"), description: text("description") };
@@ -95,6 +109,10 @@ export async function mutateOperation(kind: Operation, form: FormData) {
           ? "Vous n’avez pas accès à cette opération."
           : (result.message ?? "L’opération a échoué."),
     };
+  if (kind === "article-update") {
+    revalidatePath(`/articles/${id}`);
+    revalidatePath(`/articles/${id}/details`);
+  }
   if (kind === "open" || kind === "close") revalidatePath("/", "layout");
   for (const route of [
     "/inventory",

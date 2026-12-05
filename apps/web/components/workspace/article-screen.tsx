@@ -1,4 +1,5 @@
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
@@ -10,6 +11,7 @@ import {
   CardHeader,
 } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api";
+import { articlePhoto } from "@/lib/article-images";
 import type { Article, Family } from "@/lib/ordering";
 import { getAccessToken } from "@/lib/session";
 import { ArticleEditForm } from "./article-edit-form";
@@ -48,6 +50,7 @@ export async function ArticleScreen({
     );
   const article = result.data.find((item) => String(item.id) === id);
   if (!article) notFound();
+  const photo = articlePhoto(article);
   const families = Array.isArray(familyResult.data) ? familyResult.data : [];
   const family =
     families.find((item) => item.id === article.familly_id)?.name ??
@@ -92,13 +95,24 @@ export async function ArticleScreen({
                 >
                   <dt className="font-medium text-muted-foreground">{label}</dt>
                   <dd className="min-w-0 break-words text-foreground">
-                    {value || (
-                      <span
-                        className="text-muted-foreground"
-                        title="Non renseigné"
-                      >
-                        —
-                      </span>
+                    {label === "Image" && photo ? (
+                      <Image
+                        src={photo}
+                        unoptimized
+                        alt={`Photo de ${article.name}`}
+                        width={320}
+                        height={240}
+                        className="max-h-48 w-full rounded-lg object-contain"
+                      />
+                    ) : (
+                      value || (
+                        <span
+                          className="text-muted-foreground"
+                          title="Non renseigné"
+                        >
+                          —
+                        </span>
+                      )
                     )}
                   </dd>
                 </div>

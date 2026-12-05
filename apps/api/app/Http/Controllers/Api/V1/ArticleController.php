@@ -6,18 +6,37 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreArticleRequest;
+use App\Http\Requests\UpdateArticleRequest;
 use App\Http\Resources\ArticleResource;
 use App\Models\Article;
+use App\Services\ArticleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ArticleController extends Controller
 {
-    public function store(StoreArticleRequest $request): JsonResponse
+    public function store(StoreArticleRequest $request, ArticleService $articles): JsonResponse
     {
-        $record = Article::query()->create($request->validated())->load('familly');
+        $record = $articles->create($request->validated(), (int) $request->user()->id);
 
         return new JsonResponse(new ArticleResource($record), 201);
+    }
+
+    public function update(UpdateArticleRequest $request, Article $article, ArticleService $articles): JsonResponse
+    {
+        $updated = $articles->update((int) $article->id, $request->validated(), (int) $request->user()->id);
+
+        return new JsonResponse(new ArticleResource($updated));
+    }
+
+    public function photo(Article $article): BinaryFileResponse
+    {
+        $path = $article->image;
+        abort_unless(is_string($path) && preg_match('/\Aarticles\/[a-zA-Z0-9]+\.(?:jpg|jpeg|png|webp)\z/', $path) && Storage::disk('local')->exists($path), 404);
+
+        return response()->file(Storage::disk('local')->path($path), ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function index(Request $request): JsonResponse

@@ -14,6 +14,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { articlePhoto } from "@/lib/article-images";
 import type { Article, Family } from "@/lib/ordering";
 import type { User } from "@/lib/types";
 import { Filters } from "./filters";
@@ -92,7 +93,8 @@ export function CatalogClient({
                   src={
                     user
                       ? "/images/avatar.png"
-                      : article?.image || "/images/placeholder.jpg"
+                      : (article ? articlePhoto(article) : null) ||
+                        "/images/placeholder.jpg"
                   }
                   unoptimized={Boolean(article?.image)}
                   alt=""

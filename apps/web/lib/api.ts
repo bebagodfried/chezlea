@@ -71,7 +71,8 @@ export async function apiFetch<T>(
 ): Promise<ApiResult<T>> {
   const headers = new Headers({ Accept: "application/json" });
 
-  if (body !== undefined) {
+  const multipart = body instanceof FormData;
+  if (body !== undefined && !multipart) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -83,7 +84,11 @@ export async function apiFetch<T>(
     const response = await fetch(`${API_BASE_URL}${API_PREFIX}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: multipart
+        ? body
+        : body === undefined
+          ? undefined
+          : JSON.stringify(body),
       cache: "no-store",
     });
 
