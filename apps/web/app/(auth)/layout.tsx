@@ -1,6 +1,5 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { Brand } from "@/components/brand";
 import { Card, CardContent } from "@/components/ui/card";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
@@ -16,12 +15,17 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         />
       </div>
 
-      <div className="flex items-center justify-center p-5 sm:p-8 lg:p-12">
+      <div className="flex flex-col items-center justify-center gap-6 p-5 sm:p-8 lg:p-12">
+        <Image
+          src="/images/brand-logo.png"
+          alt="Logo Chez Léa"
+          width={192}
+          height={192}
+          sizes="(max-width: 639px) 160px, 192px"
+          className="size-40 object-contain sm:size-48 lg:hidden"
+        />
         <Card className="w-full max-w-[31rem]">
-          <CardContent className="grid gap-6">
-            <Brand className="lg:hidden" />
-            {children}
-          </CardContent>
+          <CardContent className="grid gap-6">{children}</CardContent>
         </Card>
       </div>
     </div>
