@@ -2,6 +2,7 @@ import { Coins, Package, Users, Utensils } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,7 +17,7 @@ import { getPersonnel } from "@/lib/workspace";
 export const metadata = { title: "Tableau de bord" };
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<p>Chargement du tableau de bord…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Content />
     </Suspense>
   );

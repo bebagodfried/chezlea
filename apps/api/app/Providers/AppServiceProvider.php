@@ -46,7 +46,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::before(function (User $user, string $ability): ?bool {
-            return $user->hasRole('superviseur') && in_array($ability, ['orders.create', 'orders.complement', 'preparations.update', 'catalog.manage', 'inventory.manage', 'cash.configure', 'orders.cancel', 'corrections.manage', 'cash.manage'], true) ? false : null;
+            return $user->hasRole('superviseur') && in_array($ability, ['orders.create', 'orders.complement', 'preparations.update', 'catalog.manage', 'tables.create', 'inventory.manage', 'cash.configure', 'orders.cancel', 'corrections.manage', 'cash.manage'], true) ? false : null;
         });
         Gate::define('orders.create', fn (User $user): bool => $user->canTakeOrders());
         Gate::define('orders.viewAny', fn (User $user): bool => $user->hasAnyRole(['admin', 'caissier', 'serveur', 'superviseur']));
@@ -62,7 +62,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('cash.view', fn (User $user): bool => $user->hasAnyRole(['admin', 'caissier', 'superviseur']));
         Gate::define('corrections.view', fn (User $user): bool => $user->hasAnyRole(['admin', 'caissier', 'superviseur']));
         Gate::define('inventory.manage', fn (User $user): bool => $user->hasRole('admin'));
-        Gate::define('cash.configure', fn (User $user): bool => $user->can('cash.manage'));
+        Gate::define('cash.configure', fn (User $user): bool => $user->hasRole('admin') && ! $user->hasRole('superviseur'));
+        Gate::define('tables.create', fn (User $user): bool => $user->hasAnyRole(['admin', 'serveur']) && ! $user->hasRole('superviseur'));
         Gate::define('orders.cancel', fn (User $user): bool => $user->hasRole('admin'));
         Gate::define('corrections.manage', fn (User $user): bool => $user->can('cash.manage'));
         Gate::define('cash.manage', fn (User $user): bool => $user->canOperateCash());

@@ -10,7 +10,7 @@ class StoreTableRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('catalog.manage') ?? false;
+        return $this->user()?->can('tables.create') ?? false;
     }
 
     public function rules(): array

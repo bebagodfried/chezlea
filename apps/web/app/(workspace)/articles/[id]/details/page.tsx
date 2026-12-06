@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import {
   ArticleScreen,
   type ArticleScreenProps,
@@ -6,7 +7,7 @@ import {
 export const metadata = { title: "Détails de l’article" };
 export default function ArticleDetailsPage({ params }: ArticleScreenProps) {
   return (
-    <Suspense fallback={<p>Chargement de l’article…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <ArticleScreen params={params} />
     </Suspense>
   );

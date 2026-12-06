@@ -16,7 +16,6 @@ import { type CashData, money, paymentModes } from "@/lib/operations";
 import type { Order } from "@/lib/ordering";
 import {
   CashCorrectionsHistory,
-  CashOutflow,
   CashPolicyDialog,
   CashReconciliation,
   OptionalCashSession,
@@ -64,6 +63,7 @@ export function CashClient({
             {cash.can_manage && !current && (
               <OptionalCashSession today={cash.today} />
             )}
+            <CashPolicyDialog cash={cash} />
             <Button
               variant="outline"
               render={<Link href="/corrections" />}
@@ -86,9 +86,7 @@ export function CashClient({
       {!cash.can_manage && (
         <Alert message="Consultation des caisses en lecture seule." />
       )}
-      <CashPolicyDialog cash={cash} />
       {current?.bilan && <CashReconciliation balance={current.bilan} />}
-      {current && <CashOutflow cash={cash} />}
       {receipt && (
         <Alert variant="success">
           <p>Encaissement enregistré.</p>

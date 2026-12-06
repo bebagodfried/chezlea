@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -39,7 +40,7 @@ type Audit = {
 };
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<p>Chargement du journal…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Content {...props} />
     </Suspense>
   );

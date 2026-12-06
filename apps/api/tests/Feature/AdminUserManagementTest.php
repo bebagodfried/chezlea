@@ -171,3 +171,131 @@ test('non-admin cannot delete a user', function () {
 
     $this->deleteJson("/api/v1/users/{$target->id}")->assertStatus(403);
 });
+
+test('admin saves profile roles and activation together and revokes deactivated user sessions', function () {
+    $this->seed(Database\Seeders\RoleSeeder::class);
+    $admin  = makeAdmin();
+    $target = User::factory()->create(['active' => true]);
+    $target->assignRole('serveur');
+    $target->createToken('access', ['api:access']);
+    $target->createToken('refresh', ['api:refresh']);
+    Sanctum::actingAs($admin, ['api:access']);
+    $this->putJson('/api/v1/users/' . $target->id, [
+        'firstname' => 'Nouveau', 'lastname' => 'Personnel', 'username' => 'nouveau.caissier',
+        'email'     => 'nouveau@example.com', 'active' => false, 'roles' => ['caissier'],
+    ])->assertOk()->assertJsonPath('active', false)->assertJsonPath('username', 'nouveau.caissier')->assertJsonCount(1, 'roles');
+    expect($target->fresh()->hasExactRoles(['caissier']))->toBeTrue()
+        ->and($target->fresh()->active)->toBeFalse()->and($target->tokens()->count())->toBe(0);
+});
+
+test('admin reactivates a user and replaces their role', function () {
+    $this->seed(Database\Seeders\RoleSeeder::class);
+    $admin  = makeAdmin();
+    $target = User::factory()->create(['active' => false]);
+    $target->assignRole('serveur');
+    Sanctum::actingAs($admin, ['api:access']);
+    $this->putJson('/api/v1/users/' . $target->id, [
+        'firstname' => $target->firstname, 'lastname' => $target->lastname, 'email' => $target->email,
+        'active'    => true, 'roles' => ['caissier'],
+    ])->assertOk()->assertJsonPath('active', true)->assertJsonPath('roles.0', 'caissier');
+    expect($target->fresh()->hasExactRoles(['caissier']))->toBeTrue();
+});
+
+test('profile only updates preserve status roles and sessions', function () {
+    $this->seed(Database\Seeders\RoleSeeder::class);
+    $admin  = makeAdmin();
+    $target = User::factory()->create(['active' => true]);
+    $target->assignRole('serveur');
+    $target->createToken('access', ['api:access']);
+    Sanctum::actingAs($admin, ['api:access']);
+    $this->putJson('/api/v1/users/' . $target->id, [
+        'firstname' => 'Modifie', 'lastname' => $target->lastname, 'email' => $target->email,
+    ])->assertOk()->assertJsonPath('active', true)->assertJsonPath('roles.0', 'serveur');
+    expect($target->tokens()->count())->toBe(1);
+});
+
+test('invalid status or roles reject the entire user update', function (array $changes) {
+    $this->seed(Database\Seeders\RoleSeeder::class);
+    $admin  = makeAdmin();
+    $target = User::factory()->create(['active' => true]);
+    $target->assignRole('serveur');
+    Sanctum::actingAs($admin, ['api:access']);
+    $this->putJson('/api/v1/users/' . $target->id, [
+        'firstname' => 'Modifie', 'lastname' => $target->lastname, 'email' => $target->email, ...$changes,
+    ])->assertUnprocessable();
+    expect($target->fresh()->firstname)->toBe($target->firstname)
+        ->and($target->fresh()->active)->toBeTrue()->and($target->fresh()->hasExactRoles(['serveur']))->toBeTrue();
+})->with([
+    'unknown role'    => [['roles' => ['inexistant'], 'active' => false]],
+    'multiple roles'  => [['roles' => ['serveur', 'caissier']]],
+    'empty roles'     => [['roles' => []]],
+    'duplicate roles' => [['roles' => ['serveur', 'serveur']]],
+    'invalid status'  => [['active' => 'inactif']],
+]);
+
+test('admin cannot deactivate their own account through a combined update', function () {
+    $admin = makeAdmin();
+    Sanctum::actingAs($admin, ['api:access']);
+    $this->putJson('/api/v1/users/' . $admin->id, [
+        'firstname' => 'Modifie', 'lastname' => $admin->lastname, 'email' => $admin->email, 'active' => false,
+    ])->assertForbidden();
+    expect($admin->fresh()->active)->toBeTrue()->and($admin->fresh()->firstname)->toBe($admin->firstname);
+});
+
+test('non administrators cannot update personnel roles or status', function (string $role) {
+    $this->seed(Database\Seeders\RoleSeeder::class);
+    $actor = User::factory()->create();
+    $actor->assignRole($role);
+    $target = User::factory()->create(['active' => true]);
+    Sanctum::actingAs($actor, ['api:access']);
+    $this->putJson('/api/v1/users/' . $target->id, [
+        'firstname' => 'Modifie', 'lastname' => $target->lastname, 'email' => $target->email, 'active' => false, 'roles' => ['admin'],
+    ])->assertForbidden();
+    expect($target->fresh()->active)->toBeTrue()->and($target->fresh()->hasRole('admin'))->toBeFalse();
+})->with(['serveur', 'caissier', 'cuisine', 'superviseur', 'user']);
+
+test('user profile roles activation and sessions roll back together if deactivation fails', function () {
+    $this->seed(Database\Seeders\RoleSeeder::class);
+    $admin  = makeAdmin();
+    $target = User::factory()->create(['active' => true]);
+    $target->assignRole('serveur');
+    $target->createToken('access', ['api:access']);
+    $this->mock(App\Interfaces\TokenRepositoryInterface::class, function (Mockery\MockInterface $mock): void {
+        $mock->shouldReceive('revokeAllUserTokens')->once()->andReturnUsing(function (User $user): void {
+            $user->tokens()->delete();
+            throw new RuntimeException('Token storage failure');
+        });
+    });
+    Sanctum::actingAs($admin, ['api:access']);
+    $this->putJson('/api/v1/users/' . $target->id, [
+        'firstname' => 'Modifie', 'lastname' => $target->lastname, 'email' => $target->email,
+        'active'    => false, 'roles' => ['caissier'],
+    ])->assertServerError();
+    expect($target->fresh()->firstname)->toBe($target->firstname)
+        ->and($target->fresh()->active)->toBeTrue()->and($target->fresh()->hasExactRoles(['serveur']))->toBeTrue()
+        ->and($target->tokens()->count())->toBe(1);
+});
+
+test('assigning a user role replaces the previous role instead of accumulating roles', function () {
+    $this->seed(Database\Seeders\RoleSeeder::class);
+    $admin  = makeAdmin();
+    $target = User::factory()->create();
+    $target->assignRole('user');
+    Sanctum::actingAs($admin, ['api:access']);
+    foreach (['serveur', 'caissier', 'caissier'] as $role) {
+        $this->postJson('/api/v1/users/' . $target->id . '/roles', ['role' => $role])->assertOk()->assertJsonCount(1, 'roles')->assertJsonPath('roles.0', $role);
+        expect($target->fresh()->hasExactRoles([$role]))->toBeTrue();
+    }
+    $this->deleteJson('/api/v1/users/' . $target->id . '/roles/user')->assertNoContent();
+    expect($target->fresh()->hasExactRoles(['caissier']))->toBeTrue();
+});
+
+test('the last user role cannot be revoked without a replacement', function () {
+    $this->seed(Database\Seeders\RoleSeeder::class);
+    $admin  = makeAdmin();
+    $target = User::factory()->create();
+    $target->assignRole('serveur');
+    Sanctum::actingAs($admin, ['api:access']);
+    $this->deleteJson('/api/v1/users/' . $target->id . '/roles/serveur')->assertUnprocessable()->assertJsonValidationErrors('role');
+    expect($target->fresh()->hasExactRoles(['serveur']))->toBeTrue();
+});

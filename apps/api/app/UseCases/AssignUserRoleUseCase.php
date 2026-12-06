@@ -7,6 +7,7 @@ namespace App\UseCases;
 use App\Exceptions\GravelException;
 use App\Interfaces\UserRepositoryInterface;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 readonly class AssignUserRoleUseCase
@@ -29,8 +30,11 @@ readonly class AssignUserRoleUseCase
             );
         }
 
-        $user->assignRole($role);
+        return DB::transaction(function () use ($user, $role): User {
+            $user = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $user->syncRoles([$role]);
 
-        return $user;
+            return $user;
+        });
     }
 }

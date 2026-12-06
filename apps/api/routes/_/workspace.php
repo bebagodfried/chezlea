@@ -45,7 +45,7 @@ Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\E
     Route::post('orders/{order}/cancellations', [CorrectionController::class, 'cancel']);
     Route::post('paiements/{paiement}/remboursements', [CorrectionController::class, 'refund'])->middleware(App\Http\Middleware\EnsureCashOperator::class);
     Route::post('decaissements', [CorrectionController::class, 'outflow'])->middleware(App\Http\Middleware\EnsureCashOperator::class);
-    Route::post('caisse/policy', [CorrectionController::class, 'policy'])->middleware(App\Http\Middleware\EnsureCashOperator::class);
+    Route::post('caisse/policy', [CorrectionController::class, 'policy'])->middleware('can:cash.configure');
 
     Route::get('inventory', [InventoryController::class, 'index']);
     Route::post('inventory/{article}/movements', [InventoryController::class, 'store']);

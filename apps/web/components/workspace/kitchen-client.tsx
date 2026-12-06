@@ -7,6 +7,7 @@ import {
   type KitchenData,
   updatePreparationAction,
 } from "@/app/actions/kitchen";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -120,11 +121,7 @@ export function KitchenClient() {
         bons prêts restent affichés jusqu’à leur remise par le serveur.
       </p>
       {error && <Alert variant="error" message={error} />}
-      {!data && !error && (
-        <output className="py-12 text-center text-muted-foreground">
-          Chargement des bons…
-        </output>
-      )}
+      {!data && !error && <BrandLoader label="Chargement des bons" />}
       {data?.data.length === 0 && (
         <Card className="items-center gap-3 py-14 text-center">
           <ChefHat className="size-9 text-muted-foreground" />

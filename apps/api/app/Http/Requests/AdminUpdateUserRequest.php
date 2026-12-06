@@ -12,7 +12,7 @@ class AdminUpdateUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasRole('admin') && ! $this->user()->hasRole('superviseur');
     }
 
     /**
@@ -26,6 +26,9 @@ class AdminUpdateUserRequest extends FormRequest
             'firstname' => ['required', 'string', 'min:2', 'max:225'],
             'lastname'  => ['required', 'string', 'min:2', 'max:225'],
             'email'     => ['required', 'email', 'max:225', Rule::unique('users', 'email')->ignore($userId)],
+            'active'    => ['sometimes', 'boolean'],
+            'roles'     => ['sometimes', 'array', 'size:1'],
+            'roles.*'   => ['required', 'string', 'distinct', Rule::exists('roles', 'name')->where('guard_name', 'web')],
             'username'  => ['sometimes', 'string', 'min:3', 'max:225', Rule::unique('users', 'username')->ignore($userId)],
         ];
     }

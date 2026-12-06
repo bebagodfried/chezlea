@@ -73,7 +73,10 @@ export function RequiredCashOpening({
             </Button>
           </div>
         ) : (
-          <CashOpeningForm today={today} />
+          <CashOpeningForm
+            today={today}
+            onSuccess={() => router.replace("/caisse")}
+          />
         )}
         <form action={logoutAction}>
           <Button type="submit" variant="ghost" className="w-full">

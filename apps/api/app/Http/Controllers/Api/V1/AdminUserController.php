@@ -49,6 +49,9 @@ class AdminUserController extends Controller
 
     public function update(AdminUpdateUserRequest $request, User $user): JsonResponse
     {
+        if ($request->has('active') && ! $request->boolean('active')) {
+            $this->authorize('deactivate', $user);
+        }
         $updated = $this->adminUpdateUserUseCase->execute($user, $request->validated());
 
         return new JsonResponse(

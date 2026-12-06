@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,7 @@ type Props = {
 };
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<p>Chargement des corrections…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Content {...props} />
     </Suspense>
   );

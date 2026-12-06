@@ -328,7 +328,7 @@ export function OrdersClient({
       </section>
       <aside
         aria-label="Ticket de table"
-        className="min-w-0 xl:sticky xl:top-6 print:static print:mx-auto print:max-w-[80mm]"
+        className="min-w-0 xl:sticky xl:top-28 print:static print:mx-auto print:max-w-[80mm]"
       >
         <Card className="gap-0 print:border-0 print:shadow-none">
           <CardHeader className="gap-2 border-b pb-5">

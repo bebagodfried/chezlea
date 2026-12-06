@@ -11,7 +11,7 @@ class UpdateCashPolicyRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('cash.configure') ?? false;
+        return $this->user()?->hasRole('admin') && ! $this->user()->hasRole('superviseur');
     }
 
     public function rules(): array

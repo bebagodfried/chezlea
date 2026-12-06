@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import {
   CashSessionRefresh,
   RequiredCashOpening,
@@ -10,28 +11,12 @@ import { HeaderActions } from "@/components/workspace/header-actions";
 import { WorkspaceNavigation } from "@/components/workspace/navigation";
 import { apiFetch } from "@/lib/api";
 import type { CashData } from "@/lib/operations";
-import { canManageCash } from "@/lib/roles";
+import { canManageCash, getHomePath } from "@/lib/roles";
 import { getSessionUser } from "@/lib/session";
 
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <div
-          className="p-6 text-sm text-muted-foreground h-full w-full flex items-center justify-center absolute z-50 animate-pulse"
-          aria-live="polite"
-        >
-          <Image
-            src="/images/brand-logo-2x.png"
-            alt="Chez Léa"
-            width={56}
-            height={56}
-            className="size-14 object-contain"
-            priority
-          />
-        </div>
-      }
-    >
+    <Suspense fallback={<BrandLoader className="min-h-svh" />}>
       <WorkspaceShell>{children}</WorkspaceShell>
     </Suspense>
   );
@@ -50,6 +35,7 @@ async function WorkspaceShell({ children }: { children: ReactNode }) {
     );
   const { user } = session;
   const isCashier = canManageCash(user.roles);
+  let cashSession: CashData["current"] = null;
   if (isCashier) {
     const cash = await apiFetch<CashData>("/caisse", { token: session.token });
     if (!cash.ok || !cash.data || !cash.data.current)
@@ -65,18 +51,12 @@ async function WorkspaceShell({ children }: { children: ReactNode }) {
           />
         </div>
       );
+    cashSession = cash.data.current;
   }
   return (
-    <div className="min-h-svh bg-zinc-50 font-sans text-sm text-foreground print:bg-white">
-      <header className="flex h-24 items-center justify-between gap-4 px-4 sm:px-6 lg:px-12 print:hidden">
-        <Link
-          href={
-            user.roles.includes("cuisine") && !user.roles.includes("admin")
-              ? "/kitchen"
-              : "/dashboard"
-          }
-          aria-label="Accueil Chez Léa"
-        >
+    <div className="min-h-svh bg-zinc-50 pt-24 print:pt-0 font-sans text-sm text-foreground print:bg-white">
+      <header className="fixed inset-x-0 top-0 z-40 flex h-24 items-center justify-between gap-4 border-b border-zinc-200/70 bg-zinc-50/95 px-4 backdrop-blur sm:px-6 lg:px-12 print:hidden">
+        <Link href={getHomePath(user.roles)} aria-label="Accueil Chez Léa">
           <Image
             src="/images/brand-logo-2x.png"
             alt="Chez Léa"
@@ -95,7 +75,7 @@ async function WorkspaceShell({ children }: { children: ReactNode }) {
           children
         )}
       </main>
-      <WorkspaceNavigation roles={user.roles} />
+      <WorkspaceNavigation roles={user.roles} cashSession={cashSession} />
     </div>
   );
 }

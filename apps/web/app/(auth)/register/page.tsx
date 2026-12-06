@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { apiFetch } from "@/lib/api";
 import { getSessionUser } from "@/lib/session";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<RegisterSkeleton />}>
+    <Suspense fallback={<BrandLoader />}>
       <RegisterContent />
     </Suspense>
   );
@@ -62,16 +63,4 @@ async function RegisterContent() {
   }
 
   return <RegisterForm roles={rolesResult.data} />;
-}
-
-function RegisterSkeleton() {
-  return (
-    <div className="grid gap-4">
-      <div className="size-10 animate-pulse rounded-lg bg-muted" />
-      <div className="h-7 w-40 animate-pulse rounded bg-muted" />
-      <div className="h-4 w-full animate-pulse rounded bg-muted" />
-      <div className="h-11 w-full animate-pulse rounded-xl bg-muted" />
-      <div className="h-11 w-full animate-pulse rounded-xl bg-muted" />
-    </div>
-  );
 }

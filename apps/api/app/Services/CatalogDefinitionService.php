@@ -16,7 +16,7 @@ class CatalogDefinitionService
     /** @param array<string, mixed> $data */
     public function save(Familly|Table $record, array $data, User $actor): Familly|Table
     {
-        Gate::forUser($actor)->authorize('catalog.manage');
+        Gate::forUser($actor)->authorize($record instanceof Table && ! $record->exists ? 'tables.create' : 'catalog.manage');
 
         return DB::transaction(function () use ($record, $data, $actor): Familly|Table {
             $created = ! $record->exists;

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { getCatalog } from "@/lib/ordering";
-import { canCreateOrders } from "@/lib/roles";
+import { canCreateOrders, getHomePath } from "@/lib/roles";
 import { getSessionUser } from "@/lib/session";
 import { TablesClient } from "./tables-client";
 
@@ -11,11 +13,7 @@ export const metadata: Metadata = {
 
 export default function TablesPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="h-[50vh] animate-pulse rounded-3xl bg-white/70" />
-      }
-    >
+    <Suspense fallback={<BrandLoader />}>
       <TablesContent />
     </Suspense>
   );
@@ -26,6 +24,11 @@ async function TablesContent() {
     getCatalog(),
     getSessionUser(),
   ]);
+  if (
+    session.kind === "authenticated" &&
+    !session.user.roles.some((role) => ["admin", "serveur"].includes(role))
+  )
+    redirect(getHomePath(session.user.roles));
   return (
     <TablesClient
       initialTables={tables}

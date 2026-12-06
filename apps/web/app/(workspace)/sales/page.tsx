@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { SalesClient } from "@/components/workspace/sales-client";
 import { apiFetch } from "@/lib/api";
@@ -10,13 +11,7 @@ type Props = {
 };
 export default function SalesPage({ searchParams }: Props) {
   return (
-    <Suspense
-      fallback={
-        <p className="text-muted-foreground" aria-live="polite">
-          Chargement des rapports…
-        </p>
-      }
-    >
+    <Suspense fallback={<BrandLoader />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );

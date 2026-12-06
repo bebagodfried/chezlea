@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { getCatalog } from "@/lib/ordering";
 import { canCreateOrders } from "@/lib/roles";
@@ -13,11 +14,7 @@ export const metadata: Metadata = {
 
 export default function CreateOrderPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="h-[60vh] animate-pulse rounded-3xl bg-white/70" />
-      }
-    >
+    <Suspense fallback={<BrandLoader />}>
       <CreateOrderContent />
     </Suspense>
   );

@@ -22,18 +22,25 @@ import { FamilyManager } from "./family-manager";
 import { Filters } from "./filters";
 import { PageHeading } from "./page-heading";
 import { Pagination } from "./pagination";
+import { PersonnelEditForm } from "./personnel-edit-form";
 export function CatalogClient({
   articles,
   families,
   users,
   message,
   canManageFamilies = false,
+  canManageUsers = false,
+  availableRoles = [],
+  currentUserId,
 }: {
   articles?: Article[];
   families?: Family[];
   users?: User[];
   message?: string;
   canManageFamilies?: boolean;
+  canManageUsers?: boolean;
+  availableRoles?: string[];
+  currentUserId?: number;
 }) {
   const searchParams = useSearchParams();
   const query = searchParams.get("q")?.toLocaleLowerCase("fr") ?? "";
@@ -42,6 +49,7 @@ export function CatalogClient({
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<User | null>(null);
   const lastTrigger = useRef<HTMLElement | null>(null);
+  const [updatedUsers, setUpdatedUsers] = useState<Record<number, User>>({});
   const isUsers = users !== undefined;
   const categories = isUsers
     ? [
@@ -59,13 +67,15 @@ export function CatalogClient({
   const available = (a: Article) =>
     a.active && families?.find((f) => f.id === a.familly_id)?.active !== false;
   const filtered = isUsers
-    ? users.filter(
-        (u) =>
-          (!filter || u.roles.includes(filter)) &&
-          `${u.firstname} ${u.lastname} ${u.username}`
-            .toLocaleLowerCase("fr")
-            .includes(query),
-      )
+    ? users
+        .map((user) => updatedUsers[user.id] ?? user)
+        .filter(
+          (u) =>
+            (!filter || u.roles.includes(filter)) &&
+            `${u.firstname} ${u.lastname} ${u.username}`
+              .toLocaleLowerCase("fr")
+              .includes(query),
+        )
     : [...(articles ?? [])]
         .filter(
           (a) =>
@@ -215,6 +225,21 @@ export function CatalogClient({
           <DialogDescription className="text-muted-foreground">
             Informations du membre du personnel.
           </DialogDescription>
+          {selected && canManageUsers && (
+            <PersonnelEditForm
+              key={selected.id}
+              user={selected}
+              availableRoles={availableRoles}
+              isSelf={selected.id === currentUserId}
+              onSaved={(user) => {
+                setUpdatedUsers((previous) => ({
+                  ...previous,
+                  [user.id]: user,
+                }));
+                setSelected(user);
+              }}
+            />
+          )}
           {selected ? (
             <dl className="grid gap-4">
               {[

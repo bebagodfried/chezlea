@@ -9,6 +9,11 @@ use Illuminate\Validation\Rule;
 
 class UpdateTableRequest extends StoreTableRequest
 {
+    public function authorize(): bool
+    {
+        return $this->user()?->can('catalog.manage') ?? false;
+    }
+
     public function rules(): array
     {
         $rules          = parent::rules();

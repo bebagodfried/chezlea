@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { CashClient } from "@/components/workspace/cash-client";
 import { apiFetch } from "@/lib/api";
@@ -11,7 +12,7 @@ type Props = {
 };
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<p>Chargement de la caisse…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Content {...props} />
     </Suspense>
   );

@@ -24,8 +24,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { canCreateOrders } from "@/lib/roles";
+import type { CashData } from "@/lib/operations";
+import { canCreateOrders, canManageCash } from "@/lib/roles";
 import { cn } from "@/lib/utils";
+import { CashOutflow } from "./cash-adjustments";
 
 const links = [
   {
@@ -75,7 +77,7 @@ const links = [
     href: "/tables",
     label: "Tables",
     icon: CircleCheck,
-    roles: ["admin", "caissier", "serveur"],
+    roles: ["admin", "serveur"],
   },
   { href: "/users", label: "Personnel", icon: Users, roles: ["admin"] },
   {
@@ -96,7 +98,7 @@ const creationActions = [
     section: "/tables",
     href: "/tables/create",
     label: "Nouvelle table",
-    roles: ["admin"],
+    roles: ["admin", "serveur"],
   },
   {
     section: "/users",
@@ -111,7 +113,13 @@ const creationActions = [
     roles: ["serveur"],
   },
 ];
-export function WorkspaceNavigation({ roles }: { roles: string[] }) {
+export function WorkspaceNavigation({
+  roles,
+  cashSession,
+}: {
+  roles: string[];
+  cashSession?: CashData["current"];
+}) {
   const pathname = usePathname();
   const createAction = creationActions.find(
     (action) =>
@@ -199,24 +207,40 @@ export function WorkspaceNavigation({ roles }: { roles: string[] }) {
         </Dialog>
       )}
       <span className="mx-1 h-5 w-px shrink-0 bg-white/10" aria-hidden="true" />
-      <Button
-        render={createAction ? <Link href={createAction.href} /> : undefined}
-        nativeButton={!createAction}
-        disabled={!createAction}
-        size="icon"
-        className={cn(
-          "size-9 shrink-0 rounded-full sm:size-10",
-          createAction
-            ? "bg-emerald-600 text-white hover:bg-emerald-500"
-            : "bg-zinc-600 text-zinc-300",
-        )}
-        aria-label={
-          createAction?.label ?? "Nouveau (indisponible sur cet écran)"
-        }
-        title={createAction?.label ?? "Création indisponible sur cet écran"}
-      >
-        <Plus className="size-5" />
-      </Button>
+      {pathname === "/caisse" && canManageCash(roles) && cashSession ? (
+        <CashOutflow
+          session={cashSession}
+          trigger={
+            <Button
+              size="icon"
+              className="size-9 shrink-0 rounded-full bg-emerald-600 text-white hover:bg-emerald-500 sm:size-10"
+              aria-label="Enregistrer une sortie d’espèces"
+              title="Enregistrer une sortie d’espèces"
+            >
+              <Plus className="size-5" />
+            </Button>
+          }
+        />
+      ) : (
+        <Button
+          render={createAction ? <Link href={createAction.href} /> : undefined}
+          nativeButton={!createAction}
+          disabled={!createAction}
+          size="icon"
+          className={cn(
+            "size-9 shrink-0 rounded-full sm:size-10",
+            createAction
+              ? "bg-emerald-600 text-white hover:bg-emerald-500"
+              : "bg-zinc-600 text-zinc-300",
+          )}
+          aria-label={
+            createAction?.label ?? "Nouveau (indisponible sur cet écran)"
+          }
+          title={createAction?.label ?? "Création indisponible sur cet écran"}
+        >
+          <Plus className="size-5" />
+        </Button>
+      )}
     </nav>
   );
 }

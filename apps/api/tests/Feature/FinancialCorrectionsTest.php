@@ -145,20 +145,20 @@ it('records reasoned cash outflows once and incorporates them into reconciliatio
     $this->postJson('/api/v1/decaissements', $payload)->assertCreated();
 });
 
-it('allows only cashiers to configure modes partial payments and discounts without changing past payments', function (): void {
+it('allows only administrators to configure modes partial payments and discounts without changing past payments', function (): void {
     $policy = ['modes' => ['especes' => true, 'mobile_money' => false, 'carte' => false, 'autre' => false], 'partial_payments' => false, 'discounts' => false];
-    $this->postJson('/api/v1/caisse/policy', $policy)->assertOk()->assertJsonPath('partial_payments', false);
+    postAsUser('/api/v1/caisse/policy', $policy, $this->admin)->assertOk()->assertJsonPath('partial_payments', false);
     $this->postJson('/api/v1/encaissements', correctionPayment('500.00'))->assertUnprocessable();
     $this->postJson('/api/v1/encaissements', correctionPayment('1400.00', '100'))->assertUnprocessable();
     $this->postJson('/api/v1/encaissements', correctionPayment(mode: 'carte'))->assertUnprocessable();
     $payment = correctionPayment();
     $this->postJson('/api/v1/encaissements', $payment)->assertCreated();
     $policy['modes'] = ['especes' => false, 'mobile_money' => false, 'carte' => true, 'autre' => false];
-    $this->postJson('/api/v1/caisse/policy', $policy)->assertOk();
+    postAsUser('/api/v1/caisse/policy', $policy, $this->admin)->assertOk();
     $this->postJson('/api/v1/encaissements', $payment)->assertCreated();
     $this->assertDatabaseCount('paiements', 1);
     $policy['modes']['carte'] = false;
-    $this->postJson('/api/v1/caisse/policy', $policy)->assertUnprocessable();
+    postAsUser('/api/v1/caisse/policy', $policy, $this->admin)->assertUnprocessable();
 });
 
 it('keeps cent precision through repeated fractional refunds', function (): void {
@@ -234,16 +234,16 @@ it('keeps cancelled credit fixed when a later complement and discount are added 
     $this->getJson('/api/v1/reports/sales?period=today')->assertJsonPath('summary.net_revenue', '990.00');
 });
 
-it('keeps cash configuration after rerunning its data migration and allows cashier changes', function (): void {
+it('keeps cash configuration after rerunning its data migration and forbids cashier changes', function (): void {
     $policy = ['modes' => ['especes' => true, 'mobile_money' => false, 'carte' => false, 'autre' => false], 'partial_payments' => false, 'discounts' => false];
-    $this->postJson('/api/v1/caisse/policy', $policy)->assertOk();
+    postAsUser('/api/v1/caisse/policy', $policy, $this->admin)->assertOk();
     (require database_path('migrations/2026_12_05_163636_seed_cash_policy_settings.php'))->up();
     expect(App\Models\Setting::query()->where('key', 'cash_partial_payments')->value('value'))->toBe('false');
     $cashier = User::factory()->create();
     $cashier->assignRole('caissier');
     app(CaisseService::class)->ouvrir($cashier->id, '0.00', '2026-12-05');
     Sanctum::actingAs($cashier, ['api:access']);
-    $this->postJson('/api/v1/caisse/policy', $policy)->assertOk();
+    $this->postJson('/api/v1/caisse/policy', $policy)->assertForbidden();
     $this->getJson('/api/v1/corrections')->assertOk();
 });
 

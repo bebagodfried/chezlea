@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -75,29 +75,45 @@ export function CashReconciliation({ balance }: { balance: CashBalance }) {
     </div>
   );
 }
-export function CashOutflow({ cash }: { cash: CashData }) {
+export function CashOutflow({
+  session,
+  trigger,
+}: {
+  session: NonNullable<CashData["current"]>;
+  trigger: ReactElement;
+}) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState(false);
-  const current = cash.current;
-  if (!current) return null;
+  const current = session;
   return (
-    <div className="grid gap-3">
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger render={<Button variant="outline" />}>
-          Enregistrer une sortie d’espèces
-        </DialogTrigger>
-        <DialogContent>
-          <DialogTitle>Sortie d’espèces</DialogTitle>
-          <DialogDescription>
-            Cette opération diminue les espèces attendues dans votre caisse.
-            Pour rendre un paiement à un client, utilisez le remboursement
-            rattaché à sa commande.
-          </DialogDescription>
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        setOpen(value);
+        if (value) setNotice(false);
+      }}
+    >
+      <DialogTrigger render={trigger} />
+      <DialogContent>
+        <DialogTitle>Sortie d’espèces</DialogTitle>
+        <DialogDescription>
+          Cette opération diminue les espèces attendues dans votre caisse. Pour
+          rendre un paiement à un client, utilisez le remboursement rattaché à
+          sa commande.
+        </DialogDescription>
+        {notice ? (
+          <>
+            <Alert
+              variant="success"
+              message="Sortie d’espèces enregistrée dans votre session."
+            />
+            <Button onClick={() => setOpen(false)}>Fermer</Button>
+          </>
+        ) : (
           <OperationForm
             kind="outflow"
             label="Confirmer la sortie"
             onSuccess={() => {
-              setOpen(false);
               setNotice(true);
             }}
           >
@@ -137,15 +153,9 @@ export function CashOutflow({ cash }: { cash: CashData }) {
               <Input id="outflow-reference" name="reference" maxLength={100} />
             </label>
           </OperationForm>
-        </DialogContent>
-      </Dialog>
-      {notice && (
-        <Alert
-          variant="success"
-          message="Sortie d’espèces enregistrée dans votre session."
-        />
-      )}
-    </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 export function CashPolicyDialog({ cash }: { cash: CashData }) {

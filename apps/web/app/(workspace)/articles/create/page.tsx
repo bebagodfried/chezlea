@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { CatalogCreateForm } from "@/components/workspace/catalog-create-form";
@@ -10,7 +11,7 @@ import { getSessionUser } from "@/lib/session";
 export const metadata = { title: "Nouvel article" };
 export default function Page() {
   return (
-    <Suspense fallback={<p>Chargement…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Content />
     </Suspense>
   );

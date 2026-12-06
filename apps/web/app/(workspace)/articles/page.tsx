@@ -1,11 +1,12 @@
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { CatalogClient } from "@/components/workspace/catalog-client";
 import { getCatalog } from "@/lib/ordering";
 import { getSessionUser } from "@/lib/session";
 export const metadata = { title: "Gestion des articles" };
 export default function ArticlesPage() {
   return (
-    <Suspense fallback={<p>Chargement des articles…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Content />
     </Suspense>
   );

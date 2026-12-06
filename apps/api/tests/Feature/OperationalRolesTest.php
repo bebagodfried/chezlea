@@ -79,6 +79,7 @@ it('keeps supervisors read only when additional operational roles are assigned',
     Sanctum::actingAs($actor, ['api:access']);
     $this->getJson('/api/v1/caisse')->assertOk()->assertJsonPath('can_manage', false);
     $this->postJson('/api/v1/caisse/ouvrir', [])->assertForbidden();
+    $this->postJson('/api/v1/caisse/policy', [])->assertForbidden();
     $this->postJson('/api/v1/orders', [])->assertForbidden();
     $this->putJson('/api/v1/articles/' . $this->article->id, [])->assertForbidden();
 });
@@ -139,11 +140,11 @@ it('keeps administrators out of cash operations even with cashier roles and expl
     }
     $session = SessionCaisse::query()->create(['user_id' => $actor->id, 'date_operationnelle' => now()->toDateString(), 'fond_initial' => 1000, 'ouverte_le' => now()]);
     Sanctum::actingAs($actor, ['api:access']);
-    $this->getJson('/api/v1/caisse')->assertOk()->assertJsonPath('can_manage', false)->assertJsonPath('can_configure', false)->assertJsonPath('current', null);
+    $this->getJson('/api/v1/caisse')->assertOk()->assertJsonPath('can_manage', false)->assertJsonPath('can_configure', true)->assertJsonPath('current', null);
     $this->getJson('/api/v1/orders')->assertOk();
     $this->postJson('/api/v1/caisse/ouvrir', ['date_operationnelle' => now()->toDateString(), 'fond_initial' => 1000])->assertForbidden();
     $this->postJson('/api/v1/caisse/' . $session->id . '/cloturer', ['montant_compte' => 1000])->assertForbidden();
-    foreach (['encaissements', 'decaissements', 'paiements/1/remboursements', 'caisse/policy', 'preparations/1/issue', 'preparations/1/prints'] as $path) {
+    foreach (['encaissements', 'decaissements', 'paiements/1/remboursements', 'preparations/1/issue', 'preparations/1/prints'] as $path) {
         $this->postJson('/api/v1/' . $path, [])->assertForbidden();
     }
     $this->getJson('/api/v1/encaissements/1/recu')->assertForbidden();
@@ -152,7 +153,6 @@ it('keeps administrators out of cash operations even with cashier roles and expl
     expect(fn () => app(App\Services\CaisseService::class)->ouvrir($actor->id, '0.00', now()->toDateString()))->toThrow($denied);
     expect(fn () => app(App\Services\CaisseService::class)->cloturer($session->id, $actor->id, '1000.00', null))->toThrow($denied);
     expect(fn () => app(App\Services\EncaissementService::class)->encaisser($actor->id, $session->id, [], '1.00', '0.00', 'especes', (string) Str::uuid()))->toThrow($denied);
-    expect(fn () => app(App\Services\CashPolicyService::class)->update($actor, []))->toThrow($denied);
     expect(fn () => app(App\Services\CorrectionService::class)->refund(new App\Models\Paiement, $actor, $session->id, '1.00', 'Test', (string) Str::uuid()))->toThrow($denied);
     expect(fn () => app(App\Services\CorrectionService::class)->outflow($actor, $session->id, '1.00', 'achat', 'Test', null, (string) Str::uuid()))->toThrow($denied);
     expect(fn () => app(App\Services\PreparationPrintService::class)->generate(new App\Models\BonPreparation, $actor, (string) Str::uuid(), true))->toThrow($denied);
@@ -166,3 +166,36 @@ it('keeps administrators out of cash operations even with cashier roles and expl
     'admin and cashier'        => [['admin', 'caissier']],
     'admin cashier and server' => [['admin', 'caissier', 'serveur']],
 ]);
+
+it('reserves payment configuration for administrators without requiring a cash session', function (string $role): void {
+    $actor = User::factory()->create();
+    $actor->assignRole($role);
+    if ($role === 'caissier') {
+        SessionCaisse::query()->create(['user_id' => $actor->id, 'date_operationnelle' => now()->toDateString(), 'fond_initial' => 0, 'ouverte_le' => now()]);
+        Spatie\Permission\Models\Permission::findOrCreate('cash.configure', 'web');
+        $actor->givePermissionTo('cash.configure');
+    }
+    Sanctum::actingAs($actor, ['api:access']);
+    $policy   = ['modes' => ['especes' => true, 'mobile_money' => false, 'carte' => false, 'autre' => false], 'partial_payments' => false, 'discounts' => false];
+    $response = $this->postJson('/api/v1/caisse/policy', $policy);
+    if ($role === 'admin') {
+        $response->assertOk()->assertJsonPath('partial_payments', false);
+        $this->getJson('/api/v1/caisse')->assertOk()->assertJsonPath('can_manage', false)->assertJsonPath('can_configure', true);
+        $this->assertDatabaseCount('sessions_caisse', 0);
+    } else {
+        $response->assertForbidden();
+        expect(fn () => app(App\Services\CashPolicyService::class)->update($actor, $policy))->toThrow(Illuminate\Auth\Access\AuthorizationException::class);
+    }
+})->with(['admin', 'caissier', 'serveur', 'superviseur', 'cuisine', 'user']);
+
+it('lets a server add a table without editing existing tables or catalog families', function (): void {
+    $server = User::factory()->create();
+    $server->assignRole('serveur');
+    Sanctum::actingAs($server, ['api:access']);
+    $id = $this->postJson('/api/v1/tables', ['label' => 'Terrasse supplémentaire'])->assertCreated()->json('id');
+    $this->putJson('/api/v1/tables/' . $id, ['label' => 'Autre'])->assertForbidden();
+    $this->postJson('/api/v1/families', ['name' => 'Autre'])->assertForbidden();
+    $this->assertDatabaseHas('tables', ['id' => $id, 'label' => 'Terrasse supplémentaire']);
+    $this->assertDatabaseHas('evenements_audit', ['user_id' => $server->id, 'action' => 'table.creee']);
+    $this->postJson('/api/v1/orders', ['type' => 'sur_place', 'table_id' => $id, 'items' => [['article_id' => $this->article->id, 'quantity' => 1]]])->assertCreated();
+});

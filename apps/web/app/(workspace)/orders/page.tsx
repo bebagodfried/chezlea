@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { apiFetch } from "@/lib/api";
 import type { Order } from "@/lib/ordering";
@@ -13,11 +14,7 @@ export const metadata: Metadata = {
 
 export default function OrdersPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="h-[50vh] animate-pulse rounded-3xl bg-white/70" />
-      }
-    >
+    <Suspense fallback={<BrandLoader />}>
       <OrdersContent />
     </Suspense>
   );

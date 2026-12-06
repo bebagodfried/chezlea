@@ -50,7 +50,7 @@ class CaisseController extends Controller
         return new JsonResponse([
             'can_manage'     => $canManage,
             'policy'         => CashPolicyService::current(),
-            'can_configure'  => $canManage && $request->user()->can('cash.configure'),
+            'can_configure'  => $request->user()->hasRole('admin') && ! $request->user()->hasRole('superviseur'),
             'decaissements'  => Decaissement::query()->when($canManage, fn ($query) => $query->where('user_id', $userId))->latest('id')->limit(50)->get(),
             'remboursements' => Remboursement::query()->when($canManage, fn ($query) => $query->where('user_id', $userId))->latest('id')->limit(50)->get(),
             'today'          => now()->toDateString(),

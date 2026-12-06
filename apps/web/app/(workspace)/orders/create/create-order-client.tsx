@@ -1,9 +1,10 @@
 "use client";
 
-import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { ArrowDown, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { submitOrderAction } from "@/app/actions/orders";
 import { EmptyView } from "@/components/orders/empty-view";
 import { Alert } from "@/components/ui/alert";
@@ -67,6 +68,7 @@ export function CreateOrderClient(props: Props) {
   const cartKey = props.complement
     ? `chezlea_complement_cart_${props.userId}_${props.complement.id}`
     : undefined;
+  const ticketRef = useRef<HTMLDivElement>(null);
   const [cart, setCart] = useState<ReturnType<typeof readCart>>([]);
   const [selectedTableId, setSelectedTableId] = useState<number | "">("");
   useEffect(() => {
@@ -318,9 +320,37 @@ export function CreateOrderClient(props: Props) {
         </div>
         <Pagination page={safePage} pages={totalPages} onChange={setPage} />
       </section>
-      <Card className="gap-0 xl:sticky xl:top-6">
+      {cart.length > 0 && (
+        <Button
+          type="button"
+          className="fixed right-4 bottom-24 z-40 max-w-[calc(100vw-2rem)] rounded-full shadow-lg xl:hidden print:hidden"
+          onClick={() => {
+            ticketRef.current?.scrollIntoView({
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "auto"
+                : "smooth",
+              block: "start",
+            });
+            ticketRef.current?.focus({ preventScroll: true });
+          }}
+        >
+          <ArrowDown className="size-4" />
+          Voir le ticket ({cart.reduce((sum, item) => sum + item.qty, 0)})
+        </Button>
+      )}
+      <Card
+        ref={ticketRef}
+        tabIndex={-1}
+        role="region"
+        aria-labelledby="order-ticket-title"
+        className="scroll-mt-28 gap-0 focus-visible:outline-2 focus-visible:outline-sky-500 xl:sticky xl:top-28"
+      >
         <CardHeader className="flex-row items-center justify-between gap-3 border-b pb-5">
-          <h2 className="inline-flex items-center gap-2 font-semibold">
+          <h2
+            id="order-ticket-title"
+            className="inline-flex items-center gap-2 font-semibold"
+          >
             <ShoppingCart className="size-4" />
             {props.complement ? "Nouveau complément" : "Commande"}
           </h2>
@@ -430,7 +460,17 @@ export function CreateOrderClient(props: Props) {
             )}
             {type === "sur_place" && !props.complement ? (
               <div className="grid gap-2">
-                <Label htmlFor="order-table">Table</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="order-table">Table</Label>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    render={<Link href="/tables/create" />}
+                    nativeButton={false}
+                  >
+                    <Plus className="size-4" /> Nouvelle table
+                  </Button>
+                </div>
                 <NativeSelect
                   id="order-table"
                   value={selectedTableId}

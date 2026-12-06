@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { KitchenClient } from "@/components/workspace/kitchen-client";
 import { getSessionUser } from "@/lib/session";
@@ -6,11 +7,7 @@ import { getSessionUser } from "@/lib/session";
 export const metadata = { title: "Cuisine" };
 export default function KitchenPage() {
   return (
-    <Suspense
-      fallback={
-        <p className="text-muted-foreground">Chargement de la cuisine…</p>
-      }
-    >
+    <Suspense fallback={<BrandLoader />}>
       <Content />
     </Suspense>
   );

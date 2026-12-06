@@ -3,7 +3,7 @@
   "info": {
     "title": "Chez Léa — inventaire et caisse",
     "version": "1.0.0",
-    "description": "Création et compléments de commandes réservés au rôle serveur. Opérations de caisse (ouverture, clôture, encaissement, remboursement, décaissement, émission de bons et politique de caisse) réservées au rôle caissier. Un caissier doit ouvrir sa session avant les routes de travail ; GET /caisse et POST /caisse/ouvrir restent accessibles. Les superviseurs disposent des statistiques, rapports, inventaire, caisse et exports en lecture seule, même avec un autre rôle. Un administrateur ne peut jamais créer ou compléter une commande, même avec le rôle serveur ; les opérations de caisse sont également interdites aux administrateurs, même avec le rôle caissier."
+    "description": "Création et compléments de commandes réservés au rôle serveur. Opérations de caisse (ouverture, clôture, encaissement, remboursement, décaissement et émission de bons) réservées au rôle caissier. Un caissier doit ouvrir sa session avant les routes de travail ; GET /caisse et POST /caisse/ouvrir restent accessibles. Les superviseurs disposent des statistiques, rapports, inventaire, caisse et exports en lecture seule, même avec un autre rôle. Un administrateur ne peut jamais créer ou compléter une commande, même avec le rôle serveur ; les opérations de caisse sont également interdites aux administrateurs, même avec le rôle caissier. La configuration des règlements est réservée aux administrateurs, sans session de caisse. Les serveurs peuvent créer une table, sans modifier les tables existantes."
   },
   "servers": [
     {
@@ -1078,7 +1078,7 @@
     },
     "/tables": {
       "post": {
-        "summary": "Création administrateur auditée et ajoutée à l’outbox dans la même transaction.",
+        "summary": "Création réservée aux administrateurs et serveurs, auditée et ajoutée à l’outbox dans la même transaction.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2423,7 +2423,7 @@
         }
       },
       "post": {
-        "summary": "Création administrateur auditée et ajoutée à l’outbox dans la même transaction.",
+        "summary": "Création réservée aux administrateurs et serveurs, auditée et ajoutée à l’outbox dans la même transaction.",
         "requestBody": {
           "required": true,
           "content": {

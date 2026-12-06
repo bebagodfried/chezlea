@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { apiFetch } from "@/lib/api";
 import { getCatalog, type Order } from "@/lib/ordering";
@@ -13,7 +14,7 @@ export default function ComplementPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<p>Chargement de la commande…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Content params={params} />
     </Suspense>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,7 +18,7 @@ type Props = {
 };
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<p>Chargement de l’inventaire…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Content {...props} />
     </Suspense>
   );
@@ -48,9 +49,6 @@ async function Content({ searchParams }: Props) {
   return (
     <div className="grid gap-6">
       <PageHeading>Inventaire</PageHeading>
-      {data && !data.can_manage && (
-        <Alert message="Consultation de l’inventaire en lecture seule." />
-      )}
       {!result.ok || !data ? (
         <Alert
           variant="error"
