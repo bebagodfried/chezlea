@@ -8,9 +8,11 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { OperationsPagination } from "@/components/workspace/operations-pagination";
 import { PageHeading } from "@/components/workspace/page-heading";
+import { ReplicaOverviewPanel } from "@/components/workspace/replica-overview";
 import { StockAdjustment } from "@/components/workspace/stock-adjustment";
 import { apiFetch } from "@/lib/api";
 import type { Inventory } from "@/lib/operations";
+import { getReplicaOverview } from "@/lib/replica";
 import { getAccessToken } from "@/lib/session";
 export const metadata = { title: "Inventaire" };
 type Props = {
@@ -25,6 +27,21 @@ export default function Page(props: Props) {
 }
 async function Content({ searchParams }: Props) {
   const params = await searchParams;
+  const replicaQuery = new URLSearchParams();
+  for (const key of ["q", "page"])
+    if (typeof params[key] === "string") replicaQuery.set(key, params[key]);
+  const remote = await getReplicaOverview(
+    await getAccessToken(),
+    replicaQuery.toString(),
+  );
+  if (remote.ok && remote.data?.mode === "replica")
+    return (
+      <ReplicaOverviewPanel
+        data={remote.data}
+        section="inventory"
+        query={typeof params.q === "string" ? params.q : ""}
+      />
+    );
   const query: Record<string, string> = {};
   for (const key of ["q", "stock", "page", "movement_page"])
     if (typeof params[key] === "string") query[key] = params[key];

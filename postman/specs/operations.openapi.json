@@ -3244,6 +3244,43 @@
           }
         }
       }
+    },
+    "/replica/overview": {
+      "get": {
+        "summary": "Consultation distante réservée aux administrateurs et superviseurs. Lecture des instantanés reçus pour la source configurée uniquement, sans projection dans les tables opérationnelles. Retourne uniquement le mode sur une installation locale.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mode, état de réception initiale, compteurs cumulés, inventaire paginé, commandes et sessions de caisse reçues."
+          },
+          "401": {
+            "description": "Session absente ou expirée."
+          },
+          "403": {
+            "description": "Rôle non autorisé."
+          },
+          "422": {
+            "description": "Filtres invalides."
+          }
+        }
+      }
     }
   },
   "components": {

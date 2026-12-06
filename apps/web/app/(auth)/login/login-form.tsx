@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 
 import { loginAction, verifyLoginOtpAction } from "@/app/actions/auth";
+import { BrandLoader } from "@/components/brand-loader";
 import { FormField } from "@/components/form-field";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert } from "@/components/ui/alert";
@@ -17,14 +18,14 @@ import {
 import type { ActionState } from "@/lib/types";
 
 function LoginForm() {
-  const [loginState, loginFormAction] = useActionState<ActionState, FormData>(
-    loginAction,
-    initialActionState,
-  );
-  const [otpState, otpFormAction] = useActionState<ActionState, FormData>(
-    verifyLoginOtpAction,
-    initialActionState,
-  );
+  const [loginState, loginFormAction, loginPending] = useActionState<
+    ActionState,
+    FormData
+  >(loginAction, initialActionState);
+  const [otpState, otpFormAction, otpPending] = useActionState<
+    ActionState,
+    FormData
+  >(verifyLoginOtpAction, initialActionState);
 
   const challenge = loginState.otpToken ? loginState : null;
   const otpToken = challenge?.otpToken ?? otpState.otpToken;
@@ -33,6 +34,7 @@ function LoginForm() {
   if (otpRequested && otpToken) {
     return (
       <div className="grid gap-5">
+        {otpPending && <BrandLoader label="Vérification de la connexion" />}
         <div className="grid gap-1.5">
           <span className="grid size-10 place-items-center rounded-lg bg-muted">
             <Mail className="size-5" />
@@ -85,6 +87,7 @@ function LoginForm() {
 
   return (
     <div className="grid gap-5">
+      {loginPending && <BrandLoader label="Connexion en cours" />}
       <div className="grid gap-1.5">
         <h1 className="text-xl font-semibold tracking-tight">Bon retour</h1>
         <p className="text-sm text-muted-foreground">

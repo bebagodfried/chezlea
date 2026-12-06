@@ -62,6 +62,7 @@
     @endforeach
 <script nonce="{{ $printNonce }}">
     document.getElementById('print-receipt').addEventListener('click', function () { window.print(); });
+    window.addEventListener('load', function () { window.print(); }, { once: true });
 </script>
 </body>
 </html>

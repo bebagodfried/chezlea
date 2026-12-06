@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Middleware\RoleMiddleware;
 
 Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\EnsureSupervisorReadOnly::class, App\Http\Middleware\EnsureCashSessionOpen::class])->group(function (): void {
+    Route::get('replica/overview', App\Http\Controllers\Api\V1\ReplicaOverviewController::class);
     Route::get('audit', AuditController::class);
     Route::get('reports/sales/export', SalesExportController::class);
     Route::get('reports/sales', SalesReportController::class)->name('reports.sales');

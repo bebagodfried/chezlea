@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { submitOrderAction } from "@/app/actions/orders";
 import { EmptyView } from "@/components/orders/empty-view";
 import { Alert } from "@/components/ui/alert";
@@ -69,6 +70,11 @@ export function CreateOrderClient(props: Props) {
     ? `chezlea_complement_cart_${props.userId}_${props.complement.id}`
     : undefined;
   const ticketRef = useRef<HTMLDivElement>(null);
+  const [ticketActionTarget, setTicketActionTarget] =
+    useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setTicketActionTarget(document.getElementById("order-ticket-action"));
+  }, []);
   const [cart, setCart] = useState<ReturnType<typeof readCart>>([]);
   const [selectedTableId, setSelectedTableId] = useState<number | "">("");
   useEffect(() => {
@@ -320,26 +326,32 @@ export function CreateOrderClient(props: Props) {
         </div>
         <Pagination page={safePage} pages={totalPages} onChange={setPage} />
       </section>
-      {cart.length > 0 && (
-        <Button
-          type="button"
-          className="fixed right-4 bottom-24 z-40 max-w-[calc(100vw-2rem)] rounded-full shadow-lg xl:hidden print:hidden"
-          onClick={() => {
-            ticketRef.current?.scrollIntoView({
-              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-                .matches
-                ? "auto"
-                : "smooth",
-              block: "start",
-            });
-            ticketRef.current?.focus({ preventScroll: true });
-          }}
-        >
-          <ArrowDown className="size-4" />
-          Voir le ticket ({cart.reduce((sum, item) => sum + item.qty, 0)})
-        </Button>
-      )}
+      {cart.length > 0 &&
+        ticketActionTarget &&
+        createPortal(
+          <Button
+            type="button"
+            className="h-9 shrink-0 rounded-full px-3 sm:h-10 xl:hidden"
+            aria-controls="order-ticket"
+            aria-label={`Voir le ticket (${cart.reduce((sum, item) => sum + item.qty, 0)} articles)`}
+            onClick={() => {
+              ticketRef.current?.scrollIntoView({
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                  .matches
+                  ? "auto"
+                  : "smooth",
+                block: "start",
+              });
+              ticketRef.current?.focus({ preventScroll: true });
+            }}
+          >
+            <ArrowDown className="size-4" />
+            Ticket ({cart.reduce((sum, item) => sum + item.qty, 0)})
+          </Button>,
+          ticketActionTarget,
+        )}
       <Card
+        id="order-ticket"
         ref={ticketRef}
         tabIndex={-1}
         role="region"

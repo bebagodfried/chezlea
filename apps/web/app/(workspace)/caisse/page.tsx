@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
 import { CashClient } from "@/components/workspace/cash-client";
+import { ReplicaOverviewPanel } from "@/components/workspace/replica-overview";
 import { apiFetch } from "@/lib/api";
 import type { CashData } from "@/lib/operations";
 import type { Order } from "@/lib/ordering";
+import { getReplicaOverview } from "@/lib/replica";
 import { getAccessToken } from "@/lib/session";
 export const metadata = { title: "Caisse" };
 type Props = {
@@ -19,6 +21,9 @@ export default function Page(props: Props) {
 }
 async function Content({ searchParams }: Props) {
   const token = await getAccessToken();
+  const remote = await getReplicaOverview(token);
+  if (remote.ok && remote.data?.mode === "replica")
+    return <ReplicaOverviewPanel data={remote.data} section="cash" />;
   const [cash, orders, query] = await Promise.all([
     apiFetch<CashData>("/caisse", { token }),
     apiFetch<Order[]>("/orders", { token }),

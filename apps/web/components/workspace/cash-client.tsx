@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { type CashData, money, paymentModes } from "@/lib/operations";
 import type { Order } from "@/lib/ordering";
+import { prepareReceiptPrint } from "@/lib/receipt-printing";
 import {
   CashCorrectionsHistory,
   CashPolicyDialog,
@@ -44,6 +45,10 @@ export function CashClient({
     : (modes[0] ?? "");
   const [remise, setRemise] = useState("0");
   const [receipt, setReceipt] = useState<number | null>(null);
+  const printRequest = useRef<ReturnType<typeof prepareReceiptPrint> | null>(
+    null,
+  );
+  const [printUnavailable, setPrintUnavailable] = useState(false);
   const [change, setChange] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const due = orders
@@ -90,6 +95,12 @@ export function CashClient({
       {receipt && (
         <Alert variant="success">
           <p>Encaissement enregistré.</p>
+          {printUnavailable && (
+            <p>
+              L’impression automatique n’a pas pu s’ouvrir. Utilisez le lien
+              ci-dessous pour imprimer le reçu.
+            </p>
+          )}
           {change !== null && (
             <p className="text-lg font-semibold">
               Monnaie à rendre : {money(change)}
@@ -183,7 +194,17 @@ export function CashClient({
               <OperationForm
                 kind="payment"
                 label="Confirmer l’encaissement"
+                onStart={() => {
+                  printRequest.current = prepareReceiptPrint();
+                  setPrintUnavailable(false);
+                }}
+                onFailure={() => {
+                  printRequest.current?.complete();
+                  printRequest.current = null;
+                }}
                 onSuccess={(id, change) => {
+                  setPrintUnavailable(!printRequest.current?.complete(id));
+                  printRequest.current = null;
                   setChange(change ?? null);
                   setReceipt(id ?? null);
                   setIds([]);

@@ -39,7 +39,7 @@ class SyncSender
             throw new RuntimeException('Identifiant durable de cette installation absent.');
         }
         SyncProtocol::signature('', $source, (string) now()->timestamp);
-        $pending = EvenementSynchronisation::query()->whereNull('confirme_le')->orderByRaw('CASE WHEN sequence IS NULL THEN 0 ELSE 1 END')->orderBy('sequence')->orderBy('id')->limit(50)->get();
+        $pending = SyncInitialization::pending()->orderByRaw('CASE WHEN sequence IS NULL THEN 0 ELSE 1 END')->orderBy('sequence')->orderBy('id')->limit(50)->get();
         $batch   = [];
         $events  = [];
         foreach ($pending as $event) {

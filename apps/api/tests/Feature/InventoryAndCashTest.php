@@ -266,6 +266,7 @@ it('allows the receipt print script with a fresh nonce while forbidding inline h
     preg_match("/script-src 'nonce-([a-f0-9]+)'/", $policy, $match);
     expect($match)->toHaveCount(2)->and(strlen($match[1]))->toBe(32);
     $first->assertSee('nonce="' . $match[1] . '"', false)->assertSee('id="print-receipt"', false)->assertSee('window.print()', false)->assertDontSee('onclick=', false);
+    $first->assertSee("window.addEventListener('load', function () { window.print(); }, { once: true });", false);
     expect($policy)->not->toContain("script-src 'unsafe-inline'")->toContain("frame-ancestors 'none'");
     $second = $this->get('/api/v1/encaissements/' . $id . '/recu')->assertOk();
     expect($second->headers->get('Content-Security-Policy'))->not->toBe($policy);

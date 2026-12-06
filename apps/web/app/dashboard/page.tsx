@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DashboardCharts } from "@/components/workspace/dashboard-charts";
 import { PageHeading } from "@/components/workspace/page-heading";
+import { ReplicaOverviewPanel } from "@/components/workspace/replica-overview";
 import { apiFetch } from "@/lib/api";
 import { money } from "@/lib/operations";
 import type { Article, Order, Table } from "@/lib/ordering";
+import { getReplicaOverview } from "@/lib/replica";
 import type { SalesReport } from "@/lib/sales";
 import { getSessionUser } from "@/lib/session";
 import { getPersonnel } from "@/lib/workspace";
@@ -37,6 +39,9 @@ async function Content() {
     session.user.roles.includes("admin") &&
     !session.user.roles.includes("superviseur");
   const token = session.token;
+  const remote = await getReplicaOverview(token);
+  if (remote.ok && remote.data?.mode === "replica")
+    return <ReplicaOverviewPanel data={remote.data} section="dashboard" />;
   const [articles, tables, orders, personnel, report] = await Promise.all([
     apiFetch<Article[]>("/articles", { token }),
     apiFetch<Table[]>("/tables", { token }),

@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/ui/alert";
+import { ReplicaOverviewPanel } from "@/components/workspace/replica-overview";
 import { SalesClient } from "@/components/workspace/sales-client";
 import { apiFetch } from "@/lib/api";
+import { getReplicaOverview } from "@/lib/replica";
 import { type SalesReport, salesQueryKeys } from "@/lib/sales";
 import { getAccessToken } from "@/lib/session";
 export const metadata = { title: "Rapports des ventes" };
@@ -18,6 +20,9 @@ export default function SalesPage({ searchParams }: Props) {
 }
 async function Content({ searchParams }: Props) {
   const params = await searchParams;
+  const remote = await getReplicaOverview(await getAccessToken());
+  if (remote.ok && remote.data?.mode === "replica")
+    return <ReplicaOverviewPanel data={remote.data} section="sales" />;
   const query: Record<string, string> = {};
   for (const key of [...salesQueryKeys, "view"]) {
     const value = params[key];

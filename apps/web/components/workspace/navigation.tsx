@@ -116,20 +116,24 @@ const creationActions = [
 export function WorkspaceNavigation({
   roles,
   cashSession,
+  readOnly = false,
 }: {
   roles: string[];
   cashSession?: CashData["current"];
+  readOnly?: boolean;
 }) {
   const pathname = usePathname();
-  const createAction = creationActions.find(
-    (action) =>
-      (pathname === action.section ||
-        pathname.startsWith(`${action.section}/`)) &&
-      pathname !== action.href &&
-      (action.section !== "/orders" || canCreateOrders(roles)) &&
-      !roles.includes("superviseur") &&
-      action.roles.some((role) => roles.includes(role)),
-  );
+  const createAction = readOnly
+    ? undefined
+    : creationActions.find(
+        (action) =>
+          (pathname === action.section ||
+            pathname.startsWith(`${action.section}/`)) &&
+          pathname !== action.href &&
+          (action.section !== "/orders" || canCreateOrders(roles)) &&
+          !roles.includes("superviseur") &&
+          action.roles.some((role) => roles.includes(role)),
+      );
   const [more, setMore] = useState(false);
   const mobileRoutes = [
     "/kitchen",
@@ -138,8 +142,11 @@ export function WorkspaceNavigation({
     "/tables",
     "/orders",
   ];
-  const visibleLinks = links.filter((link) =>
-    link.roles.some((role) => roles.includes(role)),
+  const visibleLinks = links.filter(
+    (link) =>
+      link.roles.some((role) => roles.includes(role)) &&
+      (!readOnly ||
+        ["/dashboard", "/inventory", "/caisse", "/sales"].includes(link.href)),
   );
   return (
     <nav
@@ -206,8 +213,12 @@ export function WorkspaceNavigation({
           </DialogContent>
         </Dialog>
       )}
+      <div id="order-ticket-action" className="contents" />
       <span className="mx-1 h-5 w-px shrink-0 bg-white/10" aria-hidden="true" />
-      {pathname === "/caisse" && canManageCash(roles) && cashSession ? (
+      {!readOnly &&
+      pathname === "/caisse" &&
+      canManageCash(roles) &&
+      cashSession ? (
         <CashOutflow
           session={cashSession}
           trigger={

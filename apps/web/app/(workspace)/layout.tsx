@@ -11,6 +11,7 @@ import { HeaderActions } from "@/components/workspace/header-actions";
 import { WorkspaceNavigation } from "@/components/workspace/navigation";
 import { apiFetch } from "@/lib/api";
 import type { CashData } from "@/lib/operations";
+import { getReplicaOverview } from "@/lib/replica";
 import { canManageCash, getHomePath } from "@/lib/roles";
 import { getSessionUser } from "@/lib/session";
 
@@ -34,6 +35,13 @@ async function WorkspaceShell({ children }: { children: ReactNode }) {
       </div>
     );
   const { user } = session;
+  const remote = user.roles.some((role) =>
+    ["admin", "superviseur"].includes(role),
+  )
+    ? await getReplicaOverview(session.token)
+    : null;
+  const readOnlyReplica =
+    remote?.ok === true && remote.data?.mode === "replica";
   const isCashier = canManageCash(user.roles);
   let cashSession: CashData["current"] = null;
   if (isCashier) {
@@ -75,7 +83,11 @@ async function WorkspaceShell({ children }: { children: ReactNode }) {
           children
         )}
       </main>
-      <WorkspaceNavigation roles={user.roles} cashSession={cashSession} />
+      <WorkspaceNavigation
+        roles={user.roles}
+        cashSession={cashSession}
+        readOnly={readOnlyReplica}
+      />
     </div>
   );
 }

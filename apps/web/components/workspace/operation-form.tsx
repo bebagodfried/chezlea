@@ -9,26 +9,33 @@ export function OperationForm({
   children,
   label,
   onSuccess,
+  onStart,
+  onFailure,
 }: {
   kind: Operation;
   children: ReactNode;
   label: string;
   onSuccess?: (id?: number, change?: string) => void;
+  onStart?: () => void;
+  onFailure?: () => void;
 }) {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(
     null,
   );
   const request = useRef<{ signature: string; key: string } | null>(null);
+  const submitting = useRef(false);
   const router = useRouter();
   return (
     <form
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault();
+        if (submitting.current) return;
         const form = new FormData(event.currentTarget);
+        submitting.current = true;
+        onStart?.();
         startTransition(async () => {
-          if (pending) return;
           const signature = JSON.stringify([...form.entries()]);
           if (request.current?.signature !== signature)
             request.current = { signature, key: crypto.randomUUID() };
@@ -42,8 +49,11 @@ export function OperationForm({
               request.current = null;
               onSuccess?.(response.id, response.change);
               router.refresh();
+            } else {
+              onFailure?.();
             }
           } catch {
+            onFailure?.();
             setResult({
               ok: false,
               message:
@@ -52,6 +62,7 @@ export function OperationForm({
                   : "Connexion interrompue. Réessayez avec les mêmes valeurs pour éviter un doublon.",
             });
           } finally {
+            submitting.current = false;
             setPending(false);
           }
         });

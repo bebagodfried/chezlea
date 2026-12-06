@@ -15,9 +15,9 @@ use LogicException;
 class SyncOutbox
 {
     /** @param array<string, mixed> $payload */
-    public static function record(string $type, Model $model, array $payload = [], ?int $actorId = null): void
+    public static function record(string $type, Model $model, array $payload = [], ?int $actorId = null): EvenementSynchronisation
     {
-        DB::transaction(function () use ($type, $model, $payload, $actorId): void {
+        return DB::transaction(function () use ($type, $model, $payload, $actorId): EvenementSynchronisation {
             $uuid   = $model->getAttribute('uuid');
             $source = Setting::query()->where('key', 'sync_source_uuid')->value('value');
             if (! is_string($uuid) || ! Str::isUuid($uuid) || ! is_string($source) || ! Str::isUuid($source)) {
@@ -42,6 +42,8 @@ class SyncOutbox
                     ],
                 ]),
             ])->save();
+
+            return $event;
         });
     }
 }
