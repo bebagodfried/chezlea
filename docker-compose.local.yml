@@ -1,0 +1,48 @@
+services:
+  postgres:
+    volumes:
+      - local_postgres:/var/lib/postgresql
+
+  redis:
+    volumes:
+      - local_redis:/data
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        API_URL: http://nginx
+    image: ${APP_NAME:-gravel}:web
+    container_name: ${APP_NAME:-gravel}_web
+    restart: unless-stopped
+    environment:
+      API_URL: http://nginx
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:3000"
+    depends_on:
+      nginx:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 128
+    networks: [backend, default]
+
+  nginx:
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  local_postgres:
+  local_redis:
