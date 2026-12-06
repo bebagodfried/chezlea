@@ -17,6 +17,8 @@ beforeEach(function (): void {
     Storage::fake('local');
     $this->admin = User::factory()->create();
     $this->admin->assignRole('admin');
+    $this->orderServer = User::factory()->create();
+    $this->orderServer->assignRole('serveur');
     Sanctum::actingAs($this->admin, ['api:access']);
     $family        = Familly::query()->create(['name' => 'canette', 'description' => '']);
     $this->payload = ['name' => 'Canette', 'price' => 500, 'familly_id' => $family->id, 'description' => 'Avant', 'tag' => 'ancien'];
@@ -25,7 +27,7 @@ beforeEach(function (): void {
 });
 it('saves edited fields without changing tracked inventory or historical order prices', function (): void {
     $this->article->update(['stock' => 8]);
-    $this->postJson('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $this->article->id, 'quantity' => 1]]])->assertCreated();
+    postOrderAsServer('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $this->article->id, 'quantity' => 1]]], $this->orderServer)->assertCreated();
     $family = Familly::query()->create(['name' => 'boisson', 'description' => '']);
     $this->putJson($this->url, [...$this->payload, 'name' => 'Canette modifiée', 'price' => 750, 'familly_id' => $family->id, 'description' => null, 'tag' => 'nouveau', 'stock' => 999])->assertOk()->assertJsonPath('name', 'Canette modifiée')->assertJsonPath('price', 750)->assertJsonPath('family', 'boisson')->assertJsonPath('stock', 7)->assertJsonPath('description', null);
     $this->assertDatabaseHas('order_items', ['article_id' => $this->article->id, 'price' => 500]);
@@ -72,6 +74,6 @@ it('rejects simultaneous replacement and removal of a photo', function (): void 
 });
 it('restricts editing to administrators', function (): void {
     Sanctum::actingAs(User::factory()->create(), ['api:access']);
-    $this->putJson($this->url,$this->payload)->assertForbidden();
-    $this->assertDatabaseHas('articles',['id' => $this->article->id, 'name' => 'Canette']);
+    $this->putJson($this->url, $this->payload)->assertForbidden();
+    $this->assertDatabaseHas('articles', ['id' => $this->article->id, 'name' => 'Canette']);
 });

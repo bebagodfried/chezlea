@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Alert } from "@/components/ui/alert";
 import { apiFetch } from "@/lib/api";
 import type { Order } from "@/lib/ordering";
+import { canCreateOrders, canManageCash } from "@/lib/roles";
 import { getSessionUser } from "@/lib/session";
 import { OrdersClient } from "./orders-client";
 
@@ -39,21 +40,18 @@ async function OrdersContent() {
         message="Votre compte ne peut pas consulter ces commandes."
       />
     );
-  const canCollect = session.user.roles.some((role) =>
-    ["admin", "caissier"].includes(role),
-  );
-  const canCreate = session.user.roles.some((role) =>
-    ["admin", "caissier", "serveur"].includes(role),
-  );
+  const canCollect = canManageCash(session.user.roles);
+  const canCreate = canCreateOrders(session.user.roles);
   return (
     <OrdersClient
       key={session.user.id}
       userId={session.user.id}
       initialOrders={result.ok ? (result.data ?? []) : null}
       canCollect={canCollect}
-      canServe={session.user.roles.some((role) =>
-        ["admin", "serveur"].includes(role),
-      )}
+      canServe={
+        !session.user.roles.includes("superviseur") &&
+        session.user.roles.some((role) => ["admin", "serveur"].includes(role))
+      }
       canCreate={canCreate}
     />
   );

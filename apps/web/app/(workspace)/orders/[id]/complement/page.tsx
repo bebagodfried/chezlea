@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Alert } from "@/components/ui/alert";
 import { apiFetch } from "@/lib/api";
 import { getCatalog, type Order } from "@/lib/ordering";
+import { canCreateOrders } from "@/lib/roles";
 import { getSessionUser } from "@/lib/session";
 import { CreateOrderClient } from "../../create/create-order-client";
 
@@ -27,12 +28,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
         message="Reconnectez-vous pour compléter la commande."
       />
     );
-  if (
-    !/^\d+$/.test(id) ||
-    !session.user.roles.some((role) =>
-      ["admin", "caissier", "serveur"].includes(role),
-    )
-  )
+  if (!/^\d+$/.test(id) || !canCreateOrders(session.user.roles))
     return (
       <Alert
         variant="error"

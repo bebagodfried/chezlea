@@ -14,8 +14,9 @@ use App\Http\Controllers\Api\V1\SalesExportController;
 use App\Http\Controllers\Api\V1\SalesReportController;
 use App\Http\Controllers\Api\V1\TableController;
 use Illuminate\Support\Facades\Route;
+use Spatie\Permission\Middleware\RoleMiddleware;
 
-Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\EnsureCashSessionOpen::class])->group(function (): void {
+Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\EnsureSupervisorReadOnly::class, App\Http\Middleware\EnsureCashSessionOpen::class])->group(function (): void {
     Route::get('audit', AuditController::class);
     Route::get('reports/sales/export', SalesExportController::class);
     Route::get('reports/sales', SalesReportController::class)->name('reports.sales');
@@ -31,27 +32,27 @@ Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\E
     Route::get('articles/{article}/photo', [ArticleController::class, 'photo']);
     Route::get('articles', [ArticleController::class, 'index']);
     Route::get('orders', [OrderController::class, 'index']);
-    Route::post('orders', [OrderController::class, 'store']);
+    Route::post('orders', [OrderController::class, 'store'])->middleware(RoleMiddleware::using('serveur'));
     Route::get('kitchen', [PreparationController::class, 'index']);
-    Route::post('orders/{order}/complements', [PreparationController::class, 'complement']);
+    Route::post('orders/{order}/complements', [PreparationController::class, 'complement'])->middleware(RoleMiddleware::using('serveur'));
     Route::patch('preparations/{preparation}', [PreparationController::class, 'update']);
-    Route::post('preparations/{preparation}/issue', [PreparationController::class, 'issue']);
-    Route::post('preparations/{preparation}/prints', [PreparationController::class, 'reprint']);
-    Route::get('preparations/{preparation}/prints/{key}', [PreparationController::class, 'document'])->whereUuid('key');
+    Route::post('preparations/{preparation}/issue', [PreparationController::class, 'issue'])->middleware(App\Http\Middleware\EnsureCashOperator::class);
+    Route::post('preparations/{preparation}/prints', [PreparationController::class, 'reprint'])->middleware(App\Http\Middleware\EnsureCashOperator::class);
+    Route::get('preparations/{preparation}/prints/{key}', [PreparationController::class, 'document'])->whereUuid('key')->middleware(App\Http\Middleware\EnsureCashOperator::class);
     Route::get('orders/{order}', [OrderController::class, 'show']);
 
     Route::get('corrections', [CorrectionController::class, 'index']);
     Route::post('orders/{order}/cancellations', [CorrectionController::class, 'cancel']);
-    Route::post('paiements/{paiement}/remboursements', [CorrectionController::class, 'refund']);
-    Route::post('decaissements', [CorrectionController::class, 'outflow']);
-    Route::post('caisse/policy', [CorrectionController::class, 'policy']);
+    Route::post('paiements/{paiement}/remboursements', [CorrectionController::class, 'refund'])->middleware(App\Http\Middleware\EnsureCashOperator::class);
+    Route::post('decaissements', [CorrectionController::class, 'outflow'])->middleware(App\Http\Middleware\EnsureCashOperator::class);
+    Route::post('caisse/policy', [CorrectionController::class, 'policy'])->middleware(App\Http\Middleware\EnsureCashOperator::class);
 
     Route::get('inventory', [InventoryController::class, 'index']);
     Route::post('inventory/{article}/movements', [InventoryController::class, 'store']);
 
-    Route::get('caisse', [CaisseController::class, 'index'])->middleware('can:cash.manage');
-    Route::post('caisse/ouvrir', [CaisseController::class, 'open'])->middleware('can:cash.manage');
-    Route::post('caisse/{session}/cloturer', [CaisseController::class, 'close'])->middleware('can:cash.manage');
-    Route::post('encaissements', [CaisseController::class, 'store'])->middleware('can:cash.manage');
-    Route::get('encaissements/{encaissement}/recu', [CaisseController::class, 'receipt'])->middleware('can:cash.manage');
+    Route::get('caisse', [CaisseController::class, 'index'])->middleware('can:cash.view');
+    Route::post('caisse/ouvrir', [CaisseController::class, 'open'])->middleware([App\Http\Middleware\EnsureCashOperator::class, 'can:cash.manage']);
+    Route::post('caisse/{session}/cloturer', [CaisseController::class, 'close'])->middleware([App\Http\Middleware\EnsureCashOperator::class, 'can:cash.manage']);
+    Route::post('encaissements', [CaisseController::class, 'store'])->middleware([App\Http\Middleware\EnsureCashOperator::class, 'can:cash.manage']);
+    Route::get('encaissements/{encaissement}/recu', [CaisseController::class, 'receipt'])->middleware([App\Http\Middleware\EnsureCashOperator::class, 'can:cash.manage']);
 });

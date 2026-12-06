@@ -88,6 +88,8 @@ describe('initial stock on article creation', function (): void {
     beforeEach(function (): void {
         $this->admin = User::factory()->create();
         $this->admin->assignRole('admin');
+        $this->orderServer = User::factory()->create();
+        $this->orderServer->assignRole('serveur');
         Sanctum::actingAs($this->admin, ['api:access']);
         $family               = Familly::query()->create(['name' => 'canette', 'description' => '']);
         $this->articlePayload = ['name' => 'Nouvelle canette', 'price' => 500, 'familly_id' => $family->id];
@@ -96,7 +98,7 @@ describe('initial stock on article creation', function (): void {
         $id = $this->postJson('/api/v1/articles', [...$this->articlePayload, 'destockable' => true, 'stock_initial' => $quantity])->assertCreated()->assertJsonPath('stock', $quantity)->json('id');
         $this->assertDatabaseHas('mouvements_stock', ['article_id' => $id, 'user_id' => $this->admin->id, 'nature' => 'initial', 'quantite' => $quantity, 'stock_avant' => null, 'stock_apres' => $quantity]);
         $this->assertDatabaseHas('evenements_audit', ['action' => 'stock.ajuste', 'motif' => 'Stock initial à la création de l’article']);
-        $order = $this->postJson('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $id, 'quantity' => 1]]]);
+        $order = postOrderAsServer('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $id, 'quantity' => 1]]], $this->orderServer);
         if ($quantity === 0) {
             $order->assertUnprocessable();
             expect(Article::query()->findOrFail($id)->stock)->toBe(0);
@@ -131,6 +133,8 @@ describe('optional article photo', function (): void {
         Illuminate\Support\Facades\Storage::fake('local');
         $this->admin = User::factory()->create();
         $this->admin->assignRole('admin');
+        $this->orderServer = User::factory()->create();
+        $this->orderServer->assignRole('serveur');
         Sanctum::actingAs($this->admin, ['api:access']);
         $family        = Familly::query()->create(['name' => 'boisson', 'description' => '']);
         $this->payload = ['name' => 'Jus photo', 'price' => '500', 'familly_id' => (string) $family->id];

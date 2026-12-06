@@ -17,7 +17,20 @@ class OrderSettlementService
 {
     public function settle(Order $order, int $actorId): void
     {
-        Gate::forUser(User::query()->findOrFail($actorId))->authorize('cash.manage');
+        $actor = User::query()->findOrFail($actorId);
+        throw_unless($actor->canOperateCash(), \Illuminate\Auth\Access\AuthorizationException::class);
+        Gate::forUser($actor)->authorize('cash.manage');
+        $this->settleFromLedger($order, $actorId);
+    }
+
+    public function settleAfterCancellation(Order $order, int $actorId): void
+    {
+        Gate::forUser(User::query()->findOrFail($actorId))->authorize('orders.cancel');
+        $this->settleFromLedger($order, $actorId);
+    }
+
+    private function settleFromLedger(Order $order, int $actorId): void
+    {
         DB::transaction(function () use ($order, $actorId): void {
             $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             $status = OrderStatus::fromStored($locked->status);

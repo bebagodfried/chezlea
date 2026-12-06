@@ -20,7 +20,9 @@ async function Content() {
       articles={articles}
       families={families}
       canManageFamilies={
-        session.kind === "authenticated" && session.user.roles.includes("admin")
+        session.kind === "authenticated" &&
+        session.user.roles.includes("admin") &&
+        !session.user.roles.includes("superviseur")
       }
     />
   );

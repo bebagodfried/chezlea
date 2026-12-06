@@ -3,7 +3,7 @@
   "info": {
     "title": "Chez Léa — inventaire et caisse",
     "version": "1.0.0",
-    "description": "Un caissier doit avoir une session de caisse personnelle ouverte avant tout accès aux routes de travail. GET /caisse et POST /caisse/ouvrir restent accessibles. Sinon : HTTP 403 avec code cash_session_required. Les routes d’authentification et de déconnexion restent accessibles."
+    "description": "Création et compléments de commandes réservés au rôle serveur. Opérations de caisse (ouverture, clôture, encaissement, remboursement, décaissement, émission de bons et politique de caisse) réservées au rôle caissier. Un caissier doit ouvrir sa session avant les routes de travail ; GET /caisse et POST /caisse/ouvrir restent accessibles. Les superviseurs disposent des statistiques, rapports, inventaire, caisse et exports en lecture seule, même avec un autre rôle. Un administrateur ne peut jamais créer ou compléter une commande, même avec le rôle serveur ; les opérations de caisse sont également interdites aux administrateurs, même avec le rôle caissier."
   },
   "servers": [
     {
@@ -18,7 +18,7 @@
   "paths": {
     "/inventory": {
       "get": {
-        "summary": "Inventaire administrateur : articles par 24, mouvements par 25, recherche partagée ; alerte selon le seuil propre à chaque article (stock positif ≤ seuil), y compris désactivé.",
+        "summary": "Inventaire en lecture pour administrateur et superviseur. can_manage indique la présence des contrôles d’ajustement ; aucune écriture pour le superviseur.",
         "parameters": [
           {
             "name": "q",
@@ -359,7 +359,7 @@
     },
     "/caisse": {
       "get": {
-        "summary": "Session ouverte et historique personnel : 30 sessions et 50 encaissements; admin ou caissier",
+        "summary": "Consultation de caisse : caissier = ses sessions et encaissements ; administrateur et superviseur = vue de toutes les caisses, current=null et can_manage=false. Sessions et encaissements incluent user_id et cashier. Aucune session ne doit être ouverte pour consulter en lecture seule.",
         "responses": {
           "200": {
             "description": "Succès",
@@ -512,7 +512,7 @@
     },
     "/caisse/ouvrir": {
       "post": {
-        "summary": "Ouvre une unique session par caissier",
+        "summary": "Caissier uniquement : ouvrir sa session de caisse.",
         "requestBody": {
           "required": true,
           "content": {
@@ -588,7 +588,7 @@
     },
     "/caisse/{session}/cloturer": {
       "post": {
-        "summary": "Clôture personnelle; motif obligatoire si espèces comptées différentes des espèces attendues",
+        "summary": "Caissier uniquement : clôturer sa propre session, avec motif obligatoire en cas d’écart.",
         "parameters": [
           {
             "name": "session",
@@ -808,7 +808,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Rôle caissier obligatoire ; un superviseur est refusé même avec un rôle supplémentaire. "
       }
     },
     "/encaissements/{encaissement}/recu": {
@@ -860,7 +861,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Réservé aux caissiers autorisés. La génération du reçu écrit une trace d’impression et est donc interdite au superviseur."
       }
     },
     "/articles": {
@@ -1424,7 +1426,7 @@
         }
       },
       "post": {
-        "summary": "Création réservée à admin, caissier et serveur. Une caisse ouverte est requise pour le caissier.",
+        "summary": "Création réservée aux serveurs : les comptes admin et superviseur sont toujours refusés, même avec un rôle serveur ou une permission supplémentaire.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1639,7 +1641,7 @@
     },
     "/orders/{order}/complements": {
       "post": {
-        "summary": "Ajoute seulement les nouvelles lignes à une commande ouverte avec un nouveau bon numéroté. Admin/caissier ou serveur propriétaire. Prix du catalogue au moment du complément; stock déduit une seule fois. Une reprise identique reste acceptée après règlement.",
+        "summary": "Compléments réservés aux serveurs autorisés sur la commande. Les comptes admin et superviseur sont refusés même avec le rôle serveur.",
         "parameters": [
           {
             "name": "order",
@@ -1877,7 +1879,8 @@
           "422": {
             "description": "Données invalides, conflit de reprise ou transition interdite; conserver la saisie pour correction"
           }
-        }
+        },
+        "description": "Rôle caissier obligatoire ; un superviseur est refusé même avec un rôle supplémentaire. "
       }
     },
     "/preparations/{preparation}/prints": {
@@ -1942,7 +1945,8 @@
           "422": {
             "description": "Données invalides, conflit de reprise ou transition interdite; conserver la saisie pour correction"
           }
-        }
+        },
+        "description": "Rôle caissier obligatoire ; un superviseur est refusé même avec un rôle supplémentaire. "
       }
     },
     "/preparations/{preparation}/prints/{key}": {
@@ -2181,7 +2185,8 @@
           "422": {
             "description": "Données invalides, dépassement du plafond autorisé, session étrangère/clôturée ou clé de reprise réutilisée avec un autre contenu"
           }
-        }
+        },
+        "description": "Rôle caissier obligatoire ; un superviseur est refusé même avec un rôle supplémentaire. "
       }
     },
     "/decaissements": {
@@ -2279,7 +2284,8 @@
           "422": {
             "description": "Données invalides, dépassement du plafond autorisé, session étrangère/clôturée ou clé de reprise réutilisée avec un autre contenu"
           }
-        }
+        },
+        "description": "Rôle caissier obligatoire ; un superviseur est refusé même avec un rôle supplémentaire. "
       }
     },
     "/caisse/policy": {
@@ -2315,12 +2321,13 @@
           "422": {
             "description": "Données invalides, dépassement du plafond autorisé, session étrangère/clôturée ou clé de reprise réutilisée avec un autre contenu"
           }
-        }
+        },
+        "description": "Rôle caissier obligatoire ; un superviseur est refusé même avec un rôle supplémentaire. "
       }
     },
     "/corrections": {
       "get": {
-        "summary": "Historique des commandes (y compris payées et annulées), crédits, paiements d’origine, motifs et corrections. Admin/caissier uniquement. Pagination par 12.",
+        "summary": "Administrateur, caissier ou superviseur : consulter les annulations et remboursements. Annulations réservées à admin, remboursements à caissier ; superviseur en lecture seule.",
         "parameters": [
           {
             "name": "order",

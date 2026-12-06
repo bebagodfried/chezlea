@@ -14,7 +14,11 @@ use Laravel\Sanctum\Sanctum;
 beforeEach(function (): void {
     $this->seed(Database\Seeders\RoleSeeder::class);
     $this->cashier = User::factory()->create();
-    $this->cashier->assignRole('admin');
+    $this->cashier->assignRole('caissier');
+    $this->admin = User::factory()->create();
+    $this->admin->assignRole('admin');
+    $this->orderServer = User::factory()->create();
+    $this->orderServer->assignRole('serveur');
     Sanctum::actingAs($this->cashier, ['api:access']);
     $family        = Familly::query()->create(['name' => 'pizza', 'description' => '']);
     $this->article = Article::query()->create(['name' => 'Pizza', 'price' => 1000, 'familly_id' => $family->id, 'stock' => null]);
@@ -33,9 +37,12 @@ function paymentPayload(SessionCaisse $session, array $ids, string $amount = '10
 }
 function openTestCash(User $user): SessionCaisse
 {
+    $user->assignRole('caissier');
+
     return app(App\Services\CaisseService::class)->ouvrir($user->id, '100.00', now()->toDateString());
 }
 it('initializes and adjusts stock with an audit and idempotent retries', function (): void {
+    Sanctum::actingAs($this->admin, ['api:access']);
     $url     = '/api/v1/inventory/' . $this->article->id . '/movements';
     $payload = stockPayload();
     $this->postJson($url, $payload)->assertCreated()->assertJsonPath('stock', 10);
@@ -48,6 +55,7 @@ it('initializes and adjusts stock with an audit and idempotent retries', functio
     $this->getJson('/api/v1/inventory')->assertOk()->assertJsonPath('summary.tracked', 1)->assertJsonPath('articles.data.0.stock', 9)->assertJsonPath('movements.total', 4);
 });
 it('rejects stale counts, negative stock and altered retry payloads atomically', function (): void {
+    Sanctum::actingAs($this->admin, ['api:access']);
     $url     = '/api/v1/inventory/' . $this->article->id . '/movements';
     $payload = stockPayload();
     $this->postJson($url, $payload)->assertCreated();
@@ -59,6 +67,7 @@ it('rejects stale counts, negative stock and altered retry payloads atomically',
     $this->assertDatabaseCount('mouvements_stock', 1);
 });
 it('filters stock and forbids financial and inventory access to ordinary users', function (): void {
+    Sanctum::actingAs($this->admin, ['api:access']);
     $this->article->update(['stock' => 0]);
     $this->getJson('/api/v1/inventory?stock=out&q=Pizza')->assertOk()->assertJsonPath('summary.out', 1)->assertJsonPath('articles.total', 1);
     $this->getJson('/api/v1/inventory?stock=low')->assertOk()->assertJsonPath('articles.total', 0);
@@ -71,12 +80,13 @@ it('filters stock and forbids financial and inventory access to ordinary users',
 });
 it('opens one cash session and requires a reason for closing differences', function (): void {
     $payload = ['fond_initial' => '100', 'date_operationnelle' => now()->toDateString()];
-    $id      = $this->postJson('/api/v1/caisse/ouvrir', $payload)->assertCreated()->json('id');
+    $this->cashier->assignRole('caissier');
+    $id = $this->postJson('/api/v1/caisse/ouvrir', $payload)->assertCreated()->json('id');
     $this->postJson('/api/v1/caisse/ouvrir', $payload)->assertUnprocessable();
     $this->postJson("/api/v1/caisse/{$id}/cloturer", ['montant_compte' => '95'])->assertUnprocessable()->assertJsonValidationErrors('motif_ecart');
     $this->postJson("/api/v1/caisse/{$id}/cloturer", ['montant_compte' => '95', 'motif_ecart' => 'Écart constaté'])->assertOk()->assertJsonPath('ecart', '-5.00');
     $this->getJson('/api/v1/caisse')->assertOk()->assertJsonPath('current', null)->assertJsonPath('sessions.0.motif_ecart', 'Écart constaté');
-    $this->postJson("/api/v1/caisse/{$id}/cloturer", ['montant_compte' => '95'])->assertUnprocessable();
+    $this->postJson("/api/v1/caisse/{$id}/cloturer", ['montant_compte' => '95'])->assertForbidden();
 });
 it('supports partial payments and mixed modes without deducting stock twice', function (): void {
     $session = openTestCash($this->cashier);
@@ -98,6 +108,7 @@ it('replays a payment once even after closure and rejects a changed amount', fun
     $this->postJson('/api/v1/encaissements', $payload)->assertCreated()->assertJsonPath('id', $id);
     $this->postJson('/api/v1/encaissements', [...$payload, 'montant' => '900'])->assertUnprocessable();
     $this->postJson("/api/v1/caisse/{$session->id}/cloturer", ['montant_compte' => '1100'])->assertOk();
+    app(App\Services\CaisseService::class)->ouvrir($this->cashier->id, '0.00', now()->toDateString());
     $this->postJson('/api/v1/encaissements', $payload)->assertCreated()->assertJsonPath('id', $id);
     $this->assertDatabaseCount('paiements', 1);
     $this->assertDatabaseCount('encaissements', 1);
@@ -109,13 +120,14 @@ it('rejects overpayments, cancelled orders and another cashiers session', functi
     $order->update(['status' => 'cancelled']);
     $this->postJson('/api/v1/encaissements', paymentPayload($session, [$order->id]))->assertUnprocessable();
     $other = User::factory()->create();
-    $other->assignRole('admin');
+    $other->assignRole('caissier');
+    app(App\Services\CaisseService::class)->ouvrir($other->id, '0.00', now()->toDateString());
     Sanctum::actingAs($other, ['api:access']);
     $this->postJson('/api/v1/encaissements', paymentPayload($session, [$order->id]))->assertUnprocessable();
     $this->postJson("/api/v1/caisse/{$session->id}/cloturer", ['montant_compte' => '100'])->assertUnprocessable();
     $this->assertDatabaseCount('paiements', 0);
 });
-it('allocates discounts across orders and restricts receipts to the cashier or admin', function (): void {
+it('allocates discounts across orders and restricts receipts to the collecting cashier', function (): void {
     $session = openTestCash($this->cashier);
     $a       = cashOrder($this->cashier);
     $b       = cashOrder($this->cashier, 2000);
@@ -134,9 +146,9 @@ it('allocates discounts across orders and restricts receipts to the cashier or a
 it('deducts tracked stock on orders and rolls back insufficient stock', function (): void {
     $this->article->update(['stock' => 3]);
     $payload = ['type' => 'a_emporter', 'items' => [['article_id' => $this->article->id, 'quantity' => 2]]];
-    $this->postJson('/api/v1/orders', $payload)->assertCreated();
+    postOrderAsServer('/api/v1/orders', $payload, $this->orderServer)->assertCreated();
     expect($this->article->fresh()->stock)->toBe(1);
-    $this->postJson('/api/v1/orders', $payload)->assertUnprocessable();
+    postOrderAsServer('/api/v1/orders', $payload, $this->orderServer)->assertUnprocessable();
     expect($this->article->fresh()->stock)->toBe(1);
     $this->assertDatabaseCount('orders', 1);
     $this->assertDatabaseCount('mouvements_stock', 1);

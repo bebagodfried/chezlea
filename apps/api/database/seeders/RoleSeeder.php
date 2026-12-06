@@ -32,6 +32,9 @@ class RoleSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
+        RoleModel::query()->firstOrCreate(['name' => Role::Cashier->value, 'guard_name' => 'web']);
+        RoleModel::query()->firstOrCreate(['name' => Role::Server->value, 'guard_name' => 'web']);
+
         RoleModel::query()->firstOrCreate(['name' => Role::Supervisor->value, 'guard_name' => 'web']);
 
         RoleModel::query()->firstOrCreate(['name' => Role::Kitchen->value, 'guard_name' => 'web']);

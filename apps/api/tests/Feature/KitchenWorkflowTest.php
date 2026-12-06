@@ -20,25 +20,27 @@ beforeEach(function (): void {
     foreach (['serveur', 'caissier', 'cuisine'] as $role) {
         Spatie\Permission\Models\Role::findOrCreate($role, 'web');
     }
-    $this->admin = User::factory()->create();
-    $this->admin->assignRole('admin');
+    $this->cashier = User::factory()->create();
+    $this->cashier->assignRole('caissier');
+    App\Models\SessionCaisse::query()->create(['user_id' => $this->cashier->id, 'date_operationnelle' => '2026-12-05', 'fond_initial' => 0, 'ouverte_le' => now()]);
     $this->server = User::factory()->create();
     $this->server->assignRole('serveur');
-    $this->kitchen = User::factory()->create();
+    $this->orderServer = $this->server;
+    $this->kitchen     = User::factory()->create();
     $this->kitchen->assignRole('cuisine');
     $family        = Familly::query()->create(['name' => 'Repas']);
     $this->article = Article::query()->create(['name' => 'Plat initial', 'price' => 1500, 'familly_id' => $family->id, 'stock' => 10]);
     Sanctum::actingAs($this->server, ['api:access']);
     $this->original = ['type' => 'a_emporter', 'cle_idempotence' => (string) Str::uuid(), 'commentaire' => 'Allergie arachide', 'items' => [['article_id' => $this->article->id, 'quantity' => 1, 'commentaire' => 'Sans piment']]];
-    $id             = $this->postJson('/api/v1/orders', $this->original)->assertCreated()->json('id');
+    $id             = postOrderAsServer('/api/v1/orders', $this->original, $this->orderServer)->assertCreated()->json('id');
     $this->order    = Order::query()->findOrFail($id);
     $this->batch    = $this->order->preparations()->firstOrFail();
     $this->key      = (string) Str::uuid();
 });
 
-function issueKitchenBon(BonPreparation $batch, User $admin): string
+function issueKitchenBon(BonPreparation $batch, User $cashier): string
 {
-    Sanctum::actingAs($admin, ['api:access']);
+    Sanctum::actingAs($cashier, ['api:access']);
 
     return test()->postJson('/api/v1/preparations/' . $batch->id . '/issue', ['cle_idempotence' => (string) Str::uuid()])->assertOk()->json('print_key');
 }
@@ -47,14 +49,14 @@ it('keeps a validated order out of the kitchen until cash confirms both document
     Sanctum::actingAs($this->kitchen, ['api:access']);
     $this->getJson('/api/v1/kitchen')->assertOk()->assertJsonCount(0, 'data');
     $this->patchJson('/api/v1/preparations/' . $this->batch->id, ['status' => 'preparing', 'expected_status' => 'pending'])->assertUnprocessable();
-    issueKitchenBon($this->batch, $this->admin);
+    issueKitchenBon($this->batch, $this->cashier);
     Sanctum::actingAs($this->kitchen, ['api:access']);
     $this->getJson('/api/v1/kitchen')->assertOk()->assertJsonPath('data.0.numero', 1)->assertJsonPath('data.0.items.0.commentaire', 'Sans piment')->assertJsonPath('data.0.commentaire', 'Allergie arachide');
     expect(Impression::query()->count())->toBe(2)->and($this->article->fresh()->stock)->toBe(9);
 });
 
 it('generates the original documents once and traces explicit reprints without stock or payment side effects', function (): void {
-    Sanctum::actingAs($this->admin, ['api:access']);
+    Sanctum::actingAs($this->cashier, ['api:access']);
     $url     = '/api/v1/preparations/' . $this->batch->id;
     $payload = ['cle_idempotence' => $this->key];
     $this->postJson($url . '/issue', $payload)->assertOk()->assertJsonPath('print_key', $this->key);
@@ -79,13 +81,13 @@ it('generates the original documents once and traces explicit reprints without s
 
 it('preserves historical names and prices on both documents after a catalog edit', function (): void {
     $this->article->update(['name' => 'Nouveau nom', 'price' => 9000]);
-    $key = issueKitchenBon($this->batch, $this->admin);
+    $key = issueKitchenBon($this->batch, $this->cashier);
     $this->get('/api/v1/preparations/' . $this->batch->id . '/prints/' . $key)->assertOk()->assertSee('Plat initial')->assertDontSee('Nouveau nom')->assertSee('1500')->assertDontSee('9000');
     $this->getJson('/api/v1/orders/' . $this->order->id)->assertJsonPath('items.0.name', 'Plat initial')->assertJsonPath('total', 1500);
 });
 
 it('enforces ordered preparation transitions and allows only the assigned server to hand over', function (): void {
-    issueKitchenBon($this->batch, $this->admin);
+    issueKitchenBon($this->batch, $this->cashier);
     $url = '/api/v1/preparations/' . $this->batch->id;
     Sanctum::actingAs($this->kitchen, ['api:access']);
     $this->patchJson($url, ['status' => 'ready', 'expected_status' => 'pending'])->assertUnprocessable();
@@ -108,9 +110,9 @@ it('enforces ordered preparation transitions and allows only the assigned server
 });
 
 it('keeps paid takeaway orders available for preparation and handover without reopening the payment', function (): void {
-    issueKitchenBon($this->batch, $this->admin);
-    $session = app(CaisseService::class)->ouvrir($this->admin->id, '0.00', '2026-12-05');
-    app(EncaissementService::class)->encaisser($this->admin->id, $session->id, [$this->order->id], '1500.00', '0.00', 'especes', (string) Str::uuid());
+    issueKitchenBon($this->batch, $this->cashier);
+    $session = App\Models\SessionCaisse::query()->where('user_id', $this->cashier->id)->whereNull('cloturee_le')->firstOrFail();
+    app(EncaissementService::class)->encaisser($this->cashier->id, $session->id, [$this->order->id], '1500.00', '0.00', 'especes', (string) Str::uuid());
     expect($this->order->fresh()->status)->toBe('paid');
     Sanctum::actingAs($this->kitchen, ['api:access']);
     $this->getJson('/api/v1/kitchen')->assertJsonPath('data.0.order.status', 'paid');
@@ -125,32 +127,32 @@ it('keeps paid takeaway orders available for preparation and handover without re
 });
 
 it('adds a separately numbered complement using current prices and only new lines on its documents', function (): void {
-    issueKitchenBon($this->batch, $this->admin);
+    issueKitchenBon($this->batch, $this->cashier);
     $family = Familly::query()->firstOrFail();
     $extra  = Article::query()->create(['name' => 'Dessert complément', 'price' => 800, 'familly_id' => $family->id, 'stock' => 5]);
     Sanctum::actingAs($this->server, ['api:access']);
     $payload = ['cle_idempotence' => $this->key, 'commentaire' => 'À partager', 'items' => [['article_id' => $extra->id, 'quantity' => 2, 'commentaire' => 'Deux cuillères']]];
     $url     = '/api/v1/orders/' . $this->order->id . '/complements';
-    $id      = $this->postJson($url, $payload)->assertCreated()->assertJsonPath('numero', 2)->assertJsonCount(1, 'items')->assertJsonPath('items.0.price', 800)->json('id');
+    $id      = postOrderAsServer($url, $payload, $this->orderServer)->assertCreated()->assertJsonPath('numero', 2)->assertJsonCount(1, 'items')->assertJsonPath('items.0.price', 800)->json('id');
     $extra->refresh()->update(['price' => 900, 'stock' => 0]);
-    $this->postJson($url, $payload)->assertOk()->assertJsonPath('id', $id);
+    postOrderAsServer($url, $payload, $this->orderServer)->assertOk()->assertJsonPath('id', $id);
     expect($this->order->fresh()->total)->toBe(3100)->and($extra->fresh()->stock)->toBe(0)->and($this->article->fresh()->stock)->toBe(9)
         ->and(MouvementStock::query()->count())->toBe(2)->and(BonPreparation::query()->count())->toBe(2);
     $payload['items'][0]['quantity'] = 3;
-    $this->postJson($url, $payload)->assertUnprocessable();
-    $key = issueKitchenBon(BonPreparation::query()->findOrFail($id), $this->admin);
+    postOrderAsServer($url, $payload, $this->orderServer)->assertUnprocessable();
+    $key = issueKitchenBon(BonPreparation::query()->findOrFail($id), $this->cashier);
     $this->get('/api/v1/preparations/' . $id . '/prints/' . $key)->assertOk()->assertSee('Dessert complément')->assertSee('Deux cuillères')->assertSee('Allergie arachide')->assertDontSee('Plat initial')->assertSee('1600');
     Sanctum::actingAs($this->server, ['api:access']);
-    $this->postJson('/api/v1/orders', $this->original)->assertOk()->assertJsonPath('id', $this->order->id)->assertJsonCount(2, 'items');
+    postOrderAsServer('/api/v1/orders', $this->original, $this->orderServer)->assertOk()->assertJsonPath('id', $this->order->id)->assertJsonCount(2, 'items');
 });
 
 it('rolls back a failed complement without changing previous lines total stock or batch numbering', function (): void {
     $payload = ['cle_idempotence' => $this->key, 'items' => [['article_id' => $this->article->id, 'quantity' => 100]]];
     $url     = '/api/v1/orders/' . $this->order->id . '/complements';
-    $this->postJson($url, $payload)->assertUnprocessable();
+    postOrderAsServer($url, $payload, $this->orderServer)->assertUnprocessable();
     expect($this->order->fresh()->total)->toBe(1500)->and(BonPreparation::query()->count())->toBe(1)->and($this->article->fresh()->stock)->toBe(9);
     $payload['items'][0]['quantity'] = 1;
-    $this->postJson($url, $payload)->assertCreated()->assertJsonPath('numero', 2);
+    postOrderAsServer($url, $payload, $this->orderServer)->assertCreated()->assertJsonPath('numero', 2);
     $this->assertDatabaseCount('order_items', 2);
 });
 
@@ -166,22 +168,22 @@ it('rejects operational access by read-only accounts and access to another serve
 it('rejects complements on terminated orders while accepting a retry of an already validated complement', function (): void {
     $url     = '/api/v1/orders/' . $this->order->id . '/complements';
     $payload = ['cle_idempotence' => $this->key, 'items' => [['article_id' => $this->article->id, 'quantity' => 1]]];
-    $this->postJson($url, $payload)->assertCreated();
-    Sanctum::actingAs($this->admin, ['api:access']);
-    $session = app(CaisseService::class)->ouvrir($this->admin->id, '0.00', '2026-12-05');
-    app(EncaissementService::class)->encaisser($this->admin->id, $session->id, [$this->order->id], '3000.00', '0.00', 'especes', (string) Str::uuid());
+    postOrderAsServer($url, $payload, $this->orderServer)->assertCreated();
+    Sanctum::actingAs($this->cashier, ['api:access']);
+    $session = App\Models\SessionCaisse::query()->where('user_id', $this->cashier->id)->whereNull('cloturee_le')->firstOrFail();
+    app(EncaissementService::class)->encaisser($this->cashier->id, $session->id, [$this->order->id], '3000.00', '0.00', 'especes', (string) Str::uuid());
     Sanctum::actingAs($this->server, ['api:access']);
-    $this->postJson($url, $payload)->assertOk();
-    $this->postJson($url, [...$payload, 'cle_idempotence' => (string) Str::uuid()])->assertUnprocessable();
+    postOrderAsServer($url, $payload, $this->orderServer)->assertOk();
+    postOrderAsServer($url, [...$payload, 'cle_idempotence' => (string) Str::uuid()], $this->orderServer)->assertUnprocessable();
 });
 
 it('refuses unissued reprints unrelated print keys and duplicate keys on another batch', function (): void {
-    Sanctum::actingAs($this->admin, ['api:access']);
+    Sanctum::actingAs($this->cashier, ['api:access']);
     $url = '/api/v1/preparations/' . $this->batch->id;
     $this->postJson($url . '/prints', ['cle_idempotence' => $this->key])->assertUnprocessable();
     $this->get($url . '/prints/' . $this->key)->assertNotFound();
     $this->postJson($url . '/issue', ['cle_idempotence' => $this->key])->assertOk();
-    $id = $this->postJson('/api/v1/orders/' . $this->order->id . '/complements', ['cle_idempotence' => (string) Str::uuid(), 'items' => [['article_id' => $this->article->id, 'quantity' => 1]]])->assertCreated()->json('id');
+    $id = postOrderAsServer('/api/v1/orders/' . $this->order->id . '/complements', ['cle_idempotence' => (string) Str::uuid(), 'items' => [['article_id' => $this->article->id, 'quantity' => 1]]], $this->orderServer)->assertCreated()->json('id');
     $this->postJson('/api/v1/preparations/' . $id . '/issue', ['cle_idempotence' => $this->key])->assertUnprocessable();
     expect(BonPreparation::query()->findOrFail($id)->emise_le)->toBeNull();
 });
@@ -197,11 +199,11 @@ it('requires the cashiers personal cash session before confirming kitchen docume
 });
 
 it('adds complements after a partial payment without losing amounts already collected', function (): void {
-    Sanctum::actingAs($this->admin, ['api:access']);
-    $session = app(CaisseService::class)->ouvrir($this->admin->id, '0.00', '2026-12-05');
-    app(EncaissementService::class)->encaisser($this->admin->id, $session->id, [$this->order->id], '500.00', '0.00', 'especes', (string) Str::uuid());
+    Sanctum::actingAs($this->cashier, ['api:access']);
+    $session = App\Models\SessionCaisse::query()->where('user_id', $this->cashier->id)->whereNull('cloturee_le')->firstOrFail();
+    app(EncaissementService::class)->encaisser($this->cashier->id, $session->id, [$this->order->id], '500.00', '0.00', 'especes', (string) Str::uuid());
     Sanctum::actingAs($this->server, ['api:access']);
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/complements', ['cle_idempotence' => $this->key, 'items' => [['article_id' => $this->article->id, 'quantity' => 1]]])->assertCreated();
+    postOrderAsServer('/api/v1/orders/' . $this->order->id . '/complements', ['cle_idempotence' => $this->key, 'items' => [['article_id' => $this->article->id, 'quantity' => 1]]], $this->orderServer)->assertCreated();
     $this->getJson('/api/v1/orders/' . $this->order->id)->assertJsonPath('total', 3000)->assertJsonPath('solde', '2500.00');
     expect($this->order->fresh()->status)->toBe('pending');
 });
@@ -219,7 +221,7 @@ it('backfills open historical orders once without changing amounts stock or hist
 });
 
 it('hides cancelled orders from kitchen and refuses their remaining preparation actions', function (): void {
-    issueKitchenBon($this->batch, $this->admin);
+    issueKitchenBon($this->batch, $this->cashier);
     $this->order->update(['status' => 'cancelled']);
     Sanctum::actingAs($this->kitchen, ['api:access']);
     $this->getJson('/api/v1/kitchen')->assertJsonCount(0, 'data');
@@ -227,5 +229,5 @@ it('hides cancelled orders from kitchen and refuses their remaining preparation 
 });
 
 it('preserves a comment containing the character zero when validating a complement', function (): void {
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/complements', ['cle_idempotence' => $this->key, 'items' => [['article_id' => $this->article->id, 'quantity' => 1, 'commentaire' => '0']]])->assertCreated()->assertJsonPath('items.0.commentaire', '0');
+    postOrderAsServer('/api/v1/orders/' . $this->order->id . '/complements', ['cle_idempotence' => $this->key, 'items' => [['article_id' => $this->article->id, 'quantity' => 1, 'commentaire' => '0']]], $this->orderServer)->assertCreated()->assertJsonPath('items.0.commentaire', '0');
 });

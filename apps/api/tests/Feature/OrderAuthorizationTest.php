@@ -53,7 +53,7 @@ it('allows operational reads while restricting creation by role', function (stri
         expect($this->article->fresh()->stock)->toBe(10);
         $this->assertDatabaseCount('orders', 2);
     }
-})->with([['admin', true, true], ['caissier', true, true], ['superviseur', true, false], ['user', false, false]]);
+})->with([['admin', true, false], ['caissier', true, false], ['superviseur', true, false], ['user', false, false]]);
 it('does not send a queued order under another users identity', function (): void {
     Sanctum::actingAs($this->server, ['api:access']);
     $this->postJson('/api/v1/orders', [...$this->payload, 'owner_id' => $this->other->id])->assertUnprocessable()->assertJsonValidationErrors('owner_id');

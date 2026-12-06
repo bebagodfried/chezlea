@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getCatalog } from "@/lib/ordering";
+import { canCreateOrders } from "@/lib/roles";
 import { getSessionUser } from "@/lib/session";
 import { TablesClient } from "./tables-client";
 
@@ -28,8 +29,13 @@ async function TablesContent() {
   return (
     <TablesClient
       initialTables={tables}
+      canCreateOrder={
+        session.kind === "authenticated" && canCreateOrders(session.user.roles)
+      }
       canManage={
-        session.kind === "authenticated" && session.user.roles.includes("admin")
+        session.kind === "authenticated" &&
+        session.user.roles.includes("admin") &&
+        !session.user.roles.includes("superviseur")
       }
     />
   );

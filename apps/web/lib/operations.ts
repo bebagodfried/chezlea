@@ -14,6 +14,7 @@ export type StockArticle = {
   stock: number | null;
 };
 export type Inventory = {
+  can_manage: boolean;
   summary: { tracked: number; untracked: number; low: number; out: number };
   articles: PageData<StockArticle>;
   movements: PageData<{
@@ -45,6 +46,8 @@ export type CashBalance = {
   >;
 };
 export type CashSession = {
+  user_id?: number;
+  cashier?: string;
   bilan?: CashBalance;
   bilan_cloture?: CashBalance | null;
   montant_attendu?: string | null;
@@ -59,6 +62,7 @@ export type CashSession = {
   cloturee_le?: string | null;
 };
 export type CashData = {
+  can_manage: boolean;
   policy?: CashPolicy;
   can_configure?: boolean;
   decaissements?: {
@@ -86,6 +90,8 @@ export type CashData = {
   current: CashSession | null;
   sessions: CashSession[];
   encaissements: {
+    user_id?: number;
+    cashier?: string;
     id: number;
     uuid: string;
     montant_recu: string | null;

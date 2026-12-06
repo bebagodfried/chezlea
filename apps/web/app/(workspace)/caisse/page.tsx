@@ -29,7 +29,7 @@ async function Content({ searchParams }: Props) {
         variant="error"
         message={
           cash.status === 403
-            ? "La caisse est réservée aux administrateurs et aux caissiers."
+            ? "La caisse est réservée aux administrateurs, caissiers et superviseurs."
             : (cash.message ?? "Impossible de charger la caisse.")
         }
       />

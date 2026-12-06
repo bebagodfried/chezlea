@@ -100,7 +100,7 @@ class CorrectionService
                 $locked->update(['status' => 'cancelled']);
             }
             if ($locked->status === 'pending' && OrderBalance::summary($locked)['due'] === 0) {
-                $this->settlement->settle($locked, (int) $actor->id);
+                $this->settlement->settleAfterCancellation($locked, (int) $actor->id);
             }
             $this->audit('commande.annulee', $event, $actor, $reason, ['status' => $beforeStatus]);
             SyncOutbox::record('order.cancelled', $locked, ['annulation_uuid' => $event->uuid, 'montant' => $event->montant, 'motif' => $reason], (int) $actor->id);
@@ -111,6 +111,7 @@ class CorrectionService
 
     public function refund(Paiement $source, User $actor, int $sessionId, string $amount, string $reason, string $key): Remboursement
     {
+        throw_unless($actor->canOperateCash(), \Illuminate\Auth\Access\AuthorizationException::class);
         Gate::forUser($actor)->authorize('corrections.manage');
 
         return $this->execute(Remboursement::class, $key, function () use ($source, $actor, $sessionId, $amount, $reason, $key): Remboursement {
@@ -151,6 +152,7 @@ class CorrectionService
 
     public function outflow(User $actor, int $sessionId, string $amount, string $category, string $reason, ?string $reference, string $key): Decaissement
     {
+        throw_unless($actor->canOperateCash(), \Illuminate\Auth\Access\AuthorizationException::class);
         Gate::forUser($actor)->authorize('cash.manage');
 
         return $this->execute(Decaissement::class, $key, function () use ($actor, $sessionId, $amount, $category, $reason, $reference, $key): Decaissement {

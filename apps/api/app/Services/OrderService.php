@@ -27,6 +27,7 @@ class OrderService
      */
     public function create(array $data, User $server): array
     {
+        throw_unless($server->canTakeOrders(), \Illuminate\Auth\Access\AuthorizationException::class);
         Gate::forUser($server)->authorize('orders.create');
         $items = $this->canonicalItems($data['items']);
         usort($items, fn (array $a, array $b): int => $a['article_id'] <=> $b['article_id']);
@@ -92,6 +93,7 @@ class OrderService
      */
     public function complement(Order $order, array $data, User $server): array
     {
+        throw_unless($server->canTakeOrders(), \Illuminate\Auth\Access\AuthorizationException::class);
         Gate::forUser($server)->authorize('orders.complement', $order);
         $items       = $this->canonicalItems($data['items']);
         $comment     = $data['commentaire'] ?? null;

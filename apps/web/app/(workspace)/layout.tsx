@@ -10,6 +10,7 @@ import { HeaderActions } from "@/components/workspace/header-actions";
 import { WorkspaceNavigation } from "@/components/workspace/navigation";
 import { apiFetch } from "@/lib/api";
 import type { CashData } from "@/lib/operations";
+import { canManageCash } from "@/lib/roles";
 import { getSessionUser } from "@/lib/session";
 
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
@@ -48,7 +49,7 @@ async function WorkspaceShell({ children }: { children: ReactNode }) {
       </div>
     );
   const { user } = session;
-  const isCashier = user.roles.includes("caissier");
+  const isCashier = canManageCash(user.roles);
   if (isCashier) {
     const cash = await apiFetch<CashData>("/caisse", { token: session.token });
     if (!cash.ok || !cash.data || !cash.data.current)

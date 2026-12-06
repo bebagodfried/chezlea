@@ -118,8 +118,8 @@ it('allows supervisors to read reports without granting cash or catalog manageme
     $user->assignRole('superviseur');
     Sanctum::actingAs($user, ['api:access']);
     $this->getJson('/api/v1/reports/sales?period=month')->assertOk()->assertJsonStructure(['summary', 'articles', 'payments']);
-    $this->getJson('/api/v1/caisse')->assertForbidden();
-    $this->getJson('/api/v1/inventory')->assertForbidden();
+    $this->getJson('/api/v1/caisse')->assertOk()->assertJsonPath('can_manage', false);
+    $this->getJson('/api/v1/inventory')->assertOk()->assertJsonPath('can_manage', false);
     $this->postJson('/api/v1/articles', [])->assertForbidden();
     $this->postJson('/api/v1/tables', [])->assertForbidden();
 });

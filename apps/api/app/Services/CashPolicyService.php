@@ -28,6 +28,7 @@ class CashPolicyService
 
     public function update(User $actor, array $data): array
     {
+        throw_unless($actor->canOperateCash(), \Illuminate\Auth\Access\AuthorizationException::class);
         Gate::forUser($actor)->authorize('cash.configure');
         DB::transaction(function () use ($actor, $data): void {
             $before = self::current();

@@ -14,6 +14,8 @@ beforeEach(function (): void {
     $this->seed(Database\Seeders\RoleSeeder::class);
     $this->admin = User::factory()->create();
     $this->admin->assignRole('admin');
+    $this->orderServer = User::factory()->create();
+    $this->orderServer->assignRole('serveur');
     Sanctum::actingAs($this->admin, ['api:access']);
     $family        = Familly::query()->create(['name' => 'boisson', 'description' => '']);
     $this->payload = ['name' => 'Canette', 'price' => 500, 'familly_id' => $family->id];
@@ -28,7 +30,7 @@ it('preserves existing defaults and exposes configurable catalogue fields', func
 });
 
 it('audits and synchronizes catalogue changes without altering stock or old order lines', function (): void {
-    $id = $this->postJson('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $this->article->id, 'quantity' => 1]]])->assertCreated()->json('id');
+    $id = postOrderAsServer('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $this->article->id, 'quantity' => 1]]], $this->orderServer)->assertCreated()->json('id');
     $this->putJson('/api/v1/articles/' . $this->article->id, [...$this->payload, 'name' => 'Nouveau nom', 'price' => 800, 'active' => false, 'unit' => 'canette', 'stock_threshold' => 15])
         ->assertOk()->assertJsonPath('stock', 19)->assertJsonPath('active', false);
     $line = Order::query()->findOrFail($id)->orderItems()->firstOrFail();
@@ -47,9 +49,9 @@ it('audits and synchronizes catalogue changes without altering stock or old orde
 
 it('rejects inactive articles atomically even in a stale cart', function (): void {
     $inactive = Article::query()->create([...$this->payload, 'active' => false, 'stock' => 8]);
-    $this->postJson('/api/v1/orders', ['type' => 'a_emporter', 'items' => [
+    postOrderAsServer('/api/v1/orders', ['type' => 'a_emporter', 'items' => [
         ['article_id' => $this->article->id, 'quantity' => 1], ['article_id' => $inactive->id, 'quantity' => 1],
-    ]])->assertUnprocessable()->assertJsonValidationErrors('items');
+    ]], $this->orderServer)->assertUnprocessable()->assertJsonValidationErrors('items');
     expect($this->article->fresh()->stock)->toBe(20)->and($inactive->fresh()->stock)->toBe(8);
     $this->assertDatabaseCount('orders', 0);
     $this->assertDatabaseCount('bons_preparation', 0);
@@ -58,13 +60,13 @@ it('rejects inactive articles atomically even in a stale cart', function (): voi
 
 it('replays accepted orders and complements after deactivation but rejects new complements', function (): void {
     $data       = ['cle_idempotence' => (string) Str::uuid(), 'type' => 'a_emporter', 'items' => [['article_id' => $this->article->id, 'quantity' => 1]]];
-    $id         = $this->postJson('/api/v1/orders', $data)->assertCreated()->json('id');
+    $id         = postOrderAsServer('/api/v1/orders', $data, $this->orderServer)->assertCreated()->json('id');
     $complement = ['cle_idempotence' => (string) Str::uuid(), 'items' => $data['items']];
-    $this->postJson('/api/v1/orders/' . $id . '/complements', $complement)->assertSuccessful();
+    postOrderAsServer('/api/v1/orders/' . $id . '/complements', $complement, $this->orderServer)->assertSuccessful();
     $this->article->update(['active' => false]);
-    $this->postJson('/api/v1/orders', $data)->assertSuccessful()->assertJsonPath('id', $id);
-    $this->postJson('/api/v1/orders/' . $id . '/complements', $complement)->assertSuccessful();
-    $this->postJson('/api/v1/orders/' . $id . '/complements', [...$complement, 'cle_idempotence' => (string) Str::uuid()])->assertUnprocessable();
+    postOrderAsServer('/api/v1/orders', $data, $this->orderServer)->assertSuccessful()->assertJsonPath('id', $id);
+    postOrderAsServer('/api/v1/orders/' . $id . '/complements', $complement, $this->orderServer)->assertSuccessful();
+    postOrderAsServer('/api/v1/orders/' . $id . '/complements', [...$complement, 'cle_idempotence' => (string) Str::uuid()], $this->orderServer)->assertUnprocessable();
     expect($this->article->fresh()->stock)->toBe(18);
     $this->assertDatabaseCount('orders', 1);
     $this->assertDatabaseCount('bons_preparation', 2);

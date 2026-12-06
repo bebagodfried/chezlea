@@ -49,3 +49,21 @@ function something()
 {
     // ..
 }
+
+function postOrderAsServer(string $uri, array $payload, App\Models\User $server): Illuminate\Testing\TestResponse
+{
+    return postAsUser($uri, $payload, $server);
+}
+
+function postAsUser(string $uri, array $payload, App\Models\User $actor): Illuminate\Testing\TestResponse
+{
+    $original = Illuminate\Support\Facades\Auth::user();
+    Laravel\Sanctum\Sanctum::actingAs($actor, ['api:access']);
+    try {
+        return test()->postJson($uri, $payload);
+    } finally {
+        if ($original instanceof App\Models\User) {
+            Laravel\Sanctum\Sanctum::actingAs($original, ['api:access']);
+        }
+    }
+}

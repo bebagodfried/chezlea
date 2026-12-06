@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Alert } from "@/components/ui/alert";
 import { getCatalog } from "@/lib/ordering";
+import { canCreateOrders } from "@/lib/roles";
 import { getSessionUser } from "@/lib/session";
 import { CreateOrderClient } from "./create-order-client";
 
@@ -29,11 +30,7 @@ async function CreateOrderContent() {
   if (session.kind === "unverified") redirect("/verify-email");
   if (session.kind === "error")
     return <Alert variant="error" message={session.message} />;
-  if (
-    !session.user.roles.some((role) =>
-      ["admin", "caissier", "serveur"].includes(role),
-    )
-  )
+  if (!canCreateOrders(session.user.roles))
     return (
       <Alert
         variant="error"

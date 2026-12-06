@@ -21,14 +21,19 @@ beforeEach(function (): void {
     Spatie\Permission\Models\Role::findOrCreate('caissier', 'web');
     $this->admin = User::factory()->create();
     $this->admin->assignRole('admin');
+    $this->orderServer = User::factory()->create();
+    $this->orderServer->assignRole('serveur');
     Sanctum::actingAs($this->admin, ['api:access']);
     $family        = Familly::query()->create(['name' => 'boisson']);
     $this->a       = Article::query()->create(['name' => 'A', 'price' => 1000, 'familly_id' => $family->id, 'stock' => 10]);
     $this->b       = Article::query()->create(['name' => 'B', 'price' => 500, 'familly_id' => $family->id, 'stock' => 10]);
-    $id            = $this->postJson('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $this->a->id, 'quantity' => 1], ['article_id' => $this->b->id, 'quantity' => 1]]])->assertCreated()->json('id');
+    $id            = postOrderAsServer('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $this->a->id, 'quantity' => 1], ['article_id' => $this->b->id, 'quantity' => 1]]], $this->orderServer)->assertCreated()->json('id');
     $this->order   = Order::query()->findOrFail($id);
     $this->lines   = $this->order->orderItems()->orderBy('id')->get();
-    $this->session = app(CaisseService::class)->ouvrir($this->admin->id, '1000.00', '2026-12-05');
+    $this->cashier = User::factory()->create();
+    $this->cashier->assignRole('caissier');
+    Sanctum::actingAs($this->cashier, ['api:access']);
+    $this->session = app(CaisseService::class)->ouvrir($this->cashier->id, '1000.00', '2026-12-05');
 });
 
 function correctionPayment(string $amount = '1500.00', string $discount = '0', string $mode = 'especes'): array
@@ -47,17 +52,17 @@ function correctionRefund(string $amount): array
 it('cancels an unpaid line once with an explicit recoverable stock decision', function (bool $restore): void {
     $payload = correctionCancellation([$this->lines[0]->id], $restore);
     $url     = '/api/v1/orders/' . $this->order->id . '/cancellations';
-    $id      = $this->postJson($url, $payload)->assertCreated()->assertJsonPath('montant', '1000.00')->json('id');
-    $this->postJson($url, $payload)->assertCreated()->assertJsonPath('id', $id);
+    $id      = postAsUser($url, $payload, $this->admin)->assertCreated()->assertJsonPath('montant', '1000.00')->json('id');
+    postAsUser($url, $payload, $this->admin)->assertCreated()->assertJsonPath('id', $id);
     expect($this->a->fresh()->stock)->toBe($restore ? 10 : 9)->and($this->b->fresh()->stock)->toBe(9)->and($this->order->fresh()->total)->toBe(1500)->and(Annulation::query()->count())->toBe(1);
     $this->getJson('/api/v1/orders/' . $this->order->id)->assertJsonPath('solde', '500.00')->assertJsonPath('montant_annule', '1000.00')->assertJsonPath('a_rembourser', '0.00');
-    $this->postJson($url, [...$payload, 'restituer_stock' => ! $restore])->assertUnprocessable();
-    $this->postJson($url, [...$payload, 'cle_idempotence' => (string) Str::uuid()])->assertUnprocessable();
+    postAsUser($url, [...$payload, 'restituer_stock' => ! $restore], $this->admin)->assertUnprocessable();
+    postAsUser($url, [...$payload, 'cle_idempotence' => (string) Str::uuid()], $this->admin)->assertUnprocessable();
     expect(EvenementAudit::query()->where('action', 'commande.annulee')->count())->toBe(1);
 })->with([false, true]);
 
 it('collects only the retained lines after a partial cancellation and reports its reason', function (): void {
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id]))->assertCreated();
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id]), $this->admin)->assertCreated();
     $this->postJson('/api/v1/encaissements', correctionPayment('500.00'))->assertCreated();
     expect($this->order->fresh()->status)->toBe('paid');
     $this->getJson('/api/v1/reports/sales?period=today')->assertOk()->assertJsonPath('summary.net_revenue', '500.00')->assertJsonPath('cancellations.data.0.comment', 'Retour client confirmé');
@@ -66,7 +71,7 @@ it('collects only the retained lines after a partial cancellation and reports it
 it('allocates discounts exactly and refunds only the cancellation credit on the original payment', function (): void {
     $this->postJson('/api/v1/encaissements', correctionPayment('1350.00', '150'))->assertCreated();
     $source = Paiement::query()->where('nature', 'encaissement')->firstOrFail();
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id]))->assertCreated()->assertJsonPath('montant', '900.00');
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id]), $this->admin)->assertCreated()->assertJsonPath('montant', '900.00');
     $url = '/api/v1/paiements/' . $source->id . '/remboursements';
     $this->postJson($url, correctionRefund('900.01'))->assertUnprocessable();
     $payload = correctionRefund('899.99');
@@ -83,7 +88,7 @@ it('allocates discounts exactly and refunds only the cancellation credit on the 
 it('cancels a paid order without erasing its sale and original settlement records', function (): void {
     $this->postJson('/api/v1/encaissements', correctionPayment())->assertCreated();
     $source = Paiement::query()->firstOrFail();
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation())->assertCreated();
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation(), $this->admin)->assertCreated();
     $this->getJson('/api/v1/orders/' . $this->order->id)->assertJsonPath('status', 'cancelled')->assertJsonPath('solde', '0.00')->assertJsonPath('a_rembourser', '1500.00');
     $this->postJson('/api/v1/paiements/' . $source->id . '/remboursements', correctionRefund('1500.00'))->assertCreated()->assertJsonPath('mode', 'especes');
     $this->getJson('/api/v1/caisse')->assertJsonPath('current.attendu', '1000.00');
@@ -96,7 +101,7 @@ it('cancels a paid order without erasing its sale and original settlement record
 it('preserves the original payment mode and requires enough cash only for cash refunds', function (string $mode): void {
     $this->postJson('/api/v1/encaissements', correctionPayment(mode: $mode))->assertCreated();
     $source = Paiement::query()->firstOrFail();
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation())->assertCreated();
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation(), $this->admin)->assertCreated();
     $this->postJson('/api/v1/paiements/' . $source->id . '/remboursements', [...correctionRefund('1500.00'), 'mode' => 'especes'])->assertCreated()->assertJsonPath('mode', $mode);
     $this->getJson('/api/v1/caisse')->assertJsonPath('current.attendu', '1000.00');
 })->with(['especes', 'mobile_money', 'carte', 'autre']);
@@ -105,7 +110,7 @@ it('does not refund an uncorrected sale or a refund used as its own origin', fun
     $this->postJson('/api/v1/encaissements', correctionPayment())->assertCreated();
     $source = Paiement::query()->firstOrFail();
     $this->postJson('/api/v1/paiements/' . $source->id . '/remboursements', correctionRefund('1.00'))->assertUnprocessable();
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation())->assertCreated();
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation(), $this->admin)->assertCreated();
     $this->postJson('/api/v1/paiements/' . $source->id . '/remboursements', correctionRefund('1000.00'))->assertCreated();
     $refund = Paiement::query()->where('nature', 'remboursement')->firstOrFail();
     $this->postJson('/api/v1/paiements/' . $refund->id . '/remboursements', correctionRefund('1.00'))->assertUnprocessable();
@@ -114,13 +119,14 @@ it('does not refund an uncorrected sale or a refund used as its own origin', fun
 it('records refunds in the current cash session without changing an already closed reconciliation', function (): void {
     $this->postJson('/api/v1/encaissements', correctionPayment())->assertCreated();
     $source = Paiement::query()->firstOrFail();
-    app(CaisseService::class)->cloturer($this->session->id, $this->admin->id, '2500.00', null);
+    app(CaisseService::class)->cloturer($this->session->id, $this->cashier->id, '2500.00', null);
     $old           = $this->session->fresh();
-    $this->session = app(CaisseService::class)->ouvrir($this->admin->id, '1500.00', '2026-12-05');
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation())->assertCreated();
+    $this->session = app(CaisseService::class)->ouvrir($this->cashier->id, '1500.00', '2026-12-05');
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation(), $this->admin)->assertCreated();
     $payload = correctionRefund('1500.00');
     $this->postJson('/api/v1/paiements/' . $source->id . '/remboursements', $payload)->assertCreated();
-    app(CaisseService::class)->cloturer($this->session->id, $this->admin->id, '0.00', null);
+    app(CaisseService::class)->cloturer($this->session->id, $this->cashier->id, '0.00', null);
+    app(CaisseService::class)->ouvrir($this->cashier->id, '0.00', '2026-12-05');
     $this->postJson('/api/v1/paiements/' . $source->id . '/remboursements', $payload)->assertCreated();
     expect($old->fresh()->montant_attendu)->toBe('2500.00')->and($old->fresh()->bilan_cloture)->toBe($old->bilan_cloture)->and($old->fresh()->ecart)->toBe('0.00');
     expect($this->session->fresh()->bilan_cloture['remboursements_especes'])->toBe('1500.00')->and($this->session->fresh()->ecart)->toBe('0.00');
@@ -133,12 +139,13 @@ it('records reasoned cash outflows once and incorporates them into reconciliatio
     $this->postJson('/api/v1/decaissements', [...$payload, 'montant' => '100.00'])->assertUnprocessable();
     $this->postJson('/api/v1/decaissements', [...$payload, 'montant' => '800.00', 'cle_idempotence' => (string) Str::uuid()])->assertUnprocessable();
     $this->getJson('/api/v1/caisse')->assertJsonPath('current.attendu', '799.75')->assertJsonPath('current.bilan.decaissements', '200.25');
-    app(CaisseService::class)->cloturer($this->session->id, $this->admin->id, '799.75', null);
+    app(CaisseService::class)->cloturer($this->session->id, $this->cashier->id, '799.75', null);
     expect($this->session->fresh()->montant_attendu)->toBe('799.75')->and($this->session->fresh()->ecart)->toBe('0.00')->and(Decaissement::query()->count())->toBe(1);
+    app(CaisseService::class)->ouvrir($this->cashier->id, '799.75', '2026-12-05');
     $this->postJson('/api/v1/decaissements', $payload)->assertCreated();
 });
 
-it('allows only administrators to configure modes partial payments and discounts without changing past payments', function (): void {
+it('allows only cashiers to configure modes partial payments and discounts without changing past payments', function (): void {
     $policy = ['modes' => ['especes' => true, 'mobile_money' => false, 'carte' => false, 'autre' => false], 'partial_payments' => false, 'discounts' => false];
     $this->postJson('/api/v1/caisse/policy', $policy)->assertOk()->assertJsonPath('partial_payments', false);
     $this->postJson('/api/v1/encaissements', correctionPayment('500.00'))->assertUnprocessable();
@@ -156,12 +163,12 @@ it('allows only administrators to configure modes partial payments and discounts
 
 it('keeps cent precision through repeated fractional refunds', function (): void {
     $article     = Article::query()->create(['name' => 'Petit prix', 'price' => 1, 'familly_id' => $this->a->familly_id]);
-    $id          = $this->postJson('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $article->id, 'quantity' => 1]]])->assertCreated()->json('id');
+    $id          = postOrderAsServer('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $article->id, 'quantity' => 1]]], $this->orderServer)->assertCreated()->json('id');
     $this->order = Order::query()->findOrFail($id);
     $this->lines = $this->order->orderItems()->get();
     $this->postJson('/api/v1/encaissements', correctionPayment('0.30', '0.70'))->assertCreated();
     $source = Paiement::query()->where('order_id', $id)->firstOrFail();
-    $this->postJson('/api/v1/orders/' . $id . '/cancellations', correctionCancellation())->assertCreated()->assertJsonPath('montant', '0.30');
+    postAsUser('/api/v1/orders/' . $id . '/cancellations', correctionCancellation(), $this->admin)->assertCreated()->assertJsonPath('montant', '0.30');
     foreach (range(1, 3) as $index) {
         $this->postJson('/api/v1/paiements/' . $source->id . '/remboursements', correctionRefund('0.10'))->assertCreated();
     }
@@ -172,7 +179,8 @@ it('rejects correction and cash operations from accounts without operational rig
     $user = User::factory()->create();
     $user->assignRole($role);
     Sanctum::actingAs($user, ['api:access']);
-    $this->getJson('/api/v1/corrections')->assertForbidden();
+    $response = $this->getJson('/api/v1/corrections');
+    $role === 'superviseur' ? $response->assertOk() : $response->assertForbidden();
     $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', [])->assertForbidden();
     $this->postJson('/api/v1/decaissements', [])->assertForbidden();
     $this->postJson('/api/v1/caisse/policy', [])->assertForbidden();
@@ -180,19 +188,20 @@ it('rejects correction and cash operations from accounts without operational rig
 
 it('rolls back cancellation stock compensation and ledger records together when traceability fails', function (): void {
     Illuminate\Support\Facades\DB::table('settings')->where('key', 'sync_source_uuid')->update(['value' => 'invalid-source']);
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation(restore: true))->assertStatus(500);
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation(restore: true), $this->admin)->assertStatus(500);
     expect($this->a->fresh()->stock)->toBe(9)->and($this->b->fresh()->stock)->toBe(9)->and($this->lines[0]->fresh()->status)->toBe('pending')->and($this->order->fresh()->status)->toBe('pending');
     $this->assertDatabaseCount('annulations', 0);
 });
 
 it('rejects foreign order lines and foreign cash sessions without altering their records', function (): void {
-    $id   = $this->postJson('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $this->a->id, 'quantity' => 1]]])->assertCreated()->json('id');
+    $id   = postOrderAsServer('/api/v1/orders', ['type' => 'a_emporter', 'items' => [['article_id' => $this->a->id, 'quantity' => 1]]], $this->orderServer)->assertCreated()->json('id');
     $line = Order::query()->findOrFail($id)->orderItems()->firstOrFail();
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id, $line->id], true))->assertUnprocessable();
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id, $line->id], true), $this->admin)->assertUnprocessable();
     $this->postJson('/api/v1/encaissements', correctionPayment())->assertCreated();
     $source = Paiement::query()->where('order_id', $this->order->id)->firstOrFail();
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation())->assertCreated();
-    $other   = User::factory()->create();
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation(), $this->admin)->assertCreated();
+    $other = User::factory()->create();
+    $other->assignRole('caissier');
     $session = app(CaisseService::class)->ouvrir($other->id, '1000.00', '2026-12-05');
     $this->postJson('/api/v1/paiements/' . $source->id . '/remboursements', [...correctionRefund('100.00'), 'session_caisse_id' => $session->id])->assertUnprocessable();
     $this->assertDatabaseCount('remboursements', 0);
@@ -201,29 +210,31 @@ it('rejects foreign order lines and foreign cash sessions without altering their
 it('updates the kitchen to show only retained lines and removes fully cancelled batches', function (): void {
     $batch = $this->order->preparations()->firstOrFail();
     $this->postJson('/api/v1/preparations/' . $batch->id . '/issue', ['cle_idempotence' => (string) Str::uuid()])->assertOk();
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id]))->assertCreated();
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id]), $this->admin)->assertCreated();
+    Sanctum::actingAs($this->admin, ['api:access']);
     $this->getJson('/api/v1/kitchen')->assertJsonCount(1, 'data.0.items')->assertJsonPath('data.0.items.0.name', 'B');
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[1]->id]))->assertCreated();
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[1]->id]), $this->admin)->assertCreated();
+    Sanctum::actingAs($this->admin, ['api:access']);
     $this->getJson('/api/v1/kitchen')->assertJsonCount(0, 'data');
 });
 
 it('settles a retained balance covered by an earlier partial payment without recording another payment', function (): void {
     $this->postJson('/api/v1/encaissements', correctionPayment('500.00'))->assertCreated();
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id]))->assertCreated();
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id]), $this->admin)->assertCreated();
     expect($this->order->fresh()->status)->toBe('paid');
     $this->getJson('/api/v1/orders/' . $this->order->id)->assertJsonPath('solde', '0.00')->assertJsonPath('a_rembourser', '0.00');
     $this->assertDatabaseCount('paiements', 1);
 });
 
 it('keeps cancelled credit fixed when a later complement and discount are added to the open order', function (): void {
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id]))->assertCreated();
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/complements', ['cle_idempotence' => (string) Str::uuid(), 'items' => [['article_id' => $this->b->id, 'quantity' => 1]]])->assertCreated();
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id]), $this->admin)->assertCreated();
+    postOrderAsServer('/api/v1/orders/' . $this->order->id . '/complements', ['cle_idempotence' => (string) Str::uuid(), 'items' => [['article_id' => $this->b->id, 'quantity' => 1]]], $this->orderServer)->assertCreated();
     $this->getJson('/api/v1/orders/' . $this->order->id)->assertJsonPath('total', 2000)->assertJsonPath('montant_annule', '1000.00')->assertJsonPath('solde', '1000.00');
     $this->postJson('/api/v1/encaissements', correctionPayment('990.00', '10'))->assertCreated()->assertJsonPath('details.0.annule', '1000.00');
     $this->getJson('/api/v1/reports/sales?period=today')->assertJsonPath('summary.net_revenue', '990.00');
 });
 
-it('keeps cash configuration after rerunning its data migration and forbids cashier changes', function (): void {
+it('keeps cash configuration after rerunning its data migration and allows cashier changes', function (): void {
     $policy = ['modes' => ['especes' => true, 'mobile_money' => false, 'carte' => false, 'autre' => false], 'partial_payments' => false, 'discounts' => false];
     $this->postJson('/api/v1/caisse/policy', $policy)->assertOk();
     (require database_path('migrations/2026_12_05_163636_seed_cash_policy_settings.php'))->up();
@@ -232,7 +243,7 @@ it('keeps cash configuration after rerunning its data migration and forbids cash
     $cashier->assignRole('caissier');
     app(CaisseService::class)->ouvrir($cashier->id, '0.00', '2026-12-05');
     Sanctum::actingAs($cashier, ['api:access']);
-    $this->postJson('/api/v1/caisse/policy', $policy)->assertForbidden();
+    $this->postJson('/api/v1/caisse/policy', $policy)->assertOk();
     $this->getJson('/api/v1/corrections')->assertOk();
 });
 
@@ -254,7 +265,7 @@ it('forbids cashiers from cancelling open or paid orders through the API and the
 it('lets a cashier refund a payment after an administrator has cancelled the order', function (): void {
     $this->postJson('/api/v1/encaissements', correctionPayment())->assertCreated();
     $source = Paiement::query()->where('nature', 'encaissement')->firstOrFail();
-    $this->postJson('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation())->assertCreated();
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation(), $this->admin)->assertCreated();
     $cashier = User::factory()->create();
     $cashier->assignRole('caissier');
     $this->session = app(CaisseService::class)->ouvrir($cashier->id, '1500.00', '2026-12-05');

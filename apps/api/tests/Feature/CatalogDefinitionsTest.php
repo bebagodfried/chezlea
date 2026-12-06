@@ -16,6 +16,8 @@ beforeEach(function (): void {
     $this->seed(Database\Seeders\RoleSeeder::class);
     $this->admin = User::factory()->create();
     $this->admin->assignRole('admin');
+    $this->orderServer = User::factory()->create();
+    $this->orderServer->assignRole('serveur');
     Sanctum::actingAs($this->admin, ['api:access']);
     $this->family       = Familly::query()->create(['name' => 'boisson']);
     $this->article      = Article::query()->create(['name' => 'Canette', 'price' => 500, 'familly_id' => $this->family->id, 'stock' => 10]);
@@ -38,13 +40,13 @@ it('creates edits and reactivates families without detaching articles', function
 });
 
 it('blocks new lines in inactive families but preserves accepted retries and historical orders', function (): void {
-    $id = $this->postJson('/api/v1/orders', $this->orderPayload)->assertCreated()->json('id');
+    $id = postOrderAsServer('/api/v1/orders', $this->orderPayload, $this->orderServer)->assertCreated()->json('id');
     $this->putJson('/api/v1/families/' . $this->family->id, ['name' => 'boisson', 'active' => false])->assertOk();
     $this->getJson('/api/v1/articles?active=1')->assertOk()->assertJsonCount(0);
     $this->getJson('/api/v1/articles')->assertOk()->assertJsonCount(1);
-    $this->postJson('/api/v1/orders', [...$this->orderPayload, 'cle_idempotence' => (string) Str::uuid()])->assertUnprocessable()->assertJsonValidationErrors('items');
-    $this->postJson('/api/v1/orders/' . $id . '/complements', ['cle_idempotence' => (string) Str::uuid(), 'items' => $this->orderPayload['items']])->assertUnprocessable();
-    $this->postJson('/api/v1/orders', $this->orderPayload)->assertSuccessful()->assertJsonPath('id', $id);
+    postOrderAsServer('/api/v1/orders', [...$this->orderPayload, 'cle_idempotence' => (string) Str::uuid()], $this->orderServer)->assertUnprocessable()->assertJsonValidationErrors('items');
+    postOrderAsServer('/api/v1/orders/' . $id . '/complements', ['cle_idempotence' => (string) Str::uuid(), 'items' => $this->orderPayload['items']], $this->orderServer)->assertUnprocessable();
+    postOrderAsServer('/api/v1/orders', $this->orderPayload, $this->orderServer)->assertSuccessful()->assertJsonPath('id', $id);
     $this->getJson('/api/v1/orders/' . $id)->assertOk();
     expect($this->article->fresh()->stock)->toBe(9);
     $this->assertDatabaseCount('orders', 1);
@@ -53,17 +55,17 @@ it('blocks new lines in inactive families but preserves accepted retries and his
 });
 
 it('renames and disables tables while retaining their identity and existing orders', function (): void {
-    $id   = $this->postJson('/api/v1/orders', $this->orderPayload)->assertCreated()->json('id');
+    $id   = postOrderAsServer('/api/v1/orders', $this->orderPayload, $this->orderServer)->assertCreated()->json('id');
     $uuid = $this->table->uuid;
     $this->putJson('/api/v1/tables/' . $this->table->id, ['label' => 'Terrasse 1', 'description' => 'Extérieur', 'active' => false])->assertOk()->assertJsonPath('uuid', $uuid)->assertJsonPath('active', false)->assertJsonPath('label', 'Terrasse 1');
     expect(Order::query()->findOrFail($id)->table_id)->toBe($this->table->id);
-    $this->postJson('/api/v1/orders', [...$this->orderPayload, 'cle_idempotence' => (string) Str::uuid()])->assertUnprocessable()->assertJsonValidationErrors('table_id');
-    $this->postJson('/api/v1/orders', $this->orderPayload)->assertSuccessful()->assertJsonPath('id', $id);
-    $this->postJson('/api/v1/orders/' . $id . '/complements', ['cle_idempotence' => (string) Str::uuid(), 'items' => $this->orderPayload['items']])->assertSuccessful();
+    postOrderAsServer('/api/v1/orders', [...$this->orderPayload, 'cle_idempotence' => (string) Str::uuid()], $this->orderServer)->assertUnprocessable()->assertJsonValidationErrors('table_id');
+    postOrderAsServer('/api/v1/orders', $this->orderPayload, $this->orderServer)->assertSuccessful()->assertJsonPath('id', $id);
+    postOrderAsServer('/api/v1/orders/' . $id . '/complements', ['cle_idempotence' => (string) Str::uuid(), 'items' => $this->orderPayload['items']], $this->orderServer)->assertSuccessful();
     $this->getJson('/api/v1/tables')->assertOk()->assertJsonCount(1);
     $this->assertDatabaseHas('evenements_audit', ['action' => 'table.modifiee', 'objet_uuid' => $uuid]);
     $this->putJson('/api/v1/tables/' . $this->table->id, ['label' => 'Terrasse 1', 'active' => true])->assertOk();
-    $this->postJson('/api/v1/orders', [...$this->orderPayload, 'cle_idempotence' => (string) Str::uuid()])->assertCreated();
+    postOrderAsServer('/api/v1/orders', [...$this->orderPayload, 'cle_idempotence' => (string) Str::uuid()], $this->orderServer)->assertCreated();
 });
 
 it('does not create duplicate audit or outbox events for unchanged updates', function (): void {

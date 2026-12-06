@@ -10,12 +10,16 @@ use App\Models\SessionCaisse;
 use App\Models\User;
 use App\Support\Montant;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class CaisseService
 {
     public function ouvrir(int $userId, string $fond, string $date): SessionCaisse
     {
+        $actor = User::query()->findOrFail($userId);
+        throw_unless($actor->canOperateCash(), \Illuminate\Auth\Access\AuthorizationException::class);
+        Gate::forUser($actor)->authorize('cash.manage');
         /** @var SessionCaisse $result */
         $result = DB::transaction(function () use ($userId, $fond, $date): SessionCaisse {
             User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
@@ -39,6 +43,9 @@ class CaisseService
 
     public function verrouiller(int $sessionId, int $userId): SessionCaisse
     {
+        $actor = User::query()->findOrFail($userId);
+        throw_unless($actor->canOperateCash(), \Illuminate\Auth\Access\AuthorizationException::class);
+        Gate::forUser($actor)->authorize('cash.manage');
         $session = SessionCaisse::query()->whereKey($sessionId)->lockForUpdate()->first();
         if (! $session instanceof SessionCaisse || $session->getAttribute('user_id') !== $userId || $session->getAttribute('cloturee_le') !== null) {
             throw ValidationException::withMessages(['session_caisse_id' => 'Ouvrez votre caisse avant d’encaisser.']);

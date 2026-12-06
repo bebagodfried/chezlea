@@ -10,7 +10,7 @@ class CorrectionQueryRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('corrections.manage') ?? false;
+        return $this->user()?->can('corrections.view') ?? false;
     }
 
     public function rules(): array

@@ -22,10 +22,12 @@ import type { CorrectionOrder } from "@/lib/ordering";
 export function CorrectionCard({
   order,
   sessionId,
+  canRefund = false,
   canCancel,
 }: {
   order: CorrectionOrder;
   sessionId?: number;
+  canRefund?: boolean;
   canCancel: boolean;
 }) {
   const [cancelling, setCancelling] = useState(false);
@@ -175,39 +177,41 @@ export function CorrectionCard({
             </DialogContent>
           </Dialog>
         )}
-        <Dialog open={refunding} onOpenChange={setRefunding}>
-          <DialogTrigger
-            render={
-              <Button
-                variant="outline"
-                disabled={!sessionId || Number(order.a_rembourser ?? 0) <= 0}
-              />
-            }
-          >
-            Rembourser
-          </DialogTrigger>
-          <DialogContent>
-            <DialogTitle>Rembourser — commande #{order.id}</DialogTitle>
-            <DialogDescription>
-              Le montant est limité au trop-perçu et au paiement choisi. Le
-              remboursement utilise le même mode de règlement que ce paiement.
-            </DialogDescription>
-            {sessionId && (
-              <RefundForm
-                order={order}
-                sessionId={sessionId}
-                onSuccess={() => {
-                  setRefunding(false);
-                  setNotice(
-                    "Remboursement enregistré et rattaché au paiement d’origine.",
-                  );
-                }}
-              />
-            )}
-          </DialogContent>
-        </Dialog>
+        {canRefund && (
+          <Dialog open={refunding} onOpenChange={setRefunding}>
+            <DialogTrigger
+              render={
+                <Button
+                  variant="outline"
+                  disabled={!sessionId || Number(order.a_rembourser ?? 0) <= 0}
+                />
+              }
+            >
+              Rembourser
+            </DialogTrigger>
+            <DialogContent>
+              <DialogTitle>Rembourser — commande #{order.id}</DialogTitle>
+              <DialogDescription>
+                Le montant est limité au trop-perçu et au paiement choisi. Le
+                remboursement utilise le même mode de règlement que ce paiement.
+              </DialogDescription>
+              {sessionId && (
+                <RefundForm
+                  order={order}
+                  sessionId={sessionId}
+                  onSuccess={() => {
+                    setRefunding(false);
+                    setNotice(
+                      "Remboursement enregistré et rattaché au paiement d’origine.",
+                    );
+                  }}
+                />
+              )}
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
-      {!sessionId && Number(order.a_rembourser ?? 0) > 0 && (
+      {canRefund && !sessionId && Number(order.a_rembourser ?? 0) > 0 && (
         <p className="text-sm text-muted-foreground">
           Démarrez votre session depuis{" "}
           <Link className="underline" href="/caisse">

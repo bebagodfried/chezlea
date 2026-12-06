@@ -26,6 +26,8 @@ class EncaissementService
      */
     public function encaisser(int $userId, int $sessionId, array $orderIds, string $amount, string $remise, string $mode, string $key, ?string $received = null): Encaissement
     {
+        $actor = \App\Models\User::query()->findOrFail($userId);
+        throw_unless($actor->canOperateCash(), \Illuminate\Auth\Access\AuthorizationException::class);
         sort($orderIds);
         $remiseCentimes = Montant::centimes($remise);
         $amountCentimes = Montant::centimes($amount);

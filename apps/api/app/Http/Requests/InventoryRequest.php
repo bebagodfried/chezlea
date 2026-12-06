@@ -11,7 +11,7 @@ class InventoryRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('inventory.manage') ?? false;
+        return $this->user()?->can('inventory.view') ?? false;
     }
 
     public function rules(): array

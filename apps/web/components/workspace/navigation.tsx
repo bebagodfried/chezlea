@@ -24,6 +24,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { canCreateOrders } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -49,13 +50,13 @@ const links = [
     href: "/inventory",
     label: "Inventaire",
     icon: Warehouse,
-    roles: ["admin"],
+    roles: ["admin", "superviseur"],
   },
   {
     href: "/caisse",
     label: "Caisse",
     icon: Wallet,
-    roles: ["admin", "caissier"],
+    roles: ["admin", "caissier", "superviseur"],
   },
   {
     href: "/dashboard",
@@ -107,7 +108,7 @@ const creationActions = [
     section: "/orders",
     href: "/orders/create",
     label: "Nouvelle commande",
-    roles: ["admin", "caissier", "serveur"],
+    roles: ["serveur"],
   },
 ];
 export function WorkspaceNavigation({ roles }: { roles: string[] }) {
@@ -117,6 +118,8 @@ export function WorkspaceNavigation({ roles }: { roles: string[] }) {
       (pathname === action.section ||
         pathname.startsWith(`${action.section}/`)) &&
       pathname !== action.href &&
+      (action.section !== "/orders" || canCreateOrders(roles)) &&
+      !roles.includes("superviseur") &&
       action.roles.some((role) => roles.includes(role)),
   );
   const [more, setMore] = useState(false);

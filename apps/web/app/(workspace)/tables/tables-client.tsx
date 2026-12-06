@@ -21,9 +21,11 @@ import type { Table } from "@/lib/ordering";
 export function TablesClient({
   initialTables,
   canManage = false,
+  canCreateOrder = false,
 }: {
   initialTables: Table[];
   canManage?: boolean;
+  canCreateOrder?: boolean;
 }) {
   const router = useRouter();
   const [tables, setTables] = useState(initialTables);
@@ -58,6 +60,7 @@ export function TablesClient({
   const visible = sorted.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   function selectTable(id: number) {
+    if (!canCreateOrder) return;
     writeSelectedTableId(id);
     router.push("/orders/create");
   }
@@ -93,7 +96,7 @@ export function TablesClient({
               <Button
                 variant="ghost"
                 className="h-auto min-w-0 flex-1 justify-start gap-3 p-0 text-left hover:bg-transparent hover:text-primary"
-                disabled={table.active === false}
+                disabled={table.active === false || !canCreateOrder}
                 onClick={() => selectTable(table.id)}
                 title={`Passer commande : ${table.label}`}
               >

@@ -31,10 +31,11 @@ class CaisseController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $userId   = (int) $request->user()->id;
-        $current  = SessionCaisse::query()->where('user_id', $userId)->whereNull('cloturee_le')->first();
-        $sessions = SessionCaisse::query()->where('user_id', $userId)->latest('id')->limit(30)->get();
-        $closures = EvenementAudit::query()
+        $canManage = $request->user()->canOperateCash();
+        $userId    = (int) $request->user()->id;
+        $current   = $canManage ? SessionCaisse::query()->where('user_id', $userId)->whereNull('cloturee_le')->first() : null;
+        $sessions  = SessionCaisse::query()->when($canManage, fn ($query) => $query->where('user_id', $userId))->latest('id')->limit(30)->get();
+        $closures  = EvenementAudit::query()
             ->where('action', 'caisse.cloturee')
             ->where('objet_type', 'session_caisse')
             ->whereIn('objet_uuid', $sessions->pluck('uuid'))
@@ -42,13 +43,16 @@ class CaisseController extends Controller
             ->get()->keyBy('objet_uuid');
         $motifs        = $closures->map(fn (EvenementAudit $event) => $event->motif);
         $bilan         = $current ? $this->caisse->bilan($current) : null;
-        $encaissements = Encaissement::query()->where('user_id', $userId)->latest('id')->limit(50)->get();
+        $encaissements = Encaissement::query()->when($canManage, fn ($query) => $query->where('user_id', $userId))->latest('id')->limit(50)->get();
+
+        $cashiers = User::withTrashed()->whereIn('id', $sessions->pluck('user_id')->merge($encaissements->pluck('user_id'))->unique())->pluck('username', 'id');
 
         return new JsonResponse([
+            'can_manage'     => $canManage,
             'policy'         => CashPolicyService::current(),
-            'can_configure'  => $request->user()->can('cash.configure'),
-            'decaissements'  => Decaissement::query()->where('user_id', $userId)->latest('id')->limit(50)->get(),
-            'remboursements' => Remboursement::query()->where('user_id', $userId)->latest('id')->limit(50)->get(),
+            'can_configure'  => $canManage && $request->user()->can('cash.configure'),
+            'decaissements'  => Decaissement::query()->when($canManage, fn ($query) => $query->where('user_id', $userId))->latest('id')->limit(50)->get(),
+            'remboursements' => Remboursement::query()->when($canManage, fn ($query) => $query->where('user_id', $userId))->latest('id')->limit(50)->get(),
             'today'          => now()->toDateString(),
             'current'        => $current ? [
                 'id'                  => $current->getKey(),
@@ -60,6 +64,7 @@ class CaisseController extends Controller
             ] : null,
             'sessions' => $sessions->map(fn (SessionCaisse $s) => [
                 'id'                  => $s->getKey(),
+                'user_id'             => $s->user_id, 'cashier' => $cashiers->get($s->user_id, 'Compte indisponible'),
                 'date_operationnelle' => $s->getAttribute('date_operationnelle')?->format('Y-m-d'),
                 'fond_initial'        => (string) $s->getAttribute('fond_initial'),
                 'montant_attendu'     => $s->montant_attendu ?? ($closures->get($s->uuid)?->apres['attendu'] ?? null),
@@ -72,6 +77,7 @@ class CaisseController extends Controller
             ])->values(),
             'encaissements' => $encaissements->map(fn (Encaissement $e) => [
                 'id'             => $e->getKey(),
+                'user_id'        => $e->user_id, 'cashier' => $cashiers->get($e->user_id, 'Compte indisponible'),
                 'uuid'           => $e->getAttribute('uuid'),
                 'montant_recu'   => $e->montant_recu,
                 'monnaie_rendue' => $e->monnaie_rendue,
@@ -125,7 +131,7 @@ class CaisseController extends Controller
 
     public function receipt(Request $request, Encaissement $encaissement): Response
     {
-        abort_unless((int) $encaissement->user_id === (int) $request->user()->id || $request->user()->hasRole('admin'), 403);
+        abort_unless((int) $encaissement->user_id === (int) $request->user()->id, 403);
         $encaissement = Encaissement::query()->findOrFail($encaissement->getKey());
         $cashier      = User::query()->find($encaissement->getAttribute('user_id'));
         $details      = $encaissement->getAttribute('details') ?? [];

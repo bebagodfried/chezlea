@@ -10,7 +10,7 @@ class StoreComplementRequest extends StoreOrderRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('orders.complement', $this->route('order')) ?? false;
+        return ($this->user()?->canTakeOrders() ?? false) && $this->user()->can('orders.complement', $this->route('order'));
     }
 
     public function rules(): array

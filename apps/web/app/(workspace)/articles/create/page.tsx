@@ -18,7 +18,12 @@ export default function Page() {
 async function Content() {
   const session = await getSessionUser();
   if (session.kind !== "authenticated") redirect("/login");
-  if (!session.user.roles.includes("admin"))
+  if (
+    !(
+      session.user.roles.includes("admin") &&
+      !session.user.roles.includes("superviseur")
+    )
+  )
     return (
       <Alert variant="error" message="Création réservée aux administrateurs." />
     );

@@ -61,7 +61,9 @@ export function CashClient({
       <PageHeading
         actions={
           <div className="flex flex-wrap gap-2">
-            {!current && <OptionalCashSession today={cash.today} />}
+            {cash.can_manage && !current && (
+              <OptionalCashSession today={cash.today} />
+            )}
             <Button
               variant="outline"
               render={<Link href="/corrections" />}
@@ -81,6 +83,9 @@ export function CashClient({
       >
         Caisse
       </PageHeading>
+      {!cash.can_manage && (
+        <Alert message="Consultation des caisses en lecture seule." />
+      )}
       <CashPolicyDialog cash={cash} />
       {current?.bilan && <CashReconciliation balance={current.bilan} />}
       {current && <CashOutflow cash={cash} />}
@@ -268,19 +273,24 @@ export function CashClient({
         </>
       ) : null}
       <section className="grid min-w-0 gap-4">
-        <h2 className="text-xl font-semibold">Mes 50 derniers encaissements</h2>
+        <h2 className="text-xl font-semibold">
+          {cash.can_manage
+            ? "Mes 50 derniers encaissements"
+            : "50 derniers encaissements · toutes caisses"}
+        </h2>
         <div className="overflow-x-auto rounded-xl border bg-card">
           <table className="w-full min-w-[650px] text-left text-sm">
             <thead className="bg-muted">
               <tr>
                 {[
                   "Date",
+                  "Caissier",
                   "Commandes",
                   "Mode",
                   "Remise",
                   "Encaissé",
                   "Reçu / rendu",
-                  "Reçu",
+                  ...(cash.can_manage ? ["Reçu"] : []),
                 ].map((h) => (
                   <th className="p-3" key={h}>
                     {h}
@@ -294,6 +304,7 @@ export function CashClient({
                   <td className="p-3">
                     {e.encaisse_le.replace("T", " ").slice(0, 19)}
                   </td>
+                  <td className="p-3">{e.cashier ?? "—"}</td>
                   <td className="p-3">
                     {e.order_ids.map((id) => `#${id}`).join(", ")}
                   </td>
@@ -314,16 +325,18 @@ export function CashClient({
                       </>
                     )}
                   </td>
-                  <td className="p-3">
-                    <a
-                      className="text-primary underline"
-                      href={`/caisse/recu/${e.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Imprimer
-                    </a>
-                  </td>
+                  {cash.can_manage && (
+                    <td className="p-3">
+                      <a
+                        className="text-primary underline"
+                        href={`/caisse/recu/${e.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Imprimer
+                      </a>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -337,13 +350,18 @@ export function CashClient({
       </section>
       <CashCorrectionsHistory cash={cash} />
       <section className="grid min-w-0 gap-4">
-        <h2 className="text-xl font-semibold">Mes 30 dernières sessions</h2>
+        <h2 className="text-xl font-semibold">
+          {cash.can_manage
+            ? "Mes 30 dernières sessions"
+            : "30 dernières sessions · toutes caisses"}
+        </h2>
         <div className="overflow-x-auto rounded-xl border bg-card">
           <table className="w-full min-w-[600px] text-left text-sm">
             <thead className="bg-muted">
               <tr>
                 {[
                   "Session",
+                  "Caissier",
                   "Date",
                   "Fond initial",
                   "Attendu",
@@ -362,6 +380,7 @@ export function CashClient({
               {cash.sessions.map((s) => (
                 <tr key={s.id} className="border-t">
                   <td className="p-3">#{s.id}</td>
+                  <td className="p-3">{s.cashier ?? "—"}</td>
                   <td className="p-3">{s.date_operationnelle}</td>
                   <td className="p-3">{money(s.fond_initial)}</td>
                   <td className="p-3">

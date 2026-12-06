@@ -48,12 +48,15 @@ async function Content({ searchParams }: Props) {
   return (
     <div className="grid gap-6">
       <PageHeading>Inventaire</PageHeading>
+      {data && !data.can_manage && (
+        <Alert message="Consultation de l’inventaire en lecture seule." />
+      )}
       {!result.ok || !data ? (
         <Alert
           variant="error"
           message={
             result.status === 403
-              ? "L’inventaire est réservé aux administrateurs."
+              ? "L’inventaire est réservé aux administrateurs et superviseurs."
               : (result.message ?? "Impossible de charger l’inventaire.")
           }
         />
@@ -105,9 +108,11 @@ async function Content({ searchParams }: Props) {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Seuil : {a.stock_threshold} {a.unit} ·{" "}
-                  <Link className="underline" href={`/articles/${a.id}`}>
-                    Modifier
-                  </Link>
+                  {data.can_manage && (
+                    <Link className="underline" href={`/articles/${a.id}`}>
+                      Modifier
+                    </Link>
+                  )}
                 </p>
                 <div className="flex items-center justify-between gap-3">
                   <span
@@ -121,7 +126,7 @@ async function Content({ searchParams }: Props) {
                   >
                     {a.stock === null ? "Non suivi" : `${a.stock} ${a.unit}`}
                   </span>
-                  <StockAdjustment article={a} />
+                  {data.can_manage && <StockAdjustment article={a} />}
                 </div>
               </Card>
             ))}

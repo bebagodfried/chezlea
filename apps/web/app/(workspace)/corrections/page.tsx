@@ -27,7 +27,9 @@ async function Content({ searchParams }: Props) {
   const session = await getSessionUser();
   if (
     session.kind !== "authenticated" ||
-    !session.user.roles.some((role) => ["admin", "caissier"].includes(role))
+    !session.user.roles.some((role) =>
+      ["admin", "caissier", "superviseur"].includes(role),
+    )
   )
     return (
       <Alert
@@ -98,7 +100,11 @@ async function Content({ searchParams }: Props) {
               <CorrectionCard
                 key={order.id}
                 order={order}
-                canCancel={session.user.roles.includes("admin")}
+                canCancel={
+                  session.user.roles.includes("admin") &&
+                  !session.user.roles.includes("superviseur")
+                }
+                canRefund={cash.ok && cash.data?.can_manage === true}
                 sessionId={cash.ok ? cash.data?.current?.id : undefined}
               />
             ))}

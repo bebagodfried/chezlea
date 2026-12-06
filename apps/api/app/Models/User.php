@@ -63,4 +63,14 @@ class User extends Authenticatable
             'password'          => 'hashed',
         ];
     }
+
+    public function canTakeOrders(): bool
+    {
+        return $this->hasRole('serveur') && ! $this->hasAnyRole(['admin', 'superviseur']);
+    }
+
+    public function canOperateCash(): bool
+    {
+        return $this->hasRole('caissier') && ! $this->hasAnyRole(['admin', 'superviseur']);
+    }
 }

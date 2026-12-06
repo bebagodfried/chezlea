@@ -18,6 +18,7 @@ class PreparationPrintService
 {
     public function generate(BonPreparation $batch, User $actor, string $key, bool $issue): string
     {
+        throw_unless($actor->canOperateCash(), \Illuminate\Auth\Access\AuthorizationException::class);
         Gate::forUser($actor)->authorize('cash.manage');
         try {
             return DB::transaction(function () use ($batch, $actor, $key, $issue): string {

@@ -39,7 +39,12 @@ async function RegisterContent() {
     return <Alert variant="error" message={session.message} />;
   }
 
-  if (!session.user.roles.includes("admin")) {
+  if (
+    !(
+      session.user.roles.includes("admin") &&
+      !session.user.roles.includes("superviseur")
+    )
+  ) {
     redirect("/dashboard");
   }
 

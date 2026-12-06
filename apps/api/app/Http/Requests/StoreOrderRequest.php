@@ -12,7 +12,7 @@ class StoreOrderRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('orders.create') ?? false;
+        return ($this->user()?->canTakeOrders() ?? false) && $this->user()->can('orders.create');
     }
 
     /**

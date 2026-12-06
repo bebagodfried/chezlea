@@ -24,6 +24,8 @@ beforeEach(function (): void {
     $this->seed(Database\Seeders\RoleSeeder::class);
     $this->admin = User::factory()->create();
     $this->admin->assignRole('admin');
+    $this->orderServer = User::factory()->create();
+    $this->orderServer->assignRole('serveur');
     $this->family  = Familly::query()->create(['name' => 'Boissons']);
     $this->article = Article::query()->create(['name' => 'Canette', 'price' => 500, 'familly_id' => $this->family->id, 'stock' => 10]);
     $this->table   = Table::query()->create(['label' => 'Terrasse']);
@@ -32,29 +34,29 @@ beforeEach(function (): void {
 });
 
 it('assigns unique immutable identifiers while keeping numeric API identifiers', function (): void {
-    $response = $this->postJson('/api/v1/orders', $this->payload)->assertCreated();
+    $response = postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertCreated();
     $order    = Order::query()->findOrFail($response->json('id'));
     foreach ([$this->admin, $this->family, $this->table, $this->article, $order, $order->orderItems()->firstOrFail()] as $model) {
         expect(Str::isUuid($model->uuid))->toBeTrue();
         expect(fn () => $model->forceFill(['uuid' => (string) Str::uuid()])->save())->toThrow(LogicException::class);
     }
-    $response->assertJsonPath('uuid', $order->fresh()->uuid)->assertJsonPath('server.uuid', $this->admin->fresh()->uuid);
+    $response->assertJsonPath('uuid', $order->fresh()->uuid)->assertJsonPath('server.uuid', $this->orderServer->fresh()->uuid);
     $this->getJson('/api/v1/articles')->assertJsonPath('0.uuid', $this->article->fresh()->uuid);
 });
 
 it('replays an identical order after price or stock changes without applying it twice', function (): void {
-    $first  = $this->postJson('/api/v1/orders', $this->payload)->assertCreated();
+    $first  = postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertCreated();
     $event  = EvenementSynchronisation::query()->where('type', 'order.validated')->firstOrFail();
     $frozen = $event->payload;
     $this->article->refresh()->update(['price' => 900, 'stock' => 0]);
-    $this->postJson('/api/v1/orders', $this->payload)->assertOk()->assertJsonPath('uuid', $first->json('uuid'))->assertJsonPath('total', 1000);
+    postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertOk()->assertJsonPath('uuid', $first->json('uuid'))->assertJsonPath('total', 1000);
     expect(Order::query()->count())->toBe(1)->and(MouvementStock::query()->count())->toBe(1)
         ->and(EvenementSynchronisation::query()->count())->toBe(1)->and($event->fresh()->payload)->toBe($frozen)
         ->and($this->article->fresh()->stock)->toBe(0);
 });
 
 it('rejects a reused order key with a different payload or owner', function (string $change): void {
-    $this->postJson('/api/v1/orders', $this->payload)->assertCreated();
+    postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertCreated();
     $payload = $this->payload;
     if ($change === 'quantity') {
         $payload['items'][0]['quantity'] = 3;
@@ -64,38 +66,39 @@ it('rejects a reused order key with a different payload or owner', function (str
         $payload['table_id'] = Table::query()->create(['label' => 'Autre'])->id;
     } else {
         $other = User::factory()->create();
-        $other->assignRole('admin');
+        $other->assignRole('serveur');
+        $this->orderServer = $other;
         Sanctum::actingAs($other, ['api:access']);
     }
-    $this->postJson('/api/v1/orders', $payload)->assertUnprocessable()->assertJsonValidationErrors('cle_idempotence');
+    postOrderAsServer('/api/v1/orders', $payload, $this->orderServer)->assertUnprocessable()->assertJsonValidationErrors('cle_idempotence');
     expect(Order::query()->count())->toBe(1)->and($this->article->fresh()->stock)->toBe(8);
 })->with(['quantity', 'comment', 'table', 'owner']);
 
 it('verifies the payload of historical orders without a stored request fingerprint', function (): void {
-    $id = $this->postJson('/api/v1/orders', $this->payload)->assertCreated()->json('id');
+    $id = postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertCreated()->json('id');
     DB::table('orders')->where('id', $id)->update(['empreinte_requete' => null]);
-    $this->postJson('/api/v1/orders', $this->payload)->assertOk();
+    postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertOk();
     $this->payload['items'][0]['quantity'] = 3;
-    $this->postJson('/api/v1/orders', $this->payload)->assertUnprocessable();
+    postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertUnprocessable();
 });
 
 it('rolls back inventory audit and outbox together when a later order line fails', function (): void {
     $unavailable              = Article::query()->create(['name' => 'Rupture', 'price' => 1000, 'familly_id' => $this->family->id, 'stock' => 0]);
     $this->payload['items'][] = ['article_id' => $unavailable->id, 'quantity' => 1];
-    $this->postJson('/api/v1/orders', $this->payload)->assertUnprocessable();
+    postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertUnprocessable();
     expect($this->article->fresh()->stock)->toBe(10)->and(Order::query()->count())->toBe(0)
         ->and(MouvementStock::query()->count())->toBe(0)->and(EvenementAudit::query()->count())->toBe(0)->and(EvenementSynchronisation::query()->count())->toBe(0);
 });
 
 it('records a versioned immutable order envelope with stable references and historical lines', function (): void {
-    $this->postJson('/api/v1/orders', $this->payload)->assertCreated();
+    postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertCreated();
     $event    = EvenementSynchronisation::query()->where('type', 'order.validated')->firstOrFail();
     $envelope = $event->payload['envelope'];
     expect($envelope['schema_version'])->toBe(1)->and($envelope['event_uuid'])->toBe($event->uuid)
         ->and($envelope['sequence'])->toBe($event->id)->and((int) $event->sequence)->toBe($event->id)
         ->and($envelope['source_uuid'])->toBe(Setting::query()->where('key', 'sync_source_uuid')->value('value'))
-        ->and($envelope['actor_uuid'])->toBe($this->admin->uuid)
-        ->and($envelope['data']['server_uuid'])->toBe($this->admin->uuid)->and($envelope['data']['table_uuid'])->toBe($this->table->uuid)
+        ->and($envelope['actor_uuid'])->toBe($this->orderServer->uuid)
+        ->and($envelope['data']['server_uuid'])->toBe($this->orderServer->uuid)->and($envelope['data']['table_uuid'])->toBe($this->table->uuid)
         ->and($envelope['data']['items'][0]['article_uuid'])->toBe($this->article->uuid)
         ->and($envelope['data']['items'][0]['price'])->toBe(500)->and($envelope['data']['stock_movements'][0]['stock_apres'])->toBe('8.000');
     $event->update(['statut' => 'confirme', 'confirme_le' => now()]);
@@ -109,14 +112,16 @@ it('records a versioned immutable order envelope with stable references and hist
 });
 
 it('requires full settlement and cash rights then records the status transition only once', function (): void {
-    $id         = $this->postJson('/api/v1/orders', $this->payload)->assertCreated()->json('id');
+    $id         = postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertCreated()->json('id');
     $order      = Order::query()->findOrFail($id);
     $settlement = app(OrderSettlementService::class);
-    expect(fn () => $settlement->settle($order, $this->admin->id))->toThrow(ValidationException::class);
-    $session = app(CaisseService::class)->ouvrir($this->admin->id, '0.00', '2026-12-05');
-    app(EncaissementService::class)->encaisser($this->admin->id, $session->id, [$id], '1000.00', '0.00', 'especes', (string) Str::uuid());
+    $cashier    = User::factory()->create();
+    $cashier->assignRole('caissier');
+    expect(fn () => $settlement->settle($order, $cashier->id))->toThrow(ValidationException::class);
+    $session = app(CaisseService::class)->ouvrir($cashier->id, '0.00', '2026-12-05');
+    app(EncaissementService::class)->encaisser($cashier->id, $session->id, [$id], '1000.00', '0.00', 'especes', (string) Str::uuid());
     expect($order->fresh()->status)->toBe('paid');
-    $settlement->settle($order, $this->admin->id);
+    $settlement->settle($order, $cashier->id);
     expect(EvenementSynchronisation::query()->where('type', 'order.paid')->count())->toBe(1)
         ->and(EvenementAudit::query()->where('action', 'commande.soldee')->count())->toBe(1);
     $event = EvenementSynchronisation::query()->where('type', 'encaissement.created')->firstOrFail();
@@ -133,7 +138,9 @@ it('requires full settlement and cash rights then records the status transition 
 it('keeps cancelled orders terminal including the historical spelling', function (string $status): void {
     $order = Order::query()->create(['server_id' => $this->admin->id, 'type' => 'a_emporter', 'status' => $status, 'total' => 500]);
     expect(fn () => $order->update(['status' => 'pending']))->toThrow(LogicException::class);
-    expect(fn () => app(OrderSettlementService::class)->settle($order, $this->admin->id))->toThrow(ValidationException::class);
+    $cashier = User::factory()->create();
+    $cashier->assignRole('caissier');
+    expect(fn () => app(OrderSettlementService::class)->settle($order, $cashier->id))->toThrow(ValidationException::class);
 })->with(['cancelled', 'canceled']);
 
 it('traces catalog creation and stock adjustments using durable article identifiers', function (): void {
@@ -146,13 +153,15 @@ it('traces catalog creation and stock adjustments using durable article identifi
         ->and($event->payload['envelope']['actor_uuid'])->toBe($this->admin->uuid);
     $this->postJson('/api/v1/tables', ['label' => 'Nouvelle'])->assertCreated();
     expect(EvenementSynchronisation::query()->where('type', 'table.created')->count())->toBe(1);
-    app(CaisseService::class)->cloturer(app(CaisseService::class)->ouvrir($this->admin->id, '1000.00', '2026-12-05')->id, $this->admin->id, '900.00', 'Erreur de comptage');
+    $cashier = User::factory()->create();
+    $cashier->assignRole('caissier');
+    app(CaisseService::class)->cloturer(app(CaisseService::class)->ouvrir($cashier->id, '1000.00', '2026-12-05')->id, $cashier->id, '900.00', 'Erreur de comptage');
     $closed = EvenementSynchronisation::query()->where('type', 'caisse.cloturee')->firstOrFail();
     expect($closed->payload['envelope']['context']['motif_ecart'])->toBe('Erreur de comptage');
 });
 
 it('upgrades a populated historical database without losing rows relationships or amounts', function (): void {
-    $this->postJson('/api/v1/orders', $this->payload)->assertCreated();
+    postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertCreated();
     $tables = ['users', 'famillies', 'tables', 'articles', 'orders', 'order_items'];
     $legacy = [];
     foreach ($tables as $table) {
@@ -228,7 +237,7 @@ it('upgrades a populated historical database without losing rows relationships o
 });
 
 it('protects validated line amounts and keeps lines in the history', function (): void {
-    $id   = $this->postJson('/api/v1/orders', $this->payload)->assertCreated()->json('id');
+    $id   = postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertCreated()->json('id');
     $line = Order::query()->findOrFail($id)->orderItems()->firstOrFail();
     expect(fn () => $line->update(['price' => 1]))->toThrow(LogicException::class);
     expect(fn () => $line->refresh()->update(['quantity' => 999]))->toThrow(LogicException::class);
@@ -237,7 +246,7 @@ it('protects validated line amounts and keeps lines in the history', function ()
 });
 
 it('batches event reference lookups independently of the number of order lines', function (): void {
-    $id    = $this->postJson('/api/v1/orders', $this->payload)->assertCreated()->json('id');
+    $id    = postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertCreated()->json('id');
     $order = Order::query()->findOrFail($id);
     DB::enableQueryLog();
     try {
@@ -259,8 +268,8 @@ it('batches event reference lookups independently of the number of order lines',
 it('canonicalizes item ordering when retrying the same cart', function (): void {
     $second                   = Article::query()->create(['name' => 'Jus', 'price' => 900, 'familly_id' => $this->family->id]);
     $this->payload['items'][] = ['article_id' => $second->id, 'quantity' => 1];
-    $id                       = $this->postJson('/api/v1/orders', $this->payload)->assertCreated()->json('id');
+    $id                       = postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertCreated()->json('id');
     $this->payload['items']   = array_reverse($this->payload['items']);
-    $this->postJson('/api/v1/orders', $this->payload)->assertOk()->assertJsonPath('id', $id);
+    postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertOk()->assertJsonPath('id', $id);
     expect(Order::query()->count())->toBe(1)->and($this->article->fresh()->stock)->toBe(8);
 });

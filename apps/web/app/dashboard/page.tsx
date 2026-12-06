@@ -32,7 +32,9 @@ async function Content() {
     !session.user.roles.some((role) => ["admin", "superviseur"].includes(role))
   )
     redirect(session.user.roles.includes("cuisine") ? "/kitchen" : "/orders");
-  const admin = session.user.roles.includes("admin");
+  const admin =
+    session.user.roles.includes("admin") &&
+    !session.user.roles.includes("superviseur");
   const token = session.token;
   const [articles, tables, orders, personnel, report] = await Promise.all([
     apiFetch<Article[]>("/articles", { token }),
