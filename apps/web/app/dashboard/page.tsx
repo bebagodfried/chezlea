@@ -55,7 +55,7 @@ async function Content() {
       label: "Articles",
       value: articles.ok ? (articles.data?.length ?? 0) : "—",
       icon: Package,
-      color: "bg-sky-50 text-sky-600",
+      color: "bg-primary/10 text-primary",
       href: admin ? "/articles" : undefined,
     },
     {

@@ -126,7 +126,7 @@ export async function ArticleScreen({
           </CardContent>
           <CardFooter className="mt-5 flex-wrap justify-end gap-3 border-t border-border pt-5">
             <Button
-              className="bg-sky-500 text-white hover:bg-sky-600"
+              className="bg-primary text-primary-foreground hover:bg-primary/80"
               render={<Link href={`/articles/${id}`} />}
               nativeButton={false}
             >

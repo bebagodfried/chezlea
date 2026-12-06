@@ -162,9 +162,9 @@ export function WorkspaceNavigation({
           size="icon"
           className={cn(
             !mobileRoutes.includes(link.href) && "hidden sm:inline-flex",
-            "size-9 shrink-0 rounded-full text-sky-400 hover:bg-white/10 hover:text-sky-300 sm:size-10",
+            "size-9 shrink-0 rounded-full text-zinc-200 hover:bg-white/10 hover:text-white focus-visible:ring-white/70 sm:size-10",
             (pathname === link.href || pathname.startsWith(`${link.href}/`)) &&
-              "bg-white/10 text-sky-300",
+              "bg-primary text-white hover:bg-primary/90",
           )}
           aria-current={
             pathname === link.href || pathname.startsWith(`${link.href}/`)
@@ -184,7 +184,7 @@ export function WorkspaceNavigation({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-9 shrink-0 rounded-full text-sky-400 sm:hidden"
+                className="size-9 shrink-0 rounded-full text-zinc-200 hover:bg-white/10 hover:text-white focus-visible:ring-white/70 sm:hidden"
               />
             }
             aria-label="Autres rubriques"

@@ -356,7 +356,7 @@ export function CreateOrderClient(props: Props) {
         tabIndex={-1}
         role="region"
         aria-labelledby="order-ticket-title"
-        className="scroll-mt-28 gap-0 focus-visible:outline-2 focus-visible:outline-sky-500 xl:sticky xl:top-28"
+        className="scroll-mt-28 gap-0 focus-visible:outline-2 focus-visible:outline-primary xl:sticky xl:top-28"
       >
         <CardHeader className="flex-row items-center justify-between gap-3 border-b pb-5">
           <h2

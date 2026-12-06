@@ -100,7 +100,7 @@ export function TablesClient({
                 onClick={() => selectTable(table.id)}
                 title={`Passer commande : ${table.label}`}
               >
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-600">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
                   <Utensils className="size-5" />
                 </span>
                 <span className="grid min-w-0 gap-1">

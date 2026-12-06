@@ -194,7 +194,7 @@ export function CashPolicyDialog({ cash }: { cash: CashData }) {
                     name={`mode_${mode}`}
                     value="1"
                     defaultChecked={policy.modes[mode]}
-                    className="size-4 accent-sky-600"
+                    className="size-4 accent-primary"
                   />
                   {label}
                 </label>
@@ -206,7 +206,7 @@ export function CashPolicyDialog({ cash }: { cash: CashData }) {
                 name="partial_payments"
                 value="1"
                 defaultChecked={policy.partial_payments}
-                className="size-4 accent-sky-600"
+                className="size-4 accent-primary"
               />
               Autoriser les paiements partiels
             </label>
@@ -216,7 +216,7 @@ export function CashPolicyDialog({ cash }: { cash: CashData }) {
                 name="discounts"
                 value="1"
                 defaultChecked={policy.discounts}
-                className="size-4 accent-sky-600"
+                className="size-4 accent-primary"
               />
               Autoriser les remises en caisse
             </label>

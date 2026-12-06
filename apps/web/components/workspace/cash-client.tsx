@@ -219,7 +219,7 @@ export function CashClient({
                       className="flex items-center gap-3 rounded-lg border p-3"
                     >
                       <input
-                        className="size-4 accent-sky-600"
+                        className="size-4 accent-primary"
                         type="checkbox"
                         name="order_ids"
                         value={o.id}

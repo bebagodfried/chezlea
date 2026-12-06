@@ -139,7 +139,7 @@ export function CorrectionCard({
                         name="order_item_ids"
                         value={item.id}
                         defaultChecked
-                        className="size-4 accent-sky-600"
+                        className="size-4 accent-primary"
                       />
                       <span>
                         {item.quantity} × {item.name}
@@ -152,7 +152,7 @@ export function CorrectionCard({
                     type="checkbox"
                     name="restituer_stock"
                     value="1"
-                    className="mt-0.5 size-4 accent-sky-600"
+                    className="mt-0.5 size-4 accent-primary"
                   />
                   <span>
                     Remettre en stock les produits récupérables uniquement

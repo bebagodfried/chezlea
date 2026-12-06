@@ -56,7 +56,7 @@ export function DashboardCharts({
     (p) => Number(p.collected) > 0,
   );
   const total = payments.reduce((sum, p) => sum + Number(p.collected), 0);
-  const colors = ["#0284c7", "#10b981", "#f59e0b", "#8b5cf6"];
+  const colors = ["var(--primary)", "#10b981", "#f59e0b", "#8b5cf6"];
   let offset = 0;
   const stocks = articles
     ? [
@@ -102,7 +102,7 @@ export function DashboardCharts({
             rows={top.map((a) => ({
               label: a.article_name,
               value: a.quantity,
-              color: "bg-sky-500",
+              color: "bg-primary",
             }))}
             empty="Aucun article vendu sur cette période."
           />
