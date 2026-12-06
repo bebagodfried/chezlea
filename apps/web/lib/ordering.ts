@@ -33,6 +33,7 @@ export type Table = {
 
 export type PreparationStatus = "pending" | "preparing" | "ready" | "served";
 export type Preparation = {
+  print_key?: string | null;
   id: number;
   uuid: string;
   order_id: number;

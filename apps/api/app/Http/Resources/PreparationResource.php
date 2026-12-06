@@ -17,6 +17,7 @@ class PreparationResource extends JsonResource
             'emise_le'   => $this->emise_le?->toISOString(), 'preparee_le' => $this->preparee_le?->toISOString(),
             'prete_le'   => $this->prete_le?->toISOString(), 'servie_le' => $this->servie_le?->toISOString(),
             'created_at' => $this->created_at?->toISOString(),
+            'print_key'  => $this->whenLoaded('impressions', fn () => $this->impressions->firstWhere('type', 'bon_cuisine')?->cle_idempotence),
             'items'      => OrderItemResource::collection($this->whenLoaded('items')),
             'order'      => $this->whenLoaded('order', fn (): array => [
                 'id'        => $this->order->id, 'uuid' => $this->order->uuid, 'type' => $this->order->type,

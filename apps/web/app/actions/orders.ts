@@ -30,7 +30,7 @@ export type SubmitOrderInput = {
 };
 
 export type SubmitOrderResult =
-  | { ok: true; queued: false; orderId: number }
+  | { ok: true; queued: false; orderId: number; printHref?: string }
   | { ok: true; queued: true; message: string }
   | {
       ok: false;
@@ -61,32 +61,40 @@ export async function submitOrderAction(
   }
 
   try {
-    const result = await apiFetch<{ id: number }>(
-      input.order_id ? `/orders/${input.order_id}/complements` : "/orders",
-      {
-        method: "POST",
-        token,
-        body: {
-          owner_id: input.owner_id,
-          cle_idempotence: input.cle_idempotence,
-          type: input.type,
-          table_id: input.table_id,
-          commentaire: input.commentaire,
-          items: input.items.map((item) => ({
-            article_id: item.article_id,
-            quantity: item.quantity,
-            commentaire: item.commentaire ?? null,
-          })),
-        },
+    const result = await apiFetch<{
+      id: number;
+      print_key?: string;
+      preparations?: { id: number; numero: number; print_key?: string }[];
+    }>(input.order_id ? `/orders/${input.order_id}/complements` : "/orders", {
+      method: "POST",
+      token,
+      body: {
+        owner_id: input.owner_id,
+        cle_idempotence: input.cle_idempotence,
+        type: input.type,
+        table_id: input.table_id,
+        commentaire: input.commentaire,
+        items: input.items.map((item) => ({
+          article_id: item.article_id,
+          quantity: item.quantity,
+          commentaire: item.commentaire ?? null,
+        })),
       },
-    );
+    });
 
     if (result.ok && result.data) {
       revalidatePath("/orders");
+      revalidatePath("/kitchen");
+      const batch = input.order_id
+        ? result.data
+        : result.data.preparations?.find((batch) => batch.numero === 1);
       return {
         ok: true,
         queued: false,
         orderId: input.order_id ?? result.data.id,
+        printHref: batch?.print_key
+          ? `/orders/bons/${batch.id}/${batch.print_key}`
+          : undefined,
       };
     }
 

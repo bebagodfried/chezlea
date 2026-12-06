@@ -53,6 +53,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('orders.viewAll', fn (User $user): bool => $user->hasAnyRole(['admin', 'caissier', 'superviseur']));
         Gate::define('orders.view', fn (User $user, Order $order): bool => $user->can('orders.viewAll') || ($user->hasRole('serveur') && (int) $order->server_id === (int) $user->id));
         Gate::define('orders.complement', fn (User $user, Order $order): bool => $user->can('orders.create') && $user->can('orders.view', $order));
+        Gate::define('preparations.print', fn (User $user, BonPreparation $batch): bool => $user->canOperateCash()
+            || ($user->canTakeOrders() && (int) $batch->order->server_id === (int) $user->id));
         Gate::define('kitchen.view', fn (User $user): bool => $user->hasAnyRole(['admin', 'cuisine']));
         Gate::define('preparations.update', fn (User $user, BonPreparation $batch, ?string $status): bool => $status === 'served'
             ? ($user->hasRole('admin') || ($user->hasRole('serveur') && (int) $batch->order->server_id === (int) $user->id))

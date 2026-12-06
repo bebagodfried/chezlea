@@ -34,6 +34,8 @@ import {
   writeSelectedTableId,
 } from "@/lib/client-order-store";
 import type { Article, Family, Order, Table } from "@/lib/ordering";
+import { prepareOrderPrint } from "@/lib/receipt-printing";
+import { createRequestKey } from "@/lib/request-key";
 
 type Props = {
   complement?: Order;
@@ -170,7 +172,13 @@ export function CreateOrderClient(props: Props) {
       return;
     }
 
-    const cleIdempotence = crypto.randomUUID();
+    let cleIdempotence: string;
+    try {
+      cleIdempotence = createRequestKey();
+    } catch {
+      setError("Ce navigateur ne permet pas de sécuriser la commande.");
+      return;
+    }
     const payload = {
       owner_id: props.userId,
       order_id: props.complement?.id,
@@ -187,13 +195,16 @@ export function CreateOrderClient(props: Props) {
       })),
     };
 
+    const print = prepareOrderPrint();
     startTransition(async () => {
       const result = await submitOrderAction(payload);
       if (!result.ok) {
+        print.complete();
         setError(result.message);
         return;
       }
       if (result.queued) {
+        print.complete();
         const table = tables.find((t) => t.id === payload.table_id);
         const queued: QueuedOrder & { ownerId: number } = {
           ownerId: props.userId,
@@ -222,6 +233,7 @@ export function CreateOrderClient(props: Props) {
         router.push("/orders?queued=1");
         return;
       }
+      print.complete(result.printHref);
       clearCart(cartKey);
       setCart([]);
       router.push(

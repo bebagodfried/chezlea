@@ -37,9 +37,9 @@ Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\E
     Route::get('kitchen', [PreparationController::class, 'index']);
     Route::post('orders/{order}/complements', [PreparationController::class, 'complement'])->middleware(RoleMiddleware::using('serveur'));
     Route::patch('preparations/{preparation}', [PreparationController::class, 'update']);
-    Route::post('preparations/{preparation}/issue', [PreparationController::class, 'issue'])->middleware(App\Http\Middleware\EnsureCashOperator::class);
-    Route::post('preparations/{preparation}/prints', [PreparationController::class, 'reprint'])->middleware(App\Http\Middleware\EnsureCashOperator::class);
-    Route::get('preparations/{preparation}/prints/{key}', [PreparationController::class, 'document'])->whereUuid('key')->middleware(App\Http\Middleware\EnsureCashOperator::class);
+    Route::post('preparations/{preparation}/issue', [PreparationController::class, 'issue'])->middleware(App\Http\Middleware\EnsurePreparationPrinter::class);
+    Route::post('preparations/{preparation}/prints', [PreparationController::class, 'reprint'])->middleware(App\Http\Middleware\EnsurePreparationPrinter::class);
+    Route::get('preparations/{preparation}/prints/{key}', [PreparationController::class, 'document'])->whereUuid('key')->middleware(App\Http\Middleware\EnsurePreparationPrinter::class);
     Route::get('orders/{order}', [OrderController::class, 'show']);
 
     Route::get('corrections', [CorrectionController::class, 'index']);

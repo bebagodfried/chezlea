@@ -21,7 +21,7 @@ class OrderController extends Controller
     {
         Gate::authorize('orders.viewAny');
         $orders = Order::query()
-            ->with(['preparations.items.article', 'table', 'orderItems.article', 'server:id,uuid,firstname,lastname,username'])->withSum('annulations as montant_annule_centimes', DB::raw('ROUND(montant * 100)'))->withSum('paiements as montant_paye_centimes', DB::raw("CASE WHEN nature = 'remboursement' THEN -ROUND(montant * 100) ELSE ROUND(montant * 100) END"))
+            ->with(['preparations.items.article', 'preparations.impressions', 'table', 'orderItems.article', 'server:id,uuid,firstname,lastname,username'])->withSum('annulations as montant_annule_centimes', DB::raw('ROUND(montant * 100)'))->withSum('paiements as montant_paye_centimes', DB::raw("CASE WHEN nature = 'remboursement' THEN -ROUND(montant * 100) ELSE ROUND(montant * 100) END"))
             ->whereNotIn('status', ['cancelled', 'canceled'])
             ->where(fn ($query) => $query->where('status', '!=', 'paid')->orWhereHas('preparations', fn ($batches) => $batches->where('status', '!=', 'served')))
             ->latest();
@@ -49,7 +49,7 @@ class OrderController extends Controller
     public function show(Order $order): JsonResponse
     {
         Gate::authorize('orders.view', $order);
-        $order->load(['preparations.items.article', 'table', 'orderItems.article', 'server:id,uuid,firstname,lastname,username'])->loadSum('annulations as montant_annule_centimes', DB::raw('ROUND(montant * 100)'))->loadSum('paiements as montant_paye_centimes', DB::raw("CASE WHEN nature = 'remboursement' THEN -ROUND(montant * 100) ELSE ROUND(montant * 100) END"));
+        $order->load(['preparations.items.article', 'preparations.impressions', 'table', 'orderItems.article', 'server:id,uuid,firstname,lastname,username'])->loadSum('annulations as montant_annule_centimes', DB::raw('ROUND(montant * 100)'))->loadSum('paiements as montant_paye_centimes', DB::raw("CASE WHEN nature = 'remboursement' THEN -ROUND(montant * 100) ELSE ROUND(montant * 100) END"));
 
         return new JsonResponse(data: new OrderResource($order));
     }
@@ -57,7 +57,7 @@ class OrderController extends Controller
     public function store(StoreOrderRequest $request, OrderService $orders): JsonResponse
     {
         [$order, $created] = $orders->create($request->validated(), $request->user());
-        $order->load(['preparations.items.article', 'table', 'orderItems.article', 'server:id,uuid,firstname,lastname,username'])->loadSum('annulations as montant_annule_centimes', DB::raw('ROUND(montant * 100)'))->loadSum('paiements as montant_paye_centimes', DB::raw("CASE WHEN nature = 'remboursement' THEN -ROUND(montant * 100) ELSE ROUND(montant * 100) END"));
+        $order->load(['preparations.items.article', 'preparations.impressions', 'table', 'orderItems.article', 'server:id,uuid,firstname,lastname,username'])->loadSum('annulations as montant_annule_centimes', DB::raw('ROUND(montant * 100)'))->loadSum('paiements as montant_paye_centimes', DB::raw("CASE WHEN nature = 'remboursement' THEN -ROUND(montant * 100) ELSE ROUND(montant * 100) END"));
 
         return new JsonResponse(data: new OrderResource($order), status: $created ? Response::HTTP_CREATED : Response::HTTP_OK);
     }

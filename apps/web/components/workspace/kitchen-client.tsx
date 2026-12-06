@@ -127,7 +127,7 @@ export function KitchenClient() {
           <ChefHat className="size-9 text-muted-foreground" />
           <h2 className="font-semibold">Aucun bon en attente</h2>
           <p className="text-muted-foreground">
-            Les nouveaux bons apparaîtront après confirmation en caisse.
+            Les nouveaux bons apparaîtront après validation par le serveur.
           </p>
         </Card>
       )}

@@ -17,9 +17,9 @@
 <nav><button type="button" id="print-bons">Imprimer les deux bons</button></nav>
 <main>
 @foreach ($copies as $copy)
-    <article>
+    <article data-ticket-type="{{ $copy->type }}">
         <h1>CHEZ LÉA</h1>
-        <h2>{{ $copy->type === 'bon_cuisine' ? 'BON CUISINE' : 'BON CLIENT — PRO FORMA' }}</h2>
+        <h2>{{ $copy->type === 'bon_cuisine' ? 'BON CUISINE' : 'TICKET DE CAISSE — À RÉGLER' }}</h2>
         <p>{{ $batch->numero > 1 ? 'COMPLÉMENT' : 'COMMANDE' }} · Bon n° {{ $batch->numero }}</p>
         @if ($copy->impression_origine_id)<p><strong>DUPLICATA</strong></p>@endif
         <p class="muted">Commande : {{ $batch->order->uuid }}<br>Bon : {{ $batch->uuid }}<br>Document : {{ $copy->uuid }}<br>{{ $copy->created_at->format('d/m/Y H:i:s') }}</p>
@@ -27,19 +27,22 @@
         @if ($batch->order->commentaire)<p><strong>Commande :</strong> {{ $batch->order->commentaire }}</p>@endif
         @if ($batch->commentaire && $batch->commentaire !== $batch->order->commentaire)<p><strong>Complément :</strong> {{ $batch->commentaire }}</p>@endif
         @foreach ($batch->items as $item)
+            @continue(in_array($item->status, ['cancelled', 'canceled'], true))
+            @continue($copy->type === 'bon_cuisine' && $item->article?->hasStock())
             <div class="line">
                 <strong>{{ $item->quantity }} × {{ $item->designation ?? $item->article?->name }}</strong>
+                @if ($item->article?->description)<p>{{ $item->article->description }}</p>@endif
                 @if ($item->commentaire)<p>{{ $item->commentaire }}</p>@endif
                 @if ($copy->type === 'ticket_client')<p>{{ $item->price }} × {{ $item->quantity }} = {{ $item->price * $item->quantity }} XOF</p>@endif
             </div>
         @endforeach
         @if ($copy->type === 'ticket_client')
-            <p class="total">Total de ce bon : {{ $batch->items->sum(fn ($item) => $item->price * $item->quantity) }} XOF</p>
+            <p class="total">Total de ce bon : {{ $batch->items->reject(fn ($item) => in_array($item->status, ['cancelled', 'canceled'], true))->sum(fn ($item) => $item->price * $item->quantity) }} XOF</p>
             <p class="muted">Bon de commande uniquement. Ce document ne constitue pas un reçu de règlement. Les remises et paiements figurent sur le reçu de caisse.</p>
         @endif
     </article>
 @endforeach
 </main>
-<script nonce="{{ $nonce }}">document.getElementById('print-bons').addEventListener('click', function () { window.print(); });</script>
+<script nonce="{{ $nonce }}">document.getElementById('print-bons').addEventListener('click', function () { window.print(); }); window.addEventListener('load', function () { window.print(); }, { once: true });</script>
 </body>
 </html>

@@ -39,7 +39,7 @@ class PreparationController extends Controller
     {
         [$batch, $created] = $orders->complement($order, $request->validated(), $request->user());
 
-        return new JsonResponse(new PreparationResource($batch->load('items.article')), $created ? 201 : 200);
+        return new JsonResponse(new PreparationResource($batch->load(['items.article', 'impressions'])), $created ? 201 : 200);
     }
 
     public function update(UpdatePreparationRequest $request, BonPreparation $preparation, PreparationService $preparations): JsonResponse
@@ -61,7 +61,7 @@ class PreparationController extends Controller
 
     public function document(BonPreparation $preparation, string $key): Response
     {
-        Gate::authorize('cash.manage');
+        Gate::authorize('preparations.print', $preparation);
         $copies = Impression::query()->where('bon_preparation_id', $preparation->id)->where('cle_idempotence', $key)->orderBy('id')->get();
         abort_unless($copies->count() === 2, 404);
         $preparation->load(['items.article', 'order.table', 'order.server']);

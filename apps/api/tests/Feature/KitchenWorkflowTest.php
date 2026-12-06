@@ -45,29 +45,28 @@ function issueKitchenBon(BonPreparation $batch, User $cashier): string
     return test()->postJson('/api/v1/preparations/' . $batch->id . '/issue', ['cle_idempotence' => (string) Str::uuid()])->assertOk()->json('print_key');
 }
 
-it('keeps a validated order out of the kitchen until cash confirms both documents', function (): void {
+it('issues both documents and sends the validated order directly to the kitchen', function (): void {
     Sanctum::actingAs($this->kitchen, ['api:access']);
-    $this->getJson('/api/v1/kitchen')->assertOk()->assertJsonCount(0, 'data');
-    $this->patchJson('/api/v1/preparations/' . $this->batch->id, ['status' => 'preparing', 'expected_status' => 'pending'])->assertUnprocessable();
-    issueKitchenBon($this->batch, $this->cashier);
-    Sanctum::actingAs($this->kitchen, ['api:access']);
+    expect($this->batch->emise_le)->not->toBeNull();
+    $this->assertDatabaseCount('encaissements', 0);
+    $this->patchJson('/api/v1/preparations/' . $this->batch->id, ['status' => 'preparing', 'expected_status' => 'pending'])->assertOk();
     $this->getJson('/api/v1/kitchen')->assertOk()->assertJsonPath('data.0.numero', 1)->assertJsonPath('data.0.items.0.commentaire', 'Sans piment')->assertJsonPath('data.0.commentaire', 'Allergie arachide');
     expect(Impression::query()->count())->toBe(2)->and($this->article->fresh()->stock)->toBe(9);
 });
 
 it('generates the original documents once and traces explicit reprints without stock or payment side effects', function (): void {
     Sanctum::actingAs($this->cashier, ['api:access']);
-    $url     = '/api/v1/preparations/' . $this->batch->id;
-    $payload = ['cle_idempotence' => $this->key];
-    $this->postJson($url . '/issue', $payload)->assertOk()->assertJsonPath('print_key', $this->key);
+    $url         = '/api/v1/preparations/' . $this->batch->id;
+    $payload     = ['cle_idempotence' => $this->key];
+    $originalKey = $this->postJson($url . '/issue', $payload)->assertOk()->json('print_key');
     $this->postJson($url . '/issue', $payload)->assertOk();
-    $this->postJson($url . '/issue', ['cle_idempotence' => (string) Str::uuid()])->assertOk()->assertJsonPath('print_key', $this->key);
+    $this->postJson($url . '/issue', ['cle_idempotence' => (string) Str::uuid()])->assertOk()->assertJsonPath('print_key', $originalKey);
     expect(Impression::query()->count())->toBe(2);
-    $document = $this->get($url . '/prints/' . $this->key)->assertOk()->assertSee('BON CUISINE')->assertSee('PRO FORMA')->assertSee('Sans piment')->assertDontSee('onclick=', false);
+    $document = $this->get($url . '/prints/' . $originalKey)->assertOk()->assertSee('BON CUISINE')->assertSee('TICKET DE CAISSE')->assertSee('Sans piment')->assertDontSee('onclick=', false);
     $csp      = $document->headers->get('Content-Security-Policy');
     preg_match("/nonce-([a-f0-9]+)'/", $csp, $match);
     $document->assertSee('nonce="' . $match[1] . '"', false);
-    $this->get($url . '/prints/' . $this->key)->assertOk();
+    $this->get($url . '/prints/' . $originalKey)->assertOk();
     expect(Impression::query()->count())->toBe(2);
     $newKey = (string) Str::uuid();
     $this->postJson($url . '/prints', ['cle_idempotence' => $newKey])->assertOk();
@@ -178,6 +177,8 @@ it('rejects complements on terminated orders while accepting a retry of an alrea
 });
 
 it('refuses unissued reprints unrelated print keys and duplicate keys on another batch', function (): void {
+    Illuminate\Support\Facades\DB::table('impressions')->where('bon_preparation_id', $this->batch->id)->delete();
+    $this->batch->forceFill(['emise_le' => null])->save();
     Sanctum::actingAs($this->cashier, ['api:access']);
     $url = '/api/v1/preparations/' . $this->batch->id;
     $this->postJson($url . '/prints', ['cle_idempotence' => $this->key])->assertUnprocessable();
@@ -185,7 +186,7 @@ it('refuses unissued reprints unrelated print keys and duplicate keys on another
     $this->postJson($url . '/issue', ['cle_idempotence' => $this->key])->assertOk();
     $id = postOrderAsServer('/api/v1/orders/' . $this->order->id . '/complements', ['cle_idempotence' => (string) Str::uuid(), 'items' => [['article_id' => $this->article->id, 'quantity' => 1]]], $this->orderServer)->assertCreated()->json('id');
     $this->postJson('/api/v1/preparations/' . $id . '/issue', ['cle_idempotence' => $this->key])->assertUnprocessable();
-    expect(BonPreparation::query()->findOrFail($id)->emise_le)->toBeNull();
+    expect(BonPreparation::query()->findOrFail($id)->emise_le)->not->toBeNull();
 });
 
 it('requires the cashiers personal cash session before confirming kitchen documents', function (): void {
@@ -209,6 +210,7 @@ it('adds complements after a partial payment without losing amounts already coll
 });
 
 it('backfills open historical orders once without changing amounts stock or historical lines', function (): void {
+    Illuminate\Support\Facades\DB::table('impressions')->where('bon_preparation_id', $this->batch->id)->delete();
     Illuminate\Support\Facades\DB::table('order_items')->where('order_id', $this->order->id)->update(['bon_preparation_id' => null]);
     Illuminate\Support\Facades\DB::table('bons_preparation')->where('id', $this->batch->id)->delete();
     $migration = require database_path('migrations/2026_12_05_154848_backfill_pending_order_preparations.php');
@@ -230,4 +232,62 @@ it('hides cancelled orders from kitchen and refuses their remaining preparation 
 
 it('preserves a comment containing the character zero when validating a complement', function (): void {
     postOrderAsServer('/api/v1/orders/' . $this->order->id . '/complements', ['cle_idempotence' => $this->key, 'items' => [['article_id' => $this->article->id, 'quantity' => 1, 'commentaire' => '0']]], $this->orderServer)->assertCreated()->assertJsonPath('items.0.commentaire', '0');
+});
+
+it('returns the same two documents when the server retries order validation', function (): void {
+    Sanctum::actingAs($this->server, ['api:access']);
+    $response = $this->postJson('/api/v1/orders', $this->original)->assertOk();
+    $key      = $response->json('preparations.0.print_key');
+    expect($key)->toBeString()->not->toBeEmpty();
+    $this->get('/api/v1/preparations/' . $this->batch->id . '/prints/' . $key)->assertOk()
+        ->assertSee('TICKET DE CAISSE')->assertSee('BON CUISINE')->assertSee('window.addEventListener', false);
+    $this->assertDatabaseCount('impressions', 2);
+    $this->assertDatabaseCount('orders', 1);
+    $this->assertDatabaseCount('mouvements_stock', 1);
+    $this->assertDatabaseCount('paiements', 0);
+    $this->postJson('/api/v1/encaissements', [])->assertForbidden();
+});
+
+it('automatically issues only the new complement and reuses its documents on retry', function (): void {
+    Sanctum::actingAs($this->server, ['api:access']);
+    $payload  = ['cle_idempotence' => $this->key, 'items' => [['article_id' => $this->article->id, 'quantity' => 2, 'commentaire' => 'Complément sans sel']]];
+    $url      = '/api/v1/orders/' . $this->order->id . '/complements';
+    $response = $this->postJson($url, $payload)->assertCreated();
+    $id       = $response->json('id');
+    $key      = $response->json('print_key');
+    expect($key)->toBeString()->not->toBeEmpty();
+    $this->postJson($url, $payload)->assertOk()->assertJsonPath('print_key', $key);
+    $this->get('/api/v1/preparations/' . $id . '/prints/' . $key)->assertOk()->assertSee('Complément sans sel')->assertSee('2 ×');
+    $this->assertDatabaseCount('impressions', 4);
+    $this->assertDatabaseCount('bons_preparation', 2);
+    $this->assertDatabaseCount('mouvements_stock', 2);
+    $this->assertDatabaseCount('encaissements', 0);
+});
+
+it('allows a server to access and reprint only their own preparation documents', function (): void {
+    $key   = Impression::query()->where('bon_preparation_id', $this->batch->id)->value('cle_idempotence');
+    $url   = '/api/v1/preparations/' . $this->batch->id;
+    $other = User::factory()->create();
+    $other->assignRole('serveur');
+    Sanctum::actingAs($other, ['api:access']);
+    $this->get($url . '/prints/' . $key)->assertForbidden();
+    $this->postJson($url . '/issue', ['cle_idempotence' => (string) Str::uuid()])->assertForbidden();
+    $this->postJson($url . '/prints', ['cle_idempotence' => (string) Str::uuid()])->assertForbidden();
+    Sanctum::actingAs($this->server, ['api:access']);
+    $this->get($url . '/prints/' . $key)->assertOk();
+    $newKey = (string) Str::uuid();
+    $this->postJson($url . '/prints', ['cle_idempotence' => $newKey])->assertOk();
+    $this->get($url . '/prints/' . $newKey)->assertOk()->assertSee('DUPLICATA');
+    $this->assertDatabaseCount('impressions', 4);
+});
+
+it('rolls back order validation and stock when document generation fails', function (): void {
+    $this->mock(App\Services\PreparationPrintService::class)->shouldReceive('generate')->once()->andThrow(new RuntimeException('Printer document failure'));
+    $this->withoutExceptionHandling();
+    Sanctum::actingAs($this->server, ['api:access']);
+    expect(fn () => $this->postJson('/api/v1/orders', [...$this->original, 'cle_idempotence' => (string) Str::uuid()]))->toThrow(RuntimeException::class);
+    $this->assertDatabaseCount('orders', 1);
+    $this->assertDatabaseCount('impressions', 2);
+    $this->assertDatabaseCount('mouvements_stock', 1);
+    expect($this->article->fresh()->stock)->toBe(9);
 });

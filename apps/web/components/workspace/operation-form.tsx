@@ -4,6 +4,7 @@ import { type ReactNode, startTransition, useRef, useState } from "react";
 import { mutateOperation, type Operation } from "@/app/actions/operations";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { createRequestKey } from "@/lib/request-key";
 export function OperationForm({
   kind,
   children,
@@ -34,15 +35,19 @@ export function OperationForm({
         if (submitting.current) return;
         const form = new FormData(event.currentTarget);
         submitting.current = true;
-        onStart?.();
+        try {
+          onStart?.();
+        } catch {
+          // Printing is optional; it must not prevent the payment.
+        }
         startTransition(async () => {
-          const signature = JSON.stringify([...form.entries()]);
-          if (request.current?.signature !== signature)
-            request.current = { signature, key: crypto.randomUUID() };
-          form.set("cle_idempotence", request.current.key);
           setPending(true);
           setResult(null);
           try {
+            const signature = JSON.stringify([...form.entries()]);
+            if (request.current?.signature !== signature)
+              request.current = { signature, key: createRequestKey() };
+            form.set("cle_idempotence", request.current.key);
             const response = await mutateOperation(kind, form);
             setResult(response);
             if (response.ok) {

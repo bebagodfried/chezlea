@@ -25,4 +25,9 @@ class BonPreparation extends DurableRecord
     {
         return $this->hasMany(OrderItem::class, 'bon_preparation_id');
     }
+
+    public function impressions(): HasMany
+    {
+        return $this->hasMany(Impression::class, 'bon_preparation_id')->orderBy('id');
+    }
 }

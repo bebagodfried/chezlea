@@ -12,10 +12,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { Order, Preparation } from "@/lib/ordering";
 import { preparationColors, preparationLabels } from "@/lib/preparations";
+import { createRequestKey } from "@/lib/request-key";
 
 export function OrderPreparations({
   order,
   canCollect,
+  canPrint,
   canCreate,
   canServe,
   offline,
@@ -23,6 +25,7 @@ export function OrderPreparations({
 }: {
   order: Order;
   canCollect: boolean;
+  canPrint: boolean;
   canCreate: boolean;
   canServe: boolean;
   offline: boolean;
@@ -72,7 +75,7 @@ export function OrderPreparations({
           <PreparationControls
             key={batch.id}
             batch={batch}
-            canCollect={canCollect}
+            canPrint={canPrint}
             canServe={canServe}
             offline={offline}
             refresh={refresh}
@@ -84,30 +87,32 @@ export function OrderPreparations({
 }
 function PreparationControls({
   batch,
-  canCollect,
+  canPrint,
   canServe,
   offline,
   refresh,
 }: {
   batch: Preparation;
-  canCollect: boolean;
+  canPrint: boolean;
   canServe: boolean;
   offline: boolean;
   refresh: () => Promise<void>;
 }) {
   const [busy, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [href, setHref] = useState<string | null>(null);
+  const [href, setHref] = useState<string | null>(
+    batch.print_key ? `/orders/bons/${batch.id}/${batch.print_key}` : null,
+  );
   const hasActiveItems = batch.items.some(
     (item) => !["cancelled", "canceled"].includes(item.status),
   );
   const requestKey = useRef<string | null>(null);
   function generate() {
-    requestKey.current ??= crypto.randomUUID();
-    const key = requestKey.current;
     startTransition(async () => {
       setError(null);
       try {
+        requestKey.current ??= createRequestKey();
+        const key = requestKey.current;
         const result = await printPreparationAction(
           batch.id,
           !batch.emise_le,
@@ -156,7 +161,7 @@ function PreparationControls({
             ? "Bon annulé"
             : batch.emise_le
               ? preparationLabels[batch.status]
-              : "À confirmer en caisse"}
+              : "Bons à générer"}
         </span>
       </div>
       <p className="text-xs text-muted-foreground">
@@ -166,7 +171,7 @@ function PreparationControls({
       </p>
       {batch.commentaire && <p className="text-sm">{batch.commentaire}</p>}
       <div className="flex flex-wrap gap-2">
-        {canCollect && hasActiveItems && (
+        {canPrint && hasActiveItems && (
           <Button
             size="sm"
             variant={batch.emise_le ? "outline" : "default"}
@@ -174,12 +179,10 @@ function PreparationControls({
             onClick={generate}
           >
             <Printer />
-            {batch.emise_le
-              ? "Générer un duplicata"
-              : "Confirmer et générer les bons"}
+            {batch.emise_le ? "Générer un duplicata" : "Générer les deux bons"}
           </Button>
         )}
-        {href && (
+        {canPrint && href && (
           <Button
             size="sm"
             variant="outline"
@@ -205,11 +208,6 @@ function PreparationControls({
           </Button>
         )}
       </div>
-      {!batch.emise_le && !canCollect && (
-        <p className="text-xs text-muted-foreground">
-          En attente de confirmation du caissier.
-        </p>
-      )}
       {error && <Alert variant="error" message={error} />}
     </div>
   );

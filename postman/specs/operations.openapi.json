@@ -763,7 +763,8 @@
                     "details": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "description": "Répartition financière par commande et détails figés pour les tickets : type, table, serveur, consigne et items (désignation, quantité, prix, total, description, consigne, indicateur destockable)."
                       }
                     },
                     "montant_recu": {
@@ -814,7 +815,7 @@
     },
     "/encaissements/{encaissement}/recu": {
       "get": {
-        "summary": "Reçu HTML imprimable; propriétaire ou administrateur; journalise les 3 exemplaires générés",
+        "summary": "Ticket client HTML imprimable, réservé au caissier ayant encaissé",
         "parameters": [
           {
             "name": "encaissement",
@@ -828,7 +829,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Trois exemplaires de reçu",
+            "description": "Ticket client détaillé avec montants ; aucun bon cuisine ni mention d’exemplaire. Impression automatique, format 80 mm, une impression journalisée.",
             "content": {
               "text/html": {
                 "schema": {
@@ -862,7 +863,7 @@
             }
           }
         },
-        "description": "Réservé aux caissiers autorisés. La génération du reçu écrit une trace d’impression et est donc interdite au superviseur."
+        "description": "Les lignes sont figées au paiement. Pour les anciens encaissements, les détails disponibles sont relus depuis les commandes sans modifier le paiement."
       }
     },
     "/articles": {
@@ -1531,7 +1532,8 @@
           "422": {
             "description": "Commande refusée, stock insuffisant ou clé déjà utilisée pour un autre panier/propriétaire : conserver la commande locale avec le motif. Les articles désactivés sont refusés atomiquement. Un rejeu déjà accepté reste idempotent après désactivation."
           }
-        }
+        },
+        "description": " À la validation, le serveur génère automatiquement les deux documents et émet le bon en cuisine, dans la même transaction. La réponse contient print_key dans le bon (preparations pour une commande). Une répétition idempotente conserve les mêmes documents et ne redéstocke pas."
       }
     },
     "/orders/{order}": {
@@ -1744,7 +1746,8 @@
           "422": {
             "description": "Données invalides, conflit de reprise ou transition interdite; conserver la saisie pour correction Les articles désactivés sont refusés atomiquement. Un rejeu déjà accepté reste idempotent après désactivation."
           }
-        }
+        },
+        "description": " À la validation, le serveur génère automatiquement les deux documents et émet le bon en cuisine, dans la même transaction. La réponse contient print_key dans le bon (preparations pour une commande). Une répétition idempotente conserve les mêmes documents et ne redéstocke pas."
       }
     },
     "/preparations/{preparation}": {
@@ -1819,7 +1822,7 @@
     },
     "/preparations/{preparation}/issue": {
       "post": {
-        "summary": "Confirme en caisse un bon et génère deux documents distincts : cuisine et client pro forma. Répéter ne crée pas de duplicata. Cette confirmation rend le bon visible en cuisine. Réservé à admin/caissier. La génération HTML ne confirme pas une impression physique.",
+        "summary": "Émet un bon historique non émis ou retrouve les deux documents déjà générés à la validation. Serveur propriétaire ou caissier ; aucun nouveau duplicata si le bon est déjà émis.",
         "parameters": [
           {
             "name": "preparation",
@@ -1885,7 +1888,7 @@
     },
     "/preparations/{preparation}/prints": {
       "post": {
-        "summary": "Génère explicitement un duplicata des deux documents d’un bon déjà émis. Chaque copie est reliée à sa précédente impression. Même clé = mêmes documents. Aucun effet sur ventes, paiements ou stock. Réservé à admin/caissier. La génération HTML ne confirme pas une impression physique.",
+        "summary": "Génère un duplicata des deux documents. Serveur propriétaire ou caissier ; même clé = mêmes documents, sans nouvel effet sur le paiement ou le stock.",
         "parameters": [
           {
             "name": "preparation",
@@ -1951,7 +1954,7 @@
     },
     "/preparations/{preparation}/prints/{key}": {
       "get": {
-        "summary": "HTML des deux documents précédemment générés. Lecture seule, sans créer de nouvelle impression. Admin/caissier; client pro forma explicitement distinct du reçu de règlement.",
+        "summary": "Affiche et lance l’impression des deux documents : ticket de caisse à régler et bon cuisine. Serveur propriétaire ou caissier ; ne crée aucune impression supplémentaire.",
         "parameters": [
           {
             "name": "preparation",
@@ -1974,7 +1977,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Deux exemplaires imprimables (80 mm), CSP avec nonce, Cache-Control private/no-store",
+            "description": "Deux bons imprimables (80 mm) : ticket de caisse à régler avec montants, cuisine avec détails et consignes, sans montants ni articles déstockables. Impression au chargement et bouton de réimpression. CSP avec nonce, Cache-Control private/no-store.",
             "content": {
               "text/html": {
                 "schema": {
@@ -3572,6 +3575,14 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "print_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Clé des deux documents originaux, disponible après validation ; utilisable sur GET /preparations/{id}/prints/{key}."
           }
         }
       },

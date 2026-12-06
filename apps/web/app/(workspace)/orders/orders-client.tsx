@@ -265,6 +265,7 @@ export function OrdersClient({
               key={order.id}
               order={order}
               canCollect={canCollect}
+              canPrint={canCollect || canCreate}
               canCreate={canCreate && order.status === "pending"}
               canServe={canServe}
               offline={offline}

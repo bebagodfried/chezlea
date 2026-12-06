@@ -63,7 +63,7 @@ class EncaissementService
                 throw ValidationException::withMessages(['remise' => 'Les remises sont désactivées.']);
             }
             $session = $this->caisse->verrouiller($sessionId, $userId);
-            $orders  = Order::query()->whereIn('id', $orderIds)->lockForUpdate()->get()->keyBy('id');
+            $orders  = Order::query()->with(['orderItems.article', 'table', 'server'])->whereIn('id', $orderIds)->lockForUpdate()->get()->keyBy('id');
             if ($orders->count() !== count($orderIds)) {
                 throw ValidationException::withMessages(['order_ids' => 'Certaines commandes sont introuvables.']);
             }
@@ -146,7 +146,7 @@ class EncaissementService
                     'annule'     => Montant::decimal(max(0, $total - $newRemise - $due)),
                     'montant'    => Montant::decimal($applied),
                     'solde'      => Montant::decimal($soldeAfterDiscount - $applied),
-                ];
+                ] + OrderTicketDetails::snapshot($order);
                 $remaining -= $applied;
             }
 

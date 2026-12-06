@@ -16,10 +16,13 @@ use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class OrderService
 {
+    public function __construct(private PreparationPrintService $prints) {}
+
     /**
      * @param array<string, mixed> $data
      *
@@ -77,6 +80,7 @@ class OrderService
                     'objet_uuid' => $order->uuid, 'apres' => $snapshot, 'survenu_le' => now(),
                 ]);
                 SyncOutbox::record('order.validated', $order, ['order_id' => $order->id, 'total' => $total], (int) $server->id);
+                $this->prints->generate($batch, $server, (string) Str::uuid(), true);
 
                 return [$order, true];
             }, attempts: 3);
@@ -127,6 +131,7 @@ class OrderService
                     'avant'   => ['total' => $before], 'apres' => ['total' => $locked->total, 'bon_uuid' => $batch->uuid, 'numero' => $batch->numero, 'items' => SyncSnapshot::capture($batch)['items']], 'survenu_le' => now(),
                 ]);
                 SyncOutbox::record('order.complemented', $locked, ['bon_uuid' => $batch->uuid, 'montant_ajoute' => $added], (int) $server->id);
+                $this->prints->generate($batch, $server, (string) Str::uuid(), true);
 
                 return [$batch, true];
             }, attempts: 3);

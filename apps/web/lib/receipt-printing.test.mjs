@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
-import { prepareReceiptPrint } from "./receipt-printing.ts";
+import { prepareOrderPrint, prepareReceiptPrint } from "./receipt-printing.ts";
 
 function receiptTab() {
   const calls = [];
@@ -58,38 +58,77 @@ test("popup blocking and manually closed tabs keep manual receipt access possibl
   assert.deepEqual(calls, []);
 });
 
-test("receipt requests printing once when loaded and still permits a manual reprint", () => {
-  const view = readFileSync(
-    new URL(
-      "../../api/resources/views/print/recu-caisse.blade.php",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  const script = view.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
-  const listeners = {};
-  let prints = 0;
-  runInNewContext(script, {
-    document: {
-      getElementById: () => ({
-        addEventListener: (event, fn) => {
+for (const filename of ["recu-caisse", "bon-preparation"]) {
+  test(`${filename} prints once when loaded and permits a manual reprint`, () => {
+    const view = readFileSync(
+      new URL(
+        `../../api/resources/views/print/${filename}.blade.php`,
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const script = view.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
+    const listeners = {};
+    let prints = 0;
+    runInNewContext(script, {
+      document: {
+        getElementById: () => ({
+          addEventListener: (event, fn) => {
+            listeners[event] = fn;
+          },
+        }),
+      },
+      window: {
+        print: () => {
+          prints++;
+        },
+        addEventListener: (event, fn, options) => {
+          assert.equal(options.once, true);
           listeners[event] = fn;
         },
-      }),
-    },
-    window: {
-      print: () => {
-        prints++;
       },
-      addEventListener: (event, fn, options) => {
-        assert.equal(options.once, true);
-        listeners[event] = fn;
-      },
+    });
+    assert.equal(prints, 0);
+    listeners.load();
+    assert.equal(prints, 1);
+    listeners.click();
+    assert.equal(prints, 2);
+  });
+}
+
+test("restricted print windows never turn confirmed payments into errors", () => {
+  const { tab } = receiptTab();
+  tab.close = () => {
+    throw new Error("restricted");
+  };
+  tab.location.replace = () => {
+    throw new Error("restricted");
+  };
+  assert.equal(prepareReceiptPrint(() => tab).complete(42), false);
+  Object.defineProperty(tab, "document", {
+    get() {
+      throw new Error("restricted");
     },
   });
-  assert.equal(prints, 0);
-  listeners.load();
-  assert.equal(prints, 1);
-  listeners.click();
-  assert.equal(prints, 2);
+  assert.equal(prepareReceiptPrint(() => tab).complete(42), false);
+});
+
+test("order validation opens the two documents only after confirmation", () => {
+  const { tab, calls } = receiptTab();
+  const print = prepareOrderPrint(() => tab);
+  assert.deepEqual(calls, []);
+  const href = "/orders/bons/12/b23d653e-e555-43ad-8b03-8fa5a9585839";
+  assert.equal(print.complete(href), true);
+  assert.deepEqual(calls, [href]);
+  assert.equal(print.complete(href), false);
+});
+
+test("queued or refused orders close the print window without printing", () => {
+  for (const href of [undefined, "https://example.com", "/caisse/recu/42"]) {
+    const { tab, calls } = receiptTab();
+    assert.equal(prepareOrderPrint(() => tab).complete(href), false);
+    assert.equal(tab.closed, true);
+    assert.deepEqual(calls, []);
+  }
+  assert.equal(prepareOrderPrint(() => null).complete(), false);
 });

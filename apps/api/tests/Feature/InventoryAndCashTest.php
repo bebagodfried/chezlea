@@ -135,13 +135,13 @@ it('allocates discounts across orders and restricts receipts to the collecting c
     $id      = $this->postJson('/api/v1/encaissements', $payload)->assertCreated()->json('id');
     expect($a->fresh()->status)->toBe('paid')->and($b->fresh()->status)->toBe('paid');
     $this->get('/api/v1/encaissements/' . $id . '/recu', ['Accept' => 'text/html'])->assertOk()->assertSee('2700.00');
-    $this->assertDatabaseCount('impressions', 3);
+    $this->assertDatabaseCount('impressions', 1);
     $other = User::factory()->create();
     Spatie\Permission\Models\Role::findOrCreate('caissier', 'web');
     $other->assignRole('caissier');
     Sanctum::actingAs($other, ['api:access']);
     $this->get('/api/v1/encaissements/' . $id . '/recu')->assertForbidden();
-    $this->assertDatabaseCount('impressions', 3);
+    $this->assertDatabaseCount('impressions', 1);
 });
 it('deducts tracked stock on orders and rolls back insufficient stock', function (): void {
     $this->article->update(['stock' => 3]);

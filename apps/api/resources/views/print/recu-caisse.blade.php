@@ -2,64 +2,73 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Reçu de règlement</title>
     <style>
-        body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 12px; color: #111; margin: 16px; }
-        .copy { page-break-after: always; border: 1px dashed #999; padding: 12px; margin-bottom: 16px; }
-        .copy:last-child { page-break-after: auto; }
-        h1,h2,h3,p { margin: 0 0 6px 0; }
-        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-        th, td { border: 1px solid #444; padding: 4px; text-align: left; font-size: 11px; }
-        .muted { color: #555; font-size: 11px; }
-        .total { margin-top: 8px; font-size: 13px; font-weight: bold; }
-        .head { display:flex; justify-content:space-between; gap:8px; }
-        @media print { .no-print { display:none; } body { margin: 0; } .copy { border: none; margin: 0; padding: 0; } }
+        * { box-sizing: border-box; }
+        body { font: 12px DejaVu Sans, Arial, sans-serif; color: #111; background: #f4f4f5; margin: 0; }
+        main { max-width: 80mm; margin: 24px auto; }
+        .copy { padding: 5mm; margin-bottom: 24px; background: white; overflow-wrap: anywhere; }
+        h1, h2, p { margin: 0 0 7px; } h1 { font-size: 18px; } h2 { font-size: 15px; }
+        header { text-align: center; margin-bottom: 12px; }
+        .order { border-top: 1px dashed #888; padding: 10px 0; }
+        table { width: 100%; border-collapse: collapse; margin: 8px 0; table-layout: fixed; }
+        th, td { text-align: right; vertical-align: top; padding: 4px 2px; font-size: 10px; }
+        th:first-child, td:first-child { text-align: left; width: 43%; }
+        .muted { font-size: 10px; } .item { border-top: 1px dotted #aaa; padding: 8px 0; }
+        .total { border-top: 1px solid; padding-top: 10px; font-weight: bold; }
+        .no-print { padding: 16px; text-align: center; }
+        @page { size: 80mm auto; margin: 0; }
+        @media print { .no-print { display: none; } body { background: white; } main { margin: 0; } .copy { margin: 0; break-after: page; } .copy:last-child { break-after: auto; } }
     </style>
 </head>
 <body>
-    <div class="no-print" style="margin-bottom:10px;">
+    <div class="no-print">
         <button type="button" id="print-receipt">Imprimer / Enregistrer en PDF</button>
-        <span class="muted">Fallback PDF : utilisez l’impression du navigateur si aucune imprimante thermique n’est configurée.</span>
+        <p class="muted">Ticket client. Vérifiez l’imprimante sélectionnée.</p>
     </div>
-    @foreach($copies as $copy)
-        <div class="copy">
-            <div class="head">
-                <div>
-                    <h2>Chez Léa</h2>
-                    <p class="muted">RESTAURANT</p>
-                </div>
-                <div style="text-align:right;">
-                    <h3>REÇU DE RÈGLEMENT</h3>
-                    <p><strong>{{ $copy['label'] }}</strong></p>
-                </div>
-            </div>
-            <p>N° {{ $encaissement->uuid }}</p>
-            <p>Date : {{ $encaissement->encaisse_le?->format('d/m/Y H:i') ?? $date }}</p>
-            <p>Caissier : {{ $cashier?->username ?? '-' }} · Session caisse : {{ $encaissement->session_caisse_id }}</p>
+    <main>
+    @foreach ($copies as $copy)
+        <article class="copy" data-ticket-type="{{ $copy['type'] }}">
+            <header>
+                <h1>Chez Léa</h1>
+                <h2>TICKET CLIENT</h2>
+            </header>
+            <p class="muted">N° {{ $encaissement->uuid }}<br>Date : {{ $encaissement->encaisse_le?->format('d/m/Y H:i') ?? $date }}</p>
+            <p>Caissier : {{ $cashier?->username ?? '-' }}</p>
+            @foreach ($details as $line)
+                @php($items = collect($line['items'] ?? []))
+                <section class="order">
+                    <p><strong>Commande #{{ $line['order_id'] ?? '-' }}</strong></p>
+                    <p>{{ ($line['type'] ?? '') === 'a_emporter' ? 'À EMPORTER' : ($line['table'] ?? 'Sur place') }}<br>Serveur : {{ $line['server_name'] ?? '-' }} @if(isset($line['server_id'])) · #{{ $line['server_id'] }} @endif</p>
+                    @if (!empty($line['commentaire']))<p>Consigne : {{ $line['commentaire'] }}</p>@endif
+                    <table>
+                        <thead><tr><th>Article</th><th>Qté</th><th>P.U.</th><th>Total</th></tr></thead>
+                        <tbody>
+                        @foreach ($items as $item)
+                            <tr>
+                                <td><strong>{{ $item['designation'] }}</strong>
+                                    @if(!empty($item['description']))<br>{{ $item['description'] }}@endif
+                                    @if(!empty($item['commentaire']))<br>{{ $item['commentaire'] }}@endif
+                                </td>
+                                <td>{{ $item['quantity'] }}</td><td>{{ $item['price'] }}</td><td>{{ $item['total'] }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                    @if ($items->isEmpty())<p>Détails des articles indisponibles.</p>@endif
+                    <p class="muted">Total initial : {{ $line['total'] ?? '0.00' }} FCFA<br>Annulé : {{ $line['annule'] ?? '0.00' }} FCFA<br>Remise de ce règlement : {{ $line['remise'] ?? '0.00' }} FCFA<br>Encaissé : {{ $line['montant'] ?? '0.00' }} FCFA<br>Solde restant : {{ $line['solde'] ?? '0.00' }} FCFA</p>
+                </section>
+            @endforeach
             <p>Mode : {{ $encaissement->mode }} · Remise : {{ $encaissement->remise }} FCFA</p>
-            <table>
-                <thead><tr><th>Commande</th><th>Total initial</th><th>Annulé</th><th>Remise</th><th>Encaissé</th><th>Solde</th></tr></thead>
-                <tbody>
-                    @foreach($details as $line)
-                        <tr>
-                            <td>{{ $line['order_uuid'] ?? $line['order_id'] }}</td>
-                            <td>{{ $line['total'] ?? '' }}</td>
-                            <td>{{ $line['annule'] ?? '0.00' }}</td>
-                            <td>{{ $line['remise'] ?? '0.00' }}</td>
-                            <td>{{ $line['montant'] ?? '' }}</td>
-                            <td>{{ $line['solde'] ?? '' }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
             <p class="total">TOTAL ENCAISSÉ : {{ $encaissement->montant }} FCFA</p>
-            @if($encaissement->montant_recu !== null)
+            @if ($encaissement->montant_recu !== null)
                 <p>ESPÈCES REÇUES : {{ $encaissement->montant_recu }} FCFA</p>
-                <p class="total">MONNAIE RENDUE : {{ $encaissement->monnaie_rendue }} FCFA</p>
+                <p><strong>MONNAIE RENDUE : {{ $encaissement->monnaie_rendue }} FCFA</strong></p>
             @endif
-            <p class="muted">Document de caisse. Distinct du bon cuisine.</p>
-        </div>
+        </article>
     @endforeach
+    </main>
 <script nonce="{{ $printNonce }}">
     document.getElementById('print-receipt').addEventListener('click', function () { window.print(); });
     window.addEventListener('load', function () { window.print(); }, { once: true });

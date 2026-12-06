@@ -51,7 +51,11 @@ it('replays an identical order after price or stock changes without applying it 
     $this->article->refresh()->update(['price' => 900, 'stock' => 0]);
     postOrderAsServer('/api/v1/orders', $this->payload, $this->orderServer)->assertOk()->assertJsonPath('uuid', $first->json('uuid'))->assertJsonPath('total', 1000);
     expect(Order::query()->count())->toBe(1)->and(MouvementStock::query()->count())->toBe(1)
-        ->and(EvenementSynchronisation::query()->count())->toBe(1)->and($event->fresh()->payload)->toBe($frozen)
+        ->and(EvenementSynchronisation::query()->count())->toBe(4)
+        ->and(EvenementSynchronisation::query()->where('type', 'order.validated')->count())->toBe(1)
+        ->and(EvenementSynchronisation::query()->where('type', 'impression.created')->count())->toBe(2)
+        ->and(EvenementSynchronisation::query()->where('type', 'preparation.issued')->count())->toBe(1)
+        ->and($event->fresh()->payload)->toBe($frozen)
         ->and($this->article->fresh()->stock)->toBe(0);
 });
 

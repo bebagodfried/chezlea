@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\CaisseService;
 use App\Services\CashPolicyService;
 use App\Services\EncaissementService;
+use App\Services\OrderTicketDetails;
 use App\Services\SyncOutbox;
 use App\Support\Montant;
 use Illuminate\Http\JsonResponse;
@@ -134,11 +135,9 @@ class CaisseController extends Controller
         abort_unless((int) $encaissement->user_id === (int) $request->user()->id, 403);
         $encaissement = Encaissement::query()->findOrFail($encaissement->getKey());
         $cashier      = User::query()->find($encaissement->getAttribute('user_id'));
-        $details      = $encaissement->getAttribute('details') ?? [];
+        $details      = OrderTicketDetails::forReceipt($encaissement);
         $copies       = [
-            ['label' => 'EXEMPLAIRE CLIENT', 'code' => 'reglement_client'],
-            ['label' => 'EXEMPLAIRE CAISSE', 'code' => 'reglement_caisse'],
-            ['label' => 'EXEMPLAIRE CUISINE', 'code' => 'reglement_cuisine'],
+            ['type' => 'client', 'code' => 'reglement_client'],
         ];
 
         DB::transaction(function () use ($encaissement, $request, $copies): void {
