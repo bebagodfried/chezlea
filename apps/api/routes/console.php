@@ -16,3 +16,5 @@ Schedule::useCache('file')->command('backup:create')
     ->when(fn (): bool => (bool) config('backups.enabled'))
     ->withoutOverlapping(120)
     ->appendOutputTo(storage_path('logs/backups.log'));
+
+Schedule::command('sync:push')->everyMinute()->when(fn (): bool => config('sync.mode') === 'local')->withoutOverlapping(2)->appendOutputTo(storage_path('logs/sync.log'));

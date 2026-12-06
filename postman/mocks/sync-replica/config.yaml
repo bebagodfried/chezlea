@@ -1,0 +1,11 @@
+version: 1
+id: 9db8772b-c5de-4c32-b396-7ece87e968e6
+name: sync-replica
+slug: sync-replica
+protocol: http
+port: 4500
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

@@ -2987,6 +2987,256 @@
           }
         }
       }
+    },
+    "/sync/events": {
+      "post": {
+        "summary": "Receive a signed batch from one enrolled local installation, only in replica mode.",
+        "description": "Maximum 1 MiB and 50 events. Strictly ascending sequences with gaps allowed. Identical replays are acknowledged. Changed identities/content or unknown older sequences return 409. Durable events and latest top-level object snapshots are stored separately from operational tables. Does not yet populate the remote sales dashboard or transfer photos.",
+        "security": [
+          {
+            "syncHmac": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Sync-Source",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Sync-Timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{10}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "schema_version",
+                  "source_uuid",
+                  "events"
+                ],
+                "properties": {
+                  "schema_version": {
+                    "type": "integer",
+                    "const": 1
+                  },
+                  "source_uuid": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "events": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "schema_version",
+                        "event_uuid",
+                        "source_uuid",
+                        "sequence",
+                        "occurred_at",
+                        "type",
+                        "object",
+                        "actor_uuid",
+                        "context",
+                        "data"
+                      ],
+                      "properties": {
+                        "schema_version": {
+                          "type": "integer",
+                          "const": 1
+                        },
+                        "event_uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "source_uuid": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "sequence": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "occurred_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "type": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_.]{1,79}$"
+                        },
+                        "object": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "type",
+                            "uuid"
+                          ],
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "users",
+                                "articles",
+                                "famillies",
+                                "tables",
+                                "orders",
+                                "order_items",
+                                "sessions_caisse",
+                                "encaissements",
+                                "paiements",
+                                "mouvements_stock",
+                                "annulations",
+                                "remboursements",
+                                "decaissements",
+                                "evenements_audit",
+                                "bons_preparation",
+                                "impressions"
+                              ]
+                            },
+                            "uuid": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          }
+                        },
+                        "actor_uuid": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "context": {
+                          "oneOf": [
+                            {
+                              "type": "object"
+                            },
+                            {
+                              "type": "array",
+                              "maxItems": 0
+                            }
+                          ]
+                        },
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "uuid"
+                          ],
+                          "properties": {
+                            "uuid": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "additionalProperties": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Invalid signature, source or timestamp."
+          },
+          "404": {
+            "description": "Replica disabled."
+          },
+          "409": {
+            "description": "Identity, sequence or replay content conflict; entire batch rolled back."
+          },
+          "413": {
+            "description": "Body exceeds 1 MiB."
+          },
+          "415": {
+            "description": "JSON required."
+          },
+          "422": {
+            "description": "Invalid envelope or ordering."
+          },
+          "429": {
+            "description": "Rate limit; keep local events pending."
+          },
+          "503": {
+            "description": "Receiver unavailable or shared key not configured."
+          },
+          "200": {
+            "description": "All events durably received or identical replays. Response HMAC: v1\\nACK\\n{request_sha256}\\n{source}\\n{request timestamp}\\n{SHA256(raw response body)}. Confirm locally only after validating signature, source, request hash and the complete ordered UUID list.",
+            "headers": {
+              "X-Sync-Response-Signature": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "schema_version",
+                    "source_uuid",
+                    "request_sha256",
+                    "accepted",
+                    "received_at"
+                  ],
+                  "properties": {
+                    "schema_version": {
+                      "type": "integer",
+                      "const": 1
+                    },
+                    "source_uuid": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "request_sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "accepted": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "received_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Gateway unable to reach the receiver; retain events for retry."
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2995,6 +3245,12 @@
         "type": "http",
         "scheme": "bearer",
         "description": "Jeton Sanctum avec capacité api:access"
+      },
+      "syncHmac": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Sync-Signature",
+        "description": "HMAC-SHA256 hex with shared 32-byte key. Canonical request: v1\\nPOST\\n/api/v1/sync/events\\n{source}\\n{timestamp}\\n{SHA256(raw UTF-8 body)}. Source must be enrolled, timestamp within 300 seconds. Sender requires HTTPS."
       }
     },
     "schemas": {

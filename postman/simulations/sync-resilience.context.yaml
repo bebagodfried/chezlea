@@ -1,0 +1,30 @@
+purpose:
+  stands_in_for: A local replica HTTP endpoint with injected failures from the synchronization contract.
+  unblocks: Verification that SyncSender preserves pending events and schedules another attempt after HTTP failures or invalid acknowledgments.
+assumptions:
+  - id: pending-events-survive-http-failures
+    status: supported
+    claim: In the three local HTTP scenarios run, SyncSender leaves the event unconfirmed and schedules a later attempt.
+    reason: Delivery must not discard a restaurant operation when the peer is unavailable or responds incorrectly.
+    verification: Ran the opt-in real HTTP peer Pest tests against this simulation on localhost; all three passed, with matching request entries in the CLI log.
+    source: apps/api/tests/Feature/SynchronizationTest.php; postman/mocks/sync-replica/default.js; postman/specs/operations.openapi.json
+    updated_at: null
+  - id: dropped-upstream-is-a-gateway-error
+    status: supported
+    claim: Destroying the mock socket through the Postman simulation produces HTTP 502 for the application in this setup.
+    reason: The simulation router converts the interrupted upstream connection into a gateway response; this is not evidence of a direct client connection exception.
+    verification: The initial connection_failed expectation failed with http_502; the corrected expectation passed. Direct connection exceptions are covered separately by Http::failedConnection in the feature tests.
+    source: apps/api/tests/Feature/SynchronizationTest.php; postman/mocks/sync-replica/default.js
+    updated_at: null
+  - id: production-vps-delivery
+    status: unknown
+    claim: The deployed VPS accepts signed batches and returns valid signed acknowledgments over HTTPS.
+    reason: No VPS was contacted or configured. The simulation injects failures only; it does not implement the receiver or prove live TLS, enrollment or deployment configuration.
+    verification: Receiver authentication, deduplication and rollback were tested through Laravel and an isolated PostgreSQL database. Production deployment still needs verification after configuration and historical initialization.
+    source: apps/api/tests/Feature/SynchronizationTest.php; apps/api/config/sync.php
+    updated_at: null
+fingerprints:
+  - id: sync-transport-local-validation
+    date: null
+    commit: null
+    cli: 1.75.0

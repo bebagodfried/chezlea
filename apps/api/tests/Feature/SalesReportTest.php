@@ -12,6 +12,7 @@ use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function (): void {
+    $this->travelTo(Carbon\CarbonImmutable::parse('2026-12-05 12:00:00', 'UTC'));
     $this->seed(Database\Seeders\RoleSeeder::class);
     $this->admin = User::factory()->create();
     $this->admin->assignRole('admin');

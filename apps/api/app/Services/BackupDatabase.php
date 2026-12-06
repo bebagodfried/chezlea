@@ -14,7 +14,7 @@ use Symfony\Component\Process\Process;
 
 class BackupDatabase
 {
-    private const TABLES = ['users', 'famillies', 'tables', 'articles', 'orders', 'order_items', 'paiements', 'sessions_caisse', 'encaissements', 'mouvements_stock', 'evenements_audit', 'evenements_synchronisation', 'annulations', 'remboursements', 'decaissements', 'bons_preparation'];
+    private const TABLES = ['users', 'famillies', 'tables', 'articles', 'orders', 'order_items', 'paiements', 'sessions_caisse', 'encaissements', 'mouvements_stock', 'evenements_audit', 'evenements_synchronisation', 'annulations', 'remboursements', 'decaissements', 'bons_preparation', 'sync_sources', 'sync_received_events', 'sync_objects'];
 
     /** @param callable(string, array<string, mixed>, array<int, string>): array<string, mixed> $capture
      * @return array<string, mixed>
