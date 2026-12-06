@@ -9,5 +9,6 @@ enum Role: string
     case Kitchen    = 'cuisine';
     case Admin      = 'admin';
     case User       = 'user';
+    case Cashier    = 'caissier';
     case Supervisor = 'superviseur';
 }
