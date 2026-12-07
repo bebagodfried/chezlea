@@ -1,0 +1,9 @@
+version: 1
+name: offline-orders
+slug: offline-orders
+protocol: http
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

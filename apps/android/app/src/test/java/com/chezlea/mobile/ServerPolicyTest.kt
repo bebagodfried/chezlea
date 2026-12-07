@@ -20,6 +20,10 @@ class ServerPolicyTest {
     }
     @Test fun limitsPrintingToRealDocumentRoutes() {
         assertTrue(ServerPolicy.isTicket("$server/caisse/recu/42", server))
+        assertTrue(ServerPolicy.isTicket("$server/orders/ticket?table=1", server))
+        assertTrue(ServerPolicy.isTicket("$server/orders/ticket?order=42", server))
+        assertFalse(ServerPolicy.isTicket("$server/orders/ticket/other", server))
+        assertFalse(ServerPolicy.isTicket("https://evil.test/orders/ticket?table=1", server))
         assertTrue(ServerPolicy.isTicket("$server/orders/bons/12/9a5d601f-89c7-447e-938c-90044e272493", server))
         for (path in listOf("/caisse", "/caisse/recu/0", "/caisse/recu/42/other", "/orders/bons/12/bad-key", "/login", "/%2Fcaisse/recu/42")) assertFalse(path, ServerPolicy.isTicket(server + path, server))
     }

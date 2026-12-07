@@ -6,6 +6,7 @@ import type {
   SubmitOrderResult,
 } from "@/app/actions/orders";
 import type { CatalogData, Order } from "@/lib/ordering";
+import { createOfflineStore, syncPending } from "../public/offline/store.mjs";
 
 export type QueuedOrder = {
   localId: string;
@@ -34,7 +35,6 @@ export type QueuedOrder = {
 
 const CART_KEY = "chezlea_cart";
 const TABLE_KEY = "chezlea_table";
-const QUEUE_KEY = "chezlea_order_queue";
 const ORDERS_CACHE_KEY = "chezlea_orders_cache";
 const CATALOG_CACHE_KEY = "chezlea_catalog_cache";
 
@@ -72,109 +72,39 @@ export function writeSelectedTableId(id: number) {
   localStorage.setItem(TABLE_KEY, String(id));
 }
 
-function readAllQueue(): QueuedOrder[] {
-  if (typeof window === "undefined") return [];
-  const queue = safeParse<QueuedOrder[]>(localStorage.getItem(QUEUE_KEY), []);
-  return Array.isArray(queue) ? queue : [];
-}
 export function readQueue(ownerId: number): QueuedOrder[] {
-  return readAllQueue().filter((order) => order.ownerId === ownerId);
+  if (typeof window === "undefined") return [];
+  return createOfflineStore(localStorage).pending(ownerId);
 }
 export function readUnassignedQueue(): QueuedOrder[] {
-  return readAllQueue().filter((order) => order.ownerId === undefined);
-}
-function writeQueue(queue: QueuedOrder[]) {
-  localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+  if (typeof window === "undefined") return [];
+  return createOfflineStore(localStorage)
+    .entries()
+    .filter(
+      (order): order is QueuedOrder =>
+        order.ownerId === undefined && order.status === "queued",
+    );
 }
 export function enqueueOrder(order: QueuedOrder & { ownerId: number }) {
-  const queue = readAllQueue();
-  if (!queue.some((item) => item.localId === order.localId))
-    writeQueue([order, ...queue]);
+  createOfflineStore(localStorage).enqueue(order);
 }
 export function claimQueuedOrder(localId: string, ownerId: number) {
-  writeQueue(
-    readAllQueue().map((order) =>
-      order.localId === localId && order.ownerId === undefined
-        ? { ...order, ownerId }
-        : order,
-    ),
-  );
+  createOfflineStore(localStorage).claim(localId, ownerId);
 }
 export function removeQueuedOrder(localId: string, ownerId: number) {
-  writeQueue(
-    readAllQueue().filter(
-      (order) => !(order.localId === localId && order.ownerId === ownerId),
-    ),
-  );
-}
-function updateQueuedOrder(
-  localId: string,
-  ownerId: number,
-  patch: Partial<QueuedOrder>,
-) {
-  writeQueue(
-    readAllQueue().map((order) =>
-      order.localId === localId && order.ownerId === ownerId
-        ? { ...order, ...patch }
-        : order,
-    ),
-  );
+  createOfflineStore(localStorage).remove(localId, ownerId);
 }
 export async function flushQueuedOrders(
   ownerId: number,
   submit: (input: SubmitOrderInput) => Promise<SubmitOrderResult>,
   retryErrors = false,
 ): Promise<{ offline: boolean }> {
-  for (const order of readQueue(ownerId)) {
-    if (order.errorKind === "rejected" && !retryErrors) continue;
-    updateQueuedOrder(order.localId, ownerId, {
-      attempts: (order.attempts ?? 0) + 1,
-      lastAttemptAt: new Date().toISOString(),
-    });
-    try {
-      const result = await submit({
-        owner_id: ownerId,
-        order_id: order.orderId,
-        cle_idempotence: order.localId,
-        type: order.type,
-        table_id: order.tableId,
-        commentaire: order.commentaire,
-        items: order.items.map((item) => ({
-          article_id: item.article_id,
-          quantity: item.quantity,
-          commentaire: item.commentaire ?? null,
-          name: item.name,
-          price: item.price,
-        })),
-      });
-      if (result.ok && !result.queued) {
-        removeQueuedOrder(order.localId, ownerId);
-        continue;
-      }
-      if (result.ok && result.queued) {
-        updateQueuedOrder(order.localId, ownerId, {
-          lastError: result.message,
-          errorKind: "network",
-        });
-        return { offline: true };
-      }
-      if (!result.ok) {
-        updateQueuedOrder(order.localId, ownerId, {
-          lastError: result.message,
-          errorKind: "rejected",
-        });
-        if (result.reason === "auth" || result.reason === "forbidden") break;
-      }
-    } catch {
-      updateQueuedOrder(order.localId, ownerId, {
-        lastError:
-          "Envoi interrompu. La commande est conservée pour une nouvelle tentative.",
-        errorKind: "network",
-      });
-      return { offline: true };
-    }
-  }
-  return { offline: false };
+  return syncPending(
+    createOfflineStore(localStorage),
+    ownerId,
+    submit,
+    retryErrors,
+  );
 }
 export function readOrdersCache(ownerId: number): Order[] {
   if (typeof window === "undefined") return [];

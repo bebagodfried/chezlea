@@ -1,10 +1,10 @@
 "use client";
 
-import { Coins, Eye, RefreshCw } from "lucide-react";
+import { Coins, Eye, Printer, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchOrdersAction, submitOrderAction } from "@/app/actions/orders";
+import { fetchOrdersAction } from "@/app/actions/orders";
 import { EmptyView } from "@/components/orders/empty-view";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ import {
   readUnassignedQueue,
   writeOrdersCache,
 } from "@/lib/client-order-store";
+import { fetchServerOrders, submitOrderRequest } from "@/lib/order-transport";
 import type { Order } from "@/lib/ordering";
 
 type Props = {
@@ -49,12 +50,11 @@ export function OrdersClient({
   const syncInProgress = useRef(false);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [offline, setOffline] = useState(false);
+  const [offline, setOffline] = useState(initialOrders === null);
 
   const selectedOrder = searchParams.get("order");
   const selectedTable = searchParams.get("table");
   const success = searchParams.get("success");
-  const queuedNotice = searchParams.get("queued");
 
   useEffect(() => {
     if (initialOrders) {
@@ -73,8 +73,10 @@ export function OrdersClient({
       setSyncing(true);
       try {
         if (canCreate)
-          await flushQueuedOrders(userId, submitOrderAction, retryErrors);
-        const res = await fetchOrdersAction();
+          await flushQueuedOrders(userId, submitOrderRequest, retryErrors);
+        const res = await (canCreate
+          ? fetchServerOrders()
+          : fetchOrdersAction());
         if (res.ok) {
           setOrders(res.orders as Order[]);
           writeOrdersCache(userId, res.orders as Order[]);
@@ -105,9 +107,13 @@ export function OrdersClient({
     setUnassigned(readUnassignedQueue());
     void sync();
     const online = () => void sync();
+    const timer = canCreate ? setInterval(online, 20000) : undefined;
     window.addEventListener("online", online);
-    return () => window.removeEventListener("online", online);
-  }, [sync, userId]);
+    return () => {
+      window.removeEventListener("online", online);
+      if (timer) clearInterval(timer);
+    };
+  }, [sync, userId, canCreate]);
 
   const filtered = useMemo(() => {
     let list = orders.filter(
@@ -160,7 +166,7 @@ export function OrdersClient({
         {success ? (
           <Alert variant="success" message="Commande enregistrée" />
         ) : null}
-        {queuedNotice || queue.length > 0 ? (
+        {queue.length > 0 ? (
           <Alert>
             <div className="grid gap-2">
               <p>
@@ -360,20 +366,25 @@ export function OrdersClient({
                     <time className="text-[11px] text-muted-foreground">
                       {order.created_at?.replace("T", " ").slice(0, 19)}
                     </time>
-                    {order.items.map((item) => (
-                      <div
-                        className="flex items-start justify-between gap-4"
-                        key={item.id}
-                      >
-                        <span className="min-w-0 break-words">
-                          {item.name ?? `Article #${item.article_id}`}
-                        </span>
-                        <span className="shrink-0 tabular-nums">
-                          {item.price} × {item.quantity} ={" "}
-                          {item.price * item.quantity}
-                        </span>
-                      </div>
-                    ))}
+                    {order.items
+                      .filter(
+                        (item) =>
+                          !["cancelled", "canceled"].includes(item.status),
+                      )
+                      .map((item) => (
+                        <div
+                          className="flex items-start justify-between gap-4"
+                          key={item.id}
+                        >
+                          <span className="min-w-0 break-words">
+                            {item.name ?? `Article #${item.article_id}`}
+                          </span>
+                          <span className="shrink-0 tabular-nums">
+                            {item.price} × {item.quantity} ={" "}
+                            {item.price * item.quantity}
+                          </span>
+                        </div>
+                      ))}
                   </div>
                 ))}
               </div>
@@ -390,33 +401,55 @@ export function OrdersClient({
             </div>
           </CardContent>
           <CardFooter className="flex-wrap gap-3 border-t pt-5 print:hidden">
-            <Button
-              className="flex-1"
-              disabled={
-                !canCollect || total <= 0 || !ticketOrders.length || offline
-              }
-              render={
-                canCollect && total > 0 && ticketOrders.length && !offline ? (
-                  <Link
-                    href={`/caisse?orders=${ticketOrders
-                      .filter((o) => Number(o.solde ?? o.total) > 0)
-                      .map((o) => o.id)
-                      .join(",")}`}
-                  />
-                ) : undefined
-              }
-              nativeButton={
-                !canCollect || total <= 0 || !ticketOrders.length || offline
-              }
-              title={
-                canCollect
-                  ? "Encaisser dans la caisse"
-                  : "Réservé aux administrateurs et caissiers"
-              }
-            >
-              <Coins />
-              Encaisser
-            </Button>
+            {canCreate ? (
+              <Button
+                className="flex-1"
+                disabled={!ticketOrders.length || offline}
+                nativeButton={!ticketOrders.length || offline}
+                render={
+                  ticketOrders.length && !offline ? (
+                    <Link
+                      href={`/orders/ticket?${selectedTable ? `table=${encodeURIComponent(selectedTable)}` : `order=${encodeURIComponent(selectedOrder ?? "")}`}`}
+                      prefetch={false}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  ) : undefined
+                }
+                title="Imprimer le ticket de table"
+              >
+                <Printer />
+                Imprimer le ticket
+              </Button>
+            ) : (
+              <Button
+                className="flex-1"
+                disabled={
+                  !canCollect || total <= 0 || !ticketOrders.length || offline
+                }
+                render={
+                  canCollect && total > 0 && ticketOrders.length && !offline ? (
+                    <Link
+                      href={`/caisse?orders=${ticketOrders
+                        .filter((o) => Number(o.solde ?? o.total) > 0)
+                        .map((o) => o.id)
+                        .join(",")}`}
+                    />
+                  ) : undefined
+                }
+                nativeButton={
+                  !canCollect || total <= 0 || !ticketOrders.length || offline
+                }
+                title={
+                  canCollect
+                    ? "Encaisser dans la caisse"
+                    : "Réservé aux caissiers"
+                }
+              >
+                <Coins />
+                Encaisser
+              </Button>
+            )}
           </CardFooter>
         </Card>
       </aside>

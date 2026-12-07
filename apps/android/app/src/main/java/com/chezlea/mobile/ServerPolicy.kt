@@ -6,6 +6,7 @@ import java.util.Locale
 
 object ServerPolicy {
     private val receipt = Regex("^/caisse/recu/[1-9][0-9]*/?$")
+    private val tableTicket = Regex("^/orders/ticket/?$")
     private val order = Regex("^/orders/bons/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$", RegexOption.IGNORE_CASE)
 
     fun normalizeServer(value: String): String {
@@ -21,7 +22,7 @@ object ServerPolicy {
     fun isTicket(url: String?, server: String): Boolean {
         if (!isTrusted(url, server)) return false
         val path = parse(url)?.rawPath ?: return false
-        return receipt.matches(path) || order.matches(path)
+        return receipt.matches(path) || order.matches(path) || tableTicket.matches(path)
     }
 
     fun profileSuffix(server: String): String = "chezlea-" + MessageDigest.getInstance("SHA-256")

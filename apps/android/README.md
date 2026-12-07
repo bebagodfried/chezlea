@@ -1,6 +1,6 @@
 # Client Android Chez Léa
 
-Client Android natif léger destiné d’abord aux serveurs. Il ouvre l’application web du restaurant dans une WebView et conserve ses comptes, ses rôles et ses règles métier. Il ne contient ni API, ni base de données, ni services Docker. Le serveur central doit être accessible sur le réseau du restaurant.
+Client Android natif léger destiné d’abord aux serveurs. Il ouvre l’application web du restaurant dans une WebView et conserve ses comptes, ses rôles et ses règles métier. Il ne contient ni API, ni base de données serveur, ni services Docker. Le serveur central est nécessaire à la première connexion, à la préparation de la tablette et à la réception définitive des commandes ; la prise de commandes peut ensuite continuer pendant une coupure.
 
 ## Installer et configurer
 
@@ -13,6 +13,24 @@ Client Android natif léger destiné d’abord aux serveurs. Il ouvre l’applic
 Le bouton de retour natif ferme d’abord un document ouvert, puis revient dans l’historique. Le menu `⋮` permet de corriger l’adresse du serveur. Un changement de serveur demande confirmation, ferme le client puis nécessite de le relancer. Chaque serveur possède son propre profil persistant : sessions et demandes locales ne sont pas mélangées entre établissements.
 
 ## Commandes et coupure réseau
+
+### Préparer la tablette avant le service
+
+Cette fonction nécessite la version web contenant `/mobile/bootstrap` et `/offline-worker.js`. Le client Android existant utilise ce mode à travers sa WebView ; le technicien doit d’abord mettre à jour le serveur web.
+
+1. Avec le serveur accessible en HTTPS, se connecter avec le compte personnel **serveur**.
+2. Dans la barre d’actions, ouvrir **Connexion et envois** et attendre **Hors connexion prêt**. Le chargement des articles seul ne remplace pas cette confirmation : les composants habituels de l’application doivent aussi être téléchargés.
+3. Utiliser les écrans habituels **Commandes** et **Passer commande**. Leur interface reste identique pendant une coupure : panier, table et consignes sont conservés au fur et à mesure. Avant le premier service, tester une coupure, une fermeture/réouverture et une reprise sur l’appareil prévu.
+
+L’écran de la tablette conserve le catalogue actif, les tables existantes, les quantités et les consignes. Il permet d’enregistrer plusieurs commandes même si le serveur local ou le réseau n’est plus accessible, y compris après réouverture de l’application. Une première utilisation sans préparation préalable reste impossible.
+
+### Pendant la coupure et à la reprise
+
+Les demandes portent un statut **En attente d’envoi** et une référence propre à la tablette. Elles ne constituent pas encore une validation par le serveur, ne réservent pas le stock global et n’alimentent pas la cuisine. Les prix et stocks restent ceux du dernier catalogue téléchargé. L’ajout d’une table, les opérations de caisse et les changements d’état cuisine nécessitent le serveur.
+
+Au retour du serveur, l’écran vérifie la session et transmet les demandes avec leur référence d’origine. **Réessayer l’envoi** permet aussi de relancer une demande refusée après résolution de sa cause. Une demande refusée pour stock ou produit indisponible reste visible ; ne pas la ressaisir. Un compte différent ou expiré doit être reconnecté avec l’identité d’origine. Les demandes sont conservées, sans transfert automatique à un autre serveur.
+
+Après confirmation, la commande apparaît dans la liste habituelle et ses deux bons sont accessibles depuis ses détails. Les montants définitifs sont ceux du ticket du serveur. Ne pas effacer le stockage, désinstaller le client ou changer de profil pour résoudre un incident : cela pourrait supprimer les demandes qui ne sont présentes que sur la tablette. Chaque appareil conserve sa propre file ; une autre tablette ne reçoit pas les brouillons d’un appareil isolé.
 
 Le parcours reste celui du manuel utilisateur : choisir la table ou la vente à emporter, sélectionner les articles, contrôler le ticket puis valider une seule fois. Les deux bons du lot sont générés à la validation. La cuisine reçoit les articles à préparer immédiatement.
 
@@ -48,7 +66,7 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat testDebugUnitTest assembleDebug lintDebug
 ```
 
-Livrable Gradle : `app/build/outputs/apk/debug/app-debug.apk`. La livraison de test préparée se trouve dans `dist/ChezLea-Android-0.1.0-debug.apk`, avec son fichier `.sha256`. Cette version est **signée avec une clé de développement**, pour la recette. Une livraison de production nécessite une clé de signature propre à l’établissement, conservée hors du dépôt et réutilisée pour les mises à jour. Les builds issus de clés de développement différentes ne se mettent pas nécessairement à jour l’un sur l’autre : ne pas désinstaller un client contenant des demandes non envoyées.
+Livrable Gradle : `app/build/outputs/apk/debug/app-debug.apk`. La livraison de test préparée se trouve dans `dist/ChezLea-Android-0.2.1-debug.apk`, avec son fichier `.sha256`. Cette version est **signée avec une clé de développement**, pour la recette. Une livraison de production nécessite une clé de signature propre à l’établissement, conservée hors du dépôt et réutilisée pour les mises à jour. Les builds issus de clés de développement différentes ne se mettent pas nécessairement à jour l’un sur l’autre : ne pas désinstaller un client contenant des demandes non envoyées.
 
 Vérifier la signature avec `apksigner verify --verbose app-debug.apk` depuis les Android build-tools et comparer l’empreinte SHA-256 du fichier fourni. Aucun déploiement Play Store ni mise à jour automatique n’est configuré.
 

@@ -13,6 +13,8 @@ Gestion du restaurant : commandes, cuisine, inventaire, caisse, rapports et cons
 
 Les clients Windows et Android nécessitent un serveur central accessible. Ils ne contiennent pas les services Docker ni la base de données. Pour les appareils du réseau, préparer une adresse HTTPS et un certificat approuvé ; `localhost` désigne toujours l’appareil utilisé.
 
+Pour les serveurs, une tablette préalablement préparée peut continuer à saisir des commandes pendant une coupure du serveur ou du réseau. Vérifier **Hors connexion prêt** dans **Connexion et envois** (barre d’actions), puis continuer dans les écrans habituels **Commandes** et **Passer commande**, aux mêmes adresses et sans interface distincte. Le catalogue et les demandes restent sur l’appareil, même après réouverture ; les demandes sont transmises avec leur référence d’origine au retour du serveur. Stock, prix définitifs et bons cuisine sont confirmés à la réception par le serveur. Les consignes détaillées figurent dans le guide du client Android.
+
 ## Documentation à jour
 
 Les versions 2.0 du 7 décembre 2026 conservent les zones réservées aux captures d’écran. Les versions 1 restent disponibles pour référence.

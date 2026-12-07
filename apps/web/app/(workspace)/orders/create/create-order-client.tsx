@@ -3,10 +3,9 @@
 import { ArrowDown, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { submitOrderAction } from "@/app/actions/orders";
+import type { SubmitOrderResult } from "@/app/actions/orders";
 import { EmptyView } from "@/components/orders/empty-view";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -33,9 +32,11 @@ import {
   writeCatalogCache,
   writeSelectedTableId,
 } from "@/lib/client-order-store";
+import { submitOrderRequest } from "@/lib/order-transport";
 import type { Article, Family, Order, Table } from "@/lib/ordering";
 import { prepareOrderPrint } from "@/lib/receipt-printing";
 import { createRequestKey } from "@/lib/request-key";
+import { createOfflineStore } from "../../../../public/offline/store.mjs";
 
 type Props = {
   complement?: Order;
@@ -67,10 +68,9 @@ export function CreateOrderClient(props: Props) {
   const tables = catalog.tables.filter(
     (t) => t.active !== false || t.id === props.complement?.table_id,
   );
-  const router = useRouter();
   const cartKey = props.complement
     ? `chezlea_complement_cart_${props.userId}_${props.complement.id}`
-    : undefined;
+    : `chezlea_cart_${props.userId}`;
   const ticketRef = useRef<HTMLDivElement>(null);
   const [ticketActionTarget, setTicketActionTarget] =
     useState<HTMLElement | null>(null);
@@ -80,11 +80,74 @@ export function CreateOrderClient(props: Props) {
   const [cart, setCart] = useState<ReturnType<typeof readCart>>([]);
   const [selectedTableId, setSelectedTableId] = useState<number | "">("");
   useEffect(() => {
-    setCart(readCart(cartKey));
-    setSelectedTableId(
-      props.complement?.table_id ?? readSelectedTableId() ?? "",
-    );
-  }, [cartKey, props.complement?.table_id]);
+    try {
+      let saved = readCart(cartKey);
+      const legacy = props.complement
+        ? null
+        : (createOfflineStore(localStorage).draft(props.userId) as {
+            items?: {
+              article_id: number;
+              name: string;
+              price: number;
+              quantity: number;
+              commentaire?: string;
+            }[];
+            type?: "sur_place" | "a_emporter";
+            tableId?: number;
+            commentaire?: string;
+            localId?: string;
+          } | null);
+      if (
+        !localStorage.getItem(cartKey) &&
+        legacy?.items &&
+        !createOfflineStore(localStorage)
+          .entries()
+          .some((order) => order.localId === legacy.localId)
+      ) {
+        saved = legacy.items.map((item) => ({
+          id: item.article_id,
+          name: item.name,
+          price: item.price,
+          qty: item.quantity,
+          commentaire: item.commentaire,
+        }));
+      }
+      const details =
+        JSON.parse(localStorage.getItem(`${cartKey}_details`) ?? "null") ??
+        legacy;
+      if (details?.type) setType(details.type);
+      if (details?.commentaire) setCommentaire(details.commentaire);
+      try {
+        const marker = JSON.parse(
+          localStorage.getItem(
+            `${cartKey ?? "chezlea_cart"}_submitted_${props.userId}`,
+          ) ?? "null",
+        );
+        const recorded =
+          marker &&
+          createOfflineStore(localStorage)
+            .entries()
+            .some(
+              (order) =>
+                order.localId === marker.id && order.ownerId === props.userId,
+            );
+        setCart(recorded && marker.cart === JSON.stringify(saved) ? [] : saved);
+      } catch {
+        setCart(saved);
+      }
+      setSelectedTableId(
+        props.complement?.table_id ??
+          details?.tableId ??
+          readSelectedTableId() ??
+          "",
+      );
+      setRestored(true);
+    } catch {
+      setError(
+        "Le brouillon local ne peut pas être lu. Il est conservé ; contactez le responsable avant de poursuivre.",
+      );
+    }
+  }, [cartKey, props.complement, props.userId]);
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -92,9 +155,25 @@ export function CreateOrderClient(props: Props) {
     props.complement?.type ?? "sur_place",
   );
   const [commentaire, setCommentaire] = useState("");
+  const [restored, setRestored] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      writeCart(cart, cartKey);
+      localStorage.setItem(
+        `${cartKey}_details`,
+        JSON.stringify({ type, tableId: selectedTableId, commentaire }),
+      );
+    } catch {
+      setError(
+        "Le brouillon n’a pas pu être conservé sur cet appareil. Vérifiez le stockage avant de continuer.",
+      );
+    }
+  }, [restored, cart, cartKey, type, selectedTableId, commentaire]);
 
   const pageSize = 9;
 
@@ -128,8 +207,15 @@ export function CreateOrderClient(props: Props) {
   const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
 
   function persistCart(next: typeof cart) {
-    setCart(next);
-    writeCart(next, cartKey);
+    try {
+      writeCart(next, cartKey);
+      setCart(next);
+      localStorage.removeItem(`${cartKey}_submitted_${props.userId}`);
+    } catch {
+      setError(
+        "Le panier n’a pas pu être sauvegardé sur cet appareil. Vérifiez le stockage avant de poursuivre.",
+      );
+    }
   }
 
   function add(article: Article) {
@@ -195,53 +281,81 @@ export function CreateOrderClient(props: Props) {
       })),
     };
 
+    const table = tables.find((t) => t.id === payload.table_id);
+    const queued: QueuedOrder & { ownerId: number } = {
+      ownerId: props.userId,
+      localId: cleIdempotence,
+      orderId: props.complement?.id,
+      createdAt: new Date().toISOString(),
+      tableId: payload.table_id,
+      tableLabel: table?.label ?? null,
+      type,
+      commentaire: payload.commentaire,
+      status: "queued",
+      total,
+      items: payload.items.map((item, idx) => ({ id: idx + 1, ...item })),
+    };
+    try {
+      localStorage.setItem(
+        `${cartKey ?? "chezlea_cart"}_submitted_${props.userId}`,
+        JSON.stringify({ id: cleIdempotence, cart: JSON.stringify(cart) }),
+      );
+      enqueueOrder(queued);
+    } catch {
+      setError(
+        "Impossible de conserver la commande sur cet appareil. Le panier est conservé ; vérifiez le stockage avant de réessayer.",
+      );
+      return;
+    }
+    setCart([]);
+    setCommentaire("");
+    try {
+      clearCart(cartKey);
+    } catch {
+      /* The request marker prevents resubmitting this cart after a restart. */
+    }
     const print = prepareOrderPrint();
     startTransition(async () => {
-      const result = await submitOrderAction(payload);
+      const store = createOfflineStore(localStorage);
+      let result: SubmitOrderResult;
+      try {
+        result = await submitOrderRequest(payload);
+      } catch {
+        result = {
+          ok: true as const,
+          queued: true as const,
+          message:
+            "Envoi interrompu. La demande est conservée avec sa référence d’origine.",
+        };
+      }
       if (!result.ok) {
         print.complete();
-        setError(result.message);
+        store.update(cleIdempotence, props.userId, {
+          errorKind: "rejected",
+          lastError: result.message,
+        });
+        setError(
+          `${result.message} La demande est conservée dans la file locale ; ne la ressaisissez pas.`,
+        );
         return;
       }
       if (result.queued) {
         print.complete();
-        const table = tables.find((t) => t.id === payload.table_id);
-        const queued: QueuedOrder & { ownerId: number } = {
-          ownerId: props.userId,
-          localId: cleIdempotence,
-          orderId: props.complement?.id,
-          createdAt: new Date().toISOString(),
-          tableId: payload.table_id,
-          tableLabel: table?.label ?? null,
-          type,
-          commentaire: payload.commentaire,
-          status: "queued",
-          total,
-          items: payload.items.map((item, idx) => ({
-            id: idx + 1,
-            article_id: item.article_id,
-            name: item.name,
-            quantity: item.quantity,
-            commentaire: item.commentaire,
-            price: item.price,
-          })),
-        };
-        enqueueOrder(queued);
-        clearCart(cartKey);
-        setCart([]);
+        store.update(cleIdempotence, props.userId, {
+          errorKind: "network",
+          lastError: result.message,
+        });
         setNotice(result.message);
-        router.push("/orders?queued=1");
+        window.location.assign("/orders?queued=1");
         return;
       }
+      store.acknowledge(cleIdempotence, props.userId, result);
       print.complete(result.printHref);
-      clearCart(cartKey);
-      setCart([]);
-      router.push(
+      window.location.assign(
         props.complement
           ? `/orders?order=${props.complement.id}&success=1`
           : "/orders?success=1",
       );
-      router.refresh();
     });
   }
 
@@ -293,7 +407,7 @@ export function CreateOrderClient(props: Props) {
                 <div className="flex items-center gap-3">
                   <Image
                     src={article.image || "/images/placeholder.jpg"}
-                    unoptimized={Boolean(article.image)}
+                    unoptimized
                     alt=""
                     width={64}
                     height={64}

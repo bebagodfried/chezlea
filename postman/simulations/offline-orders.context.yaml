@@ -1,0 +1,23 @@
+purpose:
+  stands_in_for: Laravel endpoints used by the real Next.js tablet ordering bridge.
+  unblocks: Local tests of a prepared tablet while offline and after an uncertain submission response.
+assumptions:
+  - id: immutable-key-retry
+    status: supported
+    claim: Retrying the same unchanged request with its original key returns the original order rather than creating another order.
+    reason: The caller stores a request before sending it and cannot infer whether a lost response occurred before or after acceptance.
+    verification: The real production-built Next.js bridge and a persistent Chromium profile were run against the local Postman stand-in. Two requests were recorded while networking was disabled. After browser restart, the stand-in accepted the first request and destroyed the response socket. Retrying produced three attempts and exactly two backend records; the UI showed both original order IDs. The simulation log contains the successful submission calls and the stand-in state confirms the interrupted call. This verifies caller behavior against the stand-in; the real Laravel service and physical Android WebView were not exercised by this scenario.
+    source: apps/api/app/Services/OrderService.php; apps/web/public/offline/store.mjs; apps/web/lib/offline-tablet.e2e.cjs
+    updated_at: '2026-12-07'
+  - id: prepared-shell-survives-restart
+    status: supported
+    claim: A prepared Chromium profile can reopen the catalogue and record requests after a full browser restart with networking disabled.
+    reason: The anonymous React application shell and its immutable JS/CSS dependencies are cached by the service worker; the usual order components restore the device profile, catalogue, draft and durable requests.
+    verification: Browser test started in the normal /orders/create form online, filled the cart and notes, disabled networking and reloaded the same URL. The same components restored the draft. It then created two requests using the normal form, reopened /orders after browser restart, and synchronized both through the usual list without duplicate backend records. Physical Android WebView remains to be checked.
+    source: apps/web/lib/offline-tablet.e2e.cjs; apps/web/public/offline-worker.js
+    updated_at: '2026-12-07'
+fingerprints:
+  - id: initial-offline-tablet
+    date: '2026-12-07'
+    commit: f7ab369 plus working tree changes
+    cli: Local Postman simulation CLI; status command unavailable in the installed version.

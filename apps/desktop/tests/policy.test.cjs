@@ -46,19 +46,26 @@ test("matches the exact origin rather than a hostname prefix", () => {
 		assert.equal(isServerUrl(url, origin), false);
 });
 test("limits native printing to valid receipt and order document routes", () => {
-	for (const route of ["/caisse/recu/42", `/orders/bons/12/${uuid}`])
+	for (const route of [
+		"/caisse/recu/42",
+		`/orders/bons/12/${uuid}`,
+		"/orders/ticket?table=1",
+		"/orders/ticket?order=42",
+	])
 		assert.equal(isTicketUrl(origin + route, origin), true);
 	for (const route of [
 		"/caisse",
 		"/caisse/recu/0",
 		"/caisse/recu/42/other",
 		"/orders/bons/12/not-a-key",
+		"/orders/ticket/other",
 		"/login",
 		"/reports",
 		"/api/v1/encaissements/1/recu",
 	])
 		assert.equal(isTicketUrl(origin + route, origin), false);
 	assert.equal(isTicketUrl(`https://evil.test/caisse/recu/42`, origin), false);
+	assert.equal(isTicketUrl(`https://evil.test/orders/ticket?table=1`, origin), false);
 });
 test("requires a registered top frame and rechecks the current ticket URL", () => {
 	const mainFrame = { url: `${origin}/caisse/recu/42` };

@@ -1,0 +1,6 @@
+simulation: Offline tablet orders
+routing: path
+mocks:
+  - name: offline-orders
+    routeKey: erp
+    path: ../mocks/offline-orders/config.yaml

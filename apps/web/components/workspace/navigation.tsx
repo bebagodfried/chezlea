@@ -213,6 +213,7 @@ export function WorkspaceNavigation({
           </DialogContent>
         </Dialog>
       )}
+      <div id="offline-status-action" className="contents" />
       <div id="order-ticket-action" className="contents" />
       <span className="mx-1 h-5 w-px shrink-0 bg-white/10" aria-hidden="true" />
       {!readOnly &&

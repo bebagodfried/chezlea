@@ -1,0 +1,94 @@
+openapi: 3.0.3
+info:
+  title: Chez Léa tablet ordering bridge
+  version: 1.0.0
+  description: Same-origin web endpoints for a previously prepared tablet. Authentication stays in HttpOnly cookies. Only an active server role can prepare or submit requests; Laravel remains authoritative for stock, prices and idempotency.
+servers:
+  - url: https://restaurant.example
+security:
+  - webSession: []
+paths:
+  /mobile/bootstrap:
+    get:
+      summary: Download the current server identity and complete active catalogue
+      responses:
+        '200':
+          description: Private no-store JSON containing user (id, name), preparedAt and catalog (articles, families, tables). No access or refresh token is exposed.
+        '401':
+          description: Reconnect using the original server account; local requests must be retained.
+        '403':
+          description: Active server role required.
+        '503':
+          description: Server or complete catalogue unavailable; retain the previous snapshot.
+  /mobile/orders:
+    get:
+      summary: Read the authenticated server's orders for the usual order list
+      responses:
+        '200':
+          description: Private no-store JSON orders array, restricted to the authenticated server.
+        '401':
+          description: Reconnect with the original account.
+        '403':
+          description: Active server role required.
+        '503':
+          description: Keep the last locally saved list.
+    post:
+      summary: Submit the original immutable locally stored request
+      parameters:
+        - in: header
+          name: Origin
+          required: true
+          schema: {type: string}
+          description: Must match the public request origin (Host or trusted proxy forwarding headers).
+        - in: header
+          name: X-ChezLea-Offline
+          required: true
+          schema: {type: string, enum: ['1']}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [owner_id, cle_idempotence, type, items]
+              properties:
+                owner_id: {type: integer, minimum: 1}
+                cle_idempotence: {type: string, format: uuid}
+                order_id: {type: integer, minimum: 1, description: Existing order for a complement, if applicable.}
+                type: {type: string, enum: [sur_place, a_emporter]}
+                table_id: {type: integer, nullable: true}
+                commentaire: {type: string, nullable: true}
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [article_id, quantity]
+                    properties:
+                      article_id: {type: integer, minimum: 1}
+                      quantity: {type: integer, minimum: 1}
+                      commentaire: {type: string, nullable: true}
+                      name: {type: string, description: Local display only.}
+                      price: {type: number, description: Local estimate only; the API determines the price.}
+      responses:
+        '200':
+          description: JSON ok=true, queued=false, orderId and optional printHref. Persist the acknowledgement before removing the request from the pending list.
+        '400':
+          description: Malformed JSON.
+        '401':
+          description: Session expired; stop sending and retain requests.
+        '403':
+          description: Origin, role or owner refused; stop sending and retain requests.
+        '413':
+          description: Request exceeds the local bridge size limit.
+        '422':
+          description: Business validation refused. Retain visibly, without automatic repeated retries.
+        '503':
+          description: No reliable acknowledgement; retain and retry the unchanged idempotency key.
+components:
+  securitySchemes:
+    webSession:
+      type: apiKey
+      in: cookie
+      name: chezlea_access

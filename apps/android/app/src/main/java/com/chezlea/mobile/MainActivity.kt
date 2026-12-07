@@ -190,7 +190,7 @@ class MainActivity : Activity() {
                 runOnUiThread { showLoading(false); showNotice("Certificat HTTPS non approuvé. Faites vérifier le certificat du serveur et sa chaîne de confiance sur cet appareil.") }
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (request.isForMainFrame) { showLoading(false); showNotice("Serveur indisponible. Vérifiez le réseau et l’historique avant de renvoyer une commande. Utilisez les paramètres pour vérifier l’adresse.") }
+                if (request.isForMainFrame) { showLoading(false); showNotice("Serveur indisponible. Les commandes déjà conservées restent sur cet appareil. Si l’application a été préparée, revenez aux commandes pour continuer dans la même interface.") }
             }
             override fun onFormResubmission(view: WebView, dontResend: Message, resend: Message) { dontResend.sendToTarget() }
             override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
