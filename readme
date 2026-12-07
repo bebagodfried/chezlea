@@ -1,2 +1,40 @@
-# Gravel API
-Gravel API © 2025 by Béba Godfried A. is licensed under CC BY-SA 4.0.
+# Chez Léa ERP
+
+Gestion du restaurant : commandes, cuisine, inventaire, caisse, rapports et consultation distante.
+
+## Composants
+
+| Dossier | Fonction |
+| --- | --- |
+| `apps/api` | API Laravel, données métier, sauvegardes et synchronisation. |
+| `apps/web` | Interface Next.js commune aux navigateurs et aux clients installables. |
+| `apps/desktop` | Client Windows, configuration du serveur et impression directe sur une imprimante choisie. |
+| `apps/android` | Premier client Android de test, principalement destiné aux serveurs. |
+
+Les clients Windows et Android nécessitent un serveur central accessible. Ils ne contiennent pas les services Docker ni la base de données. Pour les appareils du réseau, préparer une adresse HTTPS et un certificat approuvé ; `localhost` désigne toujours l’appareil utilisé.
+
+## Documentation à jour
+
+Les versions 2.0 du 7 décembre 2026 conservent les zones réservées aux captures d’écran. Les versions 1 restent disponibles pour référence.
+
+| Document | Word modifiable | PDF |
+| --- | --- | --- |
+| Guide de formation | [Word](assets/documents/Chez_Lea_Guide_de_formation_v2.docx) | [PDF](assets/pdf/Chez_Lea_Guide_de_formation_v2.pdf) |
+| Manuel utilisateur complet | [Word](assets/documents/Chez_Lea_Manuel_utilisateur_complet_v2.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_utilisateur_complet_v2.pdf) |
+| Manuel technique d’installation et de configuration | [Word](assets/documents/Chez_Lea_Manuel_technique_installation_configuration_v2.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_technique_installation_configuration_v2.pdf) |
+| Plan de recette, 71 cas dont 8 pour Windows | [Word](assets/documents/Chez_Lea_Plan_de_recette_v2.docx) | [PDF](assets/pdf/Chez_Lea_Plan_de_recette_v2.pdf) |
+
+Le serveur valide la commande : le ticket de caisse à régler et le bon cuisine sont générés immédiatement. Le bon cuisine ne contient ni prix ni article déstockable. Après encaissement, seul le reçu client est demandé. Une réimpression doit reprendre le document existant et ne doit jamais recréer la vente.
+
+## Clients installables
+
+- [Client Windows : installation, paramètres, compilation et impression](apps/desktop/README.md).
+- [Client Android : configuration, compilation et recette sur appareil](apps/android/README.md).
+
+L’installateur Windows produit est actuellement non signé. L’APK Android est signé avec une clé de développement pour les essais. Les tests automatisés et la compilation ne remplacent pas la recette sur les postes, le réseau et l’imprimante du restaurant. Android utilise le dialogue système d’impression ; l’envoi silencieux sur l’imprimante configurée concerne le client Windows.
+
+## Installation du serveur
+
+Suivre le manuel technique correspondant au déploiement Windows local ou Linux. Préparer les secrets et une sauvegarde avant toute mise à jour ; une installation contenant des données ne doit pas être réinitialisée avec les seeders de démonstration.
+
+Socle Gravel API © 2025 by Béba Godfried A., sous licence CC BY-SA 4.0.

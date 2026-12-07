@@ -1,0 +1,50 @@
+{
+  "name": "chezlea-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Client Windows Chez Léa pour le serveur du restaurant et l’impression des tickets",
+  "author": "Chez Léa",
+  "license": "UNLICENSED",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test --test-isolation=none tests/*.test.cjs",
+    "pack:win": "electron-builder --win --x64 --dir --publish never",
+    "build:win": "electron-builder --win nsis --x64 --publish never",
+    "postinstall": "install-electron",
+    "test:smoke": "electron tests/smoke.cjs",
+    "build:win:zip": "electron-builder --win zip --x64 --publish never",
+    "test:smoke:server": "electron tests/server-smoke.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.chezlea.desktop",
+    "productName": "Chez Léa",
+    "artifactName": "ChezLea-Setup-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": "nsis",
+      "icon": "assets/brand-logo.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Chez Léa",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

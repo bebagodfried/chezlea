@@ -26,6 +26,7 @@
     <div class="no-print">
         <button type="button" id="print-receipt">Imprimer / Enregistrer en PDF</button>
         <p class="muted">Ticket client. Vérifiez l’imprimante sélectionnée.</p>
+        <p id="print-error" role="alert" hidden></p>
     </div>
     <main>
     @foreach ($copies as $copy)
@@ -70,8 +71,26 @@
     @endforeach
     </main>
 <script nonce="{{ $printNonce }}">
-    document.getElementById('print-receipt').addEventListener('click', function () { window.print(); });
-    window.addEventListener('load', function () { window.print(); }, { once: true });
+    async function requestPrint() {
+        const notice = document.getElementById('print-error');
+        notice.hidden = true;
+        if (!window.chezleaDesktop?.printTicket) {
+            window.print();
+            return;
+        }
+        try {
+            const result = await window.chezleaDesktop.printTicket();
+            if (!result.ok) {
+                notice.textContent = result.message;
+                notice.hidden = false;
+            }
+        } catch {
+            notice.textContent = 'Impossible de confirmer l’impression. Vérifiez l’imprimante avant de réessayer.';
+            notice.hidden = false;
+        }
+    }
+    document.getElementById('print-receipt').addEventListener('click', requestPrint);
+    window.addEventListener('load', requestPrint, { once: true });
 </script>
 </body>
 </html>

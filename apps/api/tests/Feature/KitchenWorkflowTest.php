@@ -248,6 +248,27 @@ it('returns the same two documents when the server retries order validation', fu
     $this->postJson('/api/v1/encaissements', [])->assertForbidden();
 });
 
+it('keeps useful order details and a printed cut mark on each ticket without technical identifiers', function (): void {
+    Sanctum::actingAs($this->server, ['api:access']);
+    $copies   = Impression::query()->where('bon_preparation_id', $this->batch->id)->get();
+    $key      = $copies->first()->cle_idempotence;
+    $response = $this->get('/api/v1/preparations/' . $this->batch->id . '/prints/' . $key)->assertOk()
+        ->assertSee('Commande #' . $this->order->id)->assertSee('À EMPORTER')->assertSee('Serveur :')
+        ->assertSee('Allergie arachide')->assertSee('Sans piment')->assertSee('À RÉGLER')
+        ->assertDontSee($this->order->uuid)->assertDontSee($this->batch->uuid)
+        ->assertDontSee('Document :')->assertDontSee('Ce document ne constitue pas un reçu');
+    foreach ($copies as $copy) {
+        $response->assertDontSee($copy->uuid);
+    }
+    $document = new DOMDocument;
+    @$document->loadHTML('<?xml encoding="UTF-8">' . $response->getContent());
+    $xpath = new DOMXPath($document);
+    expect($xpath->query('//article/footer[@data-cut-mark]')->length)->toBe(2);
+    foreach ($xpath->query('//article/footer[@data-cut-mark]') as $index => $mark) {
+        expect($mark->textContent)->toContain('✂', ($index + 1) . ' / 2')->not->toContain('Découpe', 'Bon');
+    }
+});
+
 it('automatically issues only the new complement and reuses its documents on retry', function (): void {
     Sanctum::actingAs($this->server, ['api:access']);
     $payload  = ['cle_idempotence' => $this->key, 'items' => [['article_id' => $this->article->id, 'quantity' => 2, 'commentaire' => 'Complément sans sel']]];

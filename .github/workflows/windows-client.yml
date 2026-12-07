@@ -1,0 +1,42 @@
+name: Windows client
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build:win
+      - name: Hash installer
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/ChezLea-Setup-*.exe | ForEach-Object {
+            $hash = Get-FileHash $_.FullName -Algorithm SHA256
+            "$($hash.Hash.ToLower())  $($_.Name)" | Set-Content "$($_.FullName).sha256" -Encoding ascii
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chezlea-windows-x64
+          path: |
+            apps/desktop/dist/ChezLea-Setup-*.exe
+            apps/desktop/dist/ChezLea-Setup-*.exe.sha256
+          if-no-files-found: error
+          retention-days: 14

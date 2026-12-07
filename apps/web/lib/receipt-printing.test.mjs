@@ -132,3 +132,56 @@ test("queued or refused orders close the print window without printing", () => {
   }
   assert.equal(prepareOrderPrint(() => null).complete(), false);
 });
+
+for (const filename of ["recu-caisse", "bon-preparation"]) {
+  test(`${filename} uses native printing once and shows errors without a second print`, async () => {
+    const view = readFileSync(
+      new URL(
+        `../../api/resources/views/print/${filename}.blade.php`,
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const script = view.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
+    const listeners = {};
+    const notice = { hidden: true, textContent: "" };
+    let nativePrints = 0;
+    let browserPrints = 0;
+    let failed = false;
+    runInNewContext(script, {
+      document: {
+        getElementById: (id) =>
+          id === "print-error"
+            ? notice
+            : {
+                addEventListener: (event, fn) => {
+                  listeners[event] = fn;
+                },
+              },
+      },
+      window: {
+        chezleaDesktop: {
+          printTicket: async () => {
+            nativePrints++;
+            return failed
+              ? { ok: false, message: "Imprimante indisponible" }
+              : { ok: true };
+          },
+        },
+        print: () => browserPrints++,
+        addEventListener: (event, fn) => {
+          listeners[event] = fn;
+        },
+      },
+    });
+    await listeners.load();
+    assert.equal(nativePrints, 1);
+    assert.equal(browserPrints, 0);
+    failed = true;
+    await listeners.click();
+    assert.equal(nativePrints, 2);
+    assert.equal(browserPrints, 0);
+    assert.equal(notice.hidden, false);
+    assert.equal(notice.textContent, "Imprimante indisponible");
+  });
+}

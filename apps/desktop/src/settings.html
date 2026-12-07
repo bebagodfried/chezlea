@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Chez Léa — Configuration</title>
+  <link rel="stylesheet" href="settings.css">
+  <script src="settings-ui.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="../assets/brand-logo.png" width="90" height="90" alt="Chez Léa">
+      <div><p class="eyebrow">CHEZ LÉA · WINDOWS</p><h1>Configurer ce poste</h1></div>
+    </header>
+    <p class="intro">Connectez le poste au serveur du restaurant. Vous retrouverez ensuite votre écran de connexion habituel.</p>
+    <form id="settings-form">
+      <fieldset id="fields">
+        <label for="server-url">Adresse du serveur</label>
+        <input id="server-url" name="serverUrl" type="url" placeholder="https://serveur-du-restaurant" required autocomplete="url" spellcheck="false" aria-describedby="server-help">
+        <p id="server-help" class="help">Utilisez l’adresse HTTPS fournie lors de l’installation. Si le serveur est sur ce poste : http://localhost:3000.</p>
+        <div class="label-row"><label for="printer">Imprimante des tickets</label><button type="button" id="refresh-printers" class="text-button">Actualiser</button></div>
+        <select id="printer" name="printerName" aria-describedby="printer-help"><option value="">Choisir dans la fenêtre d’impression</option></select>
+        <p id="printer-help" class="help">Installez d’abord l’imprimante dans Windows. Réglez son papier sur 80 mm dans les préférences du pilote.</p>
+        <label class="checkbox-row" for="silent-print"><input id="silent-print" name="silentPrint" type="checkbox"><span>Imprimer directement sur cette imprimante<span class="help">Les tickets seront envoyés sans ouvrir la fenêtre de choix d’imprimante.</span></span></label>
+      </fieldset>
+      <p id="error" class="error" role="alert" hidden></p>
+      <p id="status" class="help" role="status" aria-live="polite"></p>
+      <button id="save" class="primary" type="submit">Enregistrer et ouvrir Chez Léa</button>
+    </form>
+    <footer>Le serveur du restaurant doit être démarré et accessible sur le réseau. Ce client ne démarre pas Docker et ne remplace pas le serveur.</footer>
+  </main>
+</body>
+</html>
