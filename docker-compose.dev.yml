@@ -50,6 +50,34 @@ services:
     pids_limit: 100
     networks: [ backend, default ]
 
+  printing-caisse: &printing-worker
+    image: ${APP_NAME:-gravel}:api
+    container_name: ${APP_NAME:-gravel}_printing_caisse
+    working_dir: /var/www
+    restart: unless-stopped
+    command: ["php", "artisan", "printing:work", "caisse"]
+    stop_grace_period: 30s
+    environment:
+      - APP_ENV=production
+      - APP_DEBUG=false
+    volumes:
+      - ./apps/api:/var/www:ro,z
+      - ./apps/api/storage:/var/www/storage:rw,z
+      - ./apps/api/bootstrap/cache:/var/www/bootstrap/cache:rw,z
+    depends_on:
+      postgres:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 50
+    networks: [ backend, default ]
+
+  printing-cuisine:
+    <<: *printing-worker
+    container_name: ${APP_NAME:-gravel}_printing_cuisine
+    command: ["php", "artisan", "printing:work", "cuisine"]
+
   composer:
     profiles: [ "tools" ]
     build:

@@ -18,5 +18,3 @@ Schedule::useCache('file')->command('backup:create')
     ->appendOutputTo(storage_path('logs/backups.log'));
 
 Schedule::command('sync:push')->everyMinute()->when(fn (): bool => config('sync.mode') === 'local')->withoutOverlapping(2)->appendOutputTo(storage_path('logs/sync.log'));
-
-Schedule::useCache('file')->command('printing:dispatch --limit=5')->everyTenSeconds()->when(fn (): bool => config('sync.mode') !== 'replica')->withoutOverlapping(2)->appendOutputTo(storage_path('logs/printing.log'));

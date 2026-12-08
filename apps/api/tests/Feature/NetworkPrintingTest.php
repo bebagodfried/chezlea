@@ -38,14 +38,18 @@ beforeEach(function (): void {
 it('routes two destinations with stable content and does not duplicate a resumed document', function (): void {
     $jobs = $this->postJson('/api/v1/printing/documents', $this->document)->assertOk()->assertJsonCount(2, 'jobs')->json('jobs');
     expect(array_column($jobs, 'destination'))->toBe(['cuisine', 'caisse']);
-    expect($jobs[0])->not->toHaveKey('content')->not->toHaveKey('endpoint');
+    expect($jobs[0])->not->toHaveKey('content')->not->toHaveKey('endpoint')->not->toHaveKey('layout');
     $kitchen = NetworkPrintJob::findOrFail($jobs[0]['id']);
+    expect($kitchen->layout['version'])->toBe(1);
+    expect(collect($kitchen->layout['blocks'])->where('type', 'item')->pluck('name')->all())->toBe(['Riz épicé']);
+    $snapshot = $kitchen->layout;
     expect($kitchen->content)->toContain('Riz épicé', 'Sans piment', 'Allergie arachide')->not->toContain('Canette');
     expect(NetworkPrintJob::findOrFail($jobs[1]['id'])->content)->toContain('Canette', '1500');
     $this->meal->update(['name' => 'Renommé']);
     PrintConfiguration::current()->update(['printers' => ['caisse' => $this->endpoint, 'cuisine' => $this->endpoint]]);
     $this->postJson('/api/v1/printing/documents', $this->document)->assertOk()->assertJsonPath('jobs.0.id', $jobs[0]['id']);
     expect($kitchen->fresh()->endpoint['host'])->toBe('192.168.1.51');
+    expect($kitchen->fresh()->layout)->toBe($snapshot);
     $this->assertDatabaseCount('network_print_jobs', 2);
     $this->assertDatabaseCount('orders', 1);
     expect($this->drink->fresh()->stock)->toBe(9);
@@ -120,6 +124,7 @@ it('requires motivated explicit duplicates and deduplicates their request keys',
     $this->postJson($path, $payload)->assertOk()->assertJsonPath('job.id', $id);
     $this->postJson($path, [...$payload, 'motif' => 'Autre motif'])->assertUnprocessable();
     expect(NetworkPrintJob::find($id)->content)->toStartWith("DUPLICATA\n");
+    expect(NetworkPrintJob::find($id)->layout['blocks'][0]['text'])->toBe('DUPLICATA');
     expect($job->fresh()->status)->toBe('uncertain');
     $this->assertDatabaseCount('network_print_jobs', 3);
     postAsUser($path, ['cle_idempotence' => (string) Str::uuid(), 'motif' => 'Autre caissier'], $this->cashier)->assertForbidden();

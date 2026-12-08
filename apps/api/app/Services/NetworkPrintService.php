@@ -11,10 +11,13 @@ use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Throwable;
 
 class NetworkPrintService
 {
+    private int $lastRecovery = 0;
+
     public function __construct(private NetworkPrintDocument $documents, private EscPosRenderer $renderer, private NetworkPrinterTransport $transport) {}
 
     public function enqueue(User $actor, array $data): array
@@ -30,6 +33,7 @@ class NetworkPrintService
                     'user_id'        => $actor->id, 'document_type' => $document['type'], 'destination' => $document['destination'],
                     'endpoint'       => $configuration->printers[$document['destination']], 'content' => $document['content'], 'status' => 'pending',
                     'document_guard' => $document['guard'],
+                    'layout'         => $document['layout'],
                 ]);
             }
 
@@ -73,6 +77,13 @@ class NetworkPrintService
                 'source_key' => 'test:' . $key, 'user_id' => $actor->id, 'document_type' => 'test', 'destination' => $destination,
                 'endpoint'   => $configuration->printers[$destination], 'document_guard' => [], 'status' => 'pending',
                 'content'    => "CHEZ LÉA\nTEST D’IMPRESSION — " . mb_strtoupper($destination) . "\n" . now()->format('d/m/Y H:i') . "\nÉté, crème, riz épicé\n0123456789 — 1 500 FCFA\nVérifier largeur, accents et découpe.",
+                'layout'     => (new ThermalTicketLayout('TEST — ' . mb_strtoupper($destination)))
+                    ->text(now()->format('d/m/Y H:i'), 'small', false, 'center')
+                    ->text('Été, crème, riz épicé', 'normal', true)
+                    ->columns('Qté / Article', 'Montant', false, 'small')
+                    ->item(2, 'Produit de démonstration', '1 000 FCFA', null, 'Sans piment')
+                    ->rule()->columns('TOTAL', '1 000 FCFA', true)
+                    ->text('Vérifier largeur, accents et découpe.', 'small', false, 'center')->snapshot(),
             ]);
             $this->audit($actor, $job, 'impression.test');
 
@@ -106,6 +117,7 @@ class NetworkPrintService
                 'endpoint'       => $configuration->printers[$locked->destination], 'content' => "DUPLICATA\n" . $locked->content,
                 'original_id'    => $locked->id, 'motif' => $reason, 'status' => 'pending',
                 'document_guard' => $locked->document_guard,
+                'layout'         => $this->duplicateLayout($locked),
             ]);
             $this->audit($actor, $copy, 'impression.duplicata');
 
@@ -113,15 +125,21 @@ class NetworkPrintService
         });
     }
 
-    public function dispatchPending(int $limit = 10): int
+    public function dispatchPending(int $limit = 10, ?string $destination = null): int
     {
+        if ($destination !== null && ! in_array($destination, ['caisse', 'cuisine'], true)) {
+            throw new InvalidArgumentException('Destination d’impression invalide.');
+        }
         if (config('sync.mode') === 'replica' || PrintConfiguration::current()->mode !== 'network') {
             return 0;
         }
-        NetworkPrintJob::query()->whereIn('status', ['processing', 'sending'])->where('updated_at', '<', now()->subMinutes(2))
-            ->update(['status' => 'uncertain', 'error' => 'Traitement interrompu : contrôlez le papier avant un duplicata.', 'updated_at' => now()]);
+        if (time() - $this->lastRecovery >= 30) {
+            NetworkPrintJob::query()->whereIn('status', ['processing', 'sending'])->where('updated_at', '<', now()->subMinutes(2))
+                ->update(['status' => 'uncertain', 'error' => 'Traitement interrompu : contrôlez le papier avant un duplicata.', 'updated_at' => now()]);
+            $this->lastRecovery = time();
+        }
         $processed = 0;
-        foreach (NetworkPrintJob::query()->where('status', 'pending')->oldest('id')->limit($limit)->get() as $job) {
+        foreach (NetworkPrintJob::query()->where('status', 'pending')->when($destination !== null, fn ($query) => $query->where('destination', $destination))->oldest('id')->limit($limit)->get() as $job) {
             $endpoint = $job->endpoint;
             $lock     = Cache::store('file')->lock('printer-' . hash('sha256', $endpoint['host'] . ':' . $endpoint['port']), 90);
             if (! $lock->get()) {
@@ -143,7 +161,7 @@ class NetworkPrintService
                 $processed++;
                 try {
                     $this->requireCurrentDocument($claimed);
-                    $bytes = $this->renderer->render($claimed->content, (int) $endpoint['dots'], (bool) $endpoint['cut']);
+                    $bytes = $this->renderer->render($claimed->layout ?? $claimed->content, (int) $endpoint['dots'], (bool) $endpoint['cut']);
                     $claimed->update(['status' => 'sending']);
                     $this->transport->send($endpoint, $bytes);
                     $claimed->update(['status' => 'sent', 'sent_at' => now()]);
@@ -166,6 +184,14 @@ class NetworkPrintService
         if ($configuration->mode !== 'network') {
             throw ValidationException::withMessages(['mode' => 'L’impression réseau centralisée est désactivée.']);
         }
+    }
+
+    private function duplicateLayout(NetworkPrintJob $job): array
+    {
+        $layout = $job->layout ?? ThermalTicketLayout::legacy($job->content);
+        array_unshift($layout['blocks'], ['type' => 'text', 'text' => 'DUPLICATA', 'size' => 'heading', 'bold' => true, 'align' => 'center']);
+
+        return $layout;
     }
 
     private function requireCurrentDocument(NetworkPrintJob $job): void

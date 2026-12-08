@@ -58,7 +58,7 @@ export function PrintingClient({
       )
     )
       return;
-    const timer = setInterval(() => router.refresh(), 10000);
+    const timer = setInterval(() => router.refresh(), 1500);
     return () => clearInterval(timer);
   }, [data.jobs, router]);
   function run(action: () => Promise<{ ok: boolean; message: string }>) {

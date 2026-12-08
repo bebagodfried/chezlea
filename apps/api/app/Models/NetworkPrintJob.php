@@ -13,7 +13,7 @@ class NetworkPrintJob extends Model
 
     protected $guarded = ['id'];
 
-    protected $hidden = ['content', 'endpoint', 'source_key', 'document_guard'];
+    protected $hidden = ['content', 'layout', 'endpoint', 'source_key', 'document_guard'];
 
     protected $appends = ['reference'];
 
@@ -31,6 +31,6 @@ class NetworkPrintJob extends Model
 
     protected function casts(): array
     {
-        return ['endpoint' => 'array', 'document_guard' => 'array', 'attempts' => 'integer', 'sent_at' => 'datetime'];
+        return ['endpoint' => 'array', 'layout' => 'array', 'document_guard' => 'array', 'attempts' => 'integer', 'sent_at' => 'datetime'];
     }
 }
