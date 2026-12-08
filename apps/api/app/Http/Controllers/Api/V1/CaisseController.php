@@ -158,14 +158,16 @@ class CaisseController extends Controller
 
         $printNonce = bin2hex(random_bytes(16));
         $html       = view('print.recu-caisse', [
-            'printNonce'   => $printNonce,
-            'encaissement' => $encaissement,
-            'details'      => $details,
-            'cashier'      => $cashier,
-            'date'         => now()->format('d/m/Y H:i'),
-            'copies'       => $copies,
+            'printNonce'      => $printNonce,
+            'encaissement'    => $encaissement,
+            'details'         => $details,
+            'cashier'         => $cashier,
+            'date'            => now()->format('d/m/Y H:i'),
+            'copies'          => $copies,
+            'networkPrinting' => \App\Models\PrintConfiguration::current()->mode === 'network',
+            'networkDocument' => ['type' => 'receipt', 'id' => $encaissement->id],
         ])->render();
 
-        return response($html)->header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src 'nonce-{$printNonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
+        return response($html)->header('Content-Security-Policy', "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; script-src 'nonce-{$printNonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
     }
 }

@@ -22,7 +22,7 @@
         @media print { .no-print { display: none; } body { background: white; } main { margin: 0; } .copy { margin: 0; break-after: page; } .copy:last-child { break-after: auto; } }
     </style>
 </head>
-<body>
+<body data-print-transport="{{ $networkPrinting ? 'network' : 'browser' }}" data-print-document="{{ json_encode($networkDocument) }}">
     <div class="no-print">
         <button type="button" id="print-receipt">Imprimer / Enregistrer en PDF</button>
         <p class="muted">Ticket client. Vérifiez l’imprimante sélectionnée.</p>
@@ -70,10 +70,19 @@
         </article>
     @endforeach
     </main>
+<script nonce="{{ $printNonce }}" src="/network-printing.js"></script>
 <script nonce="{{ $printNonce }}">
     async function requestPrint() {
         const notice = document.getElementById('print-error');
         notice.hidden = true;
+        if (document.body?.dataset?.printTransport === 'network') {
+            if (!window.ChezLeaNetworkPrinting?.request) {
+                notice.textContent = 'Service d’impression indisponible. Rechargez le document ; aucun autre envoi n’a été lancé.';
+                notice.hidden = false;
+                return;
+            }
+            return window.ChezLeaNetworkPrinting.request(JSON.parse(document.body.dataset.printDocument));
+        }
         if (!window.chezleaDesktop?.printTicket) {
             window.print();
             return;

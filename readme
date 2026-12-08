@@ -33,7 +33,7 @@ Le serveur valide la commande : le ticket de caisse à régler et le bon cuisine
 - [Client Windows : installation, paramètres, compilation et impression](apps/desktop/README.md).
 - [Client Android : configuration, compilation et recette sur appareil](apps/android/README.md).
 
-L’installateur Windows produit est actuellement non signé. L’APK Android est signé avec une clé de développement pour les essais. Les tests automatisés et la compilation ne remplacent pas la recette sur les postes, le réseau et l’imprimante du restaurant. Android utilise le dialogue système d’impression ; l’envoi silencieux sur l’imprimante configurée concerne le client Windows.
+L’installateur Windows produit est actuellement non signé. L’APK Android est signé avec une clé de développement pour les essais. Les tests automatisés et la compilation ne remplacent pas la recette sur les postes, le réseau et l’imprimante du restaurant. Android 0.3.0 propose l’envoi direct aux Epson TM-T20III réseau, avec destinations caisse et cuisine et suivi local des documents ; le dialogue système reste disponible en désactivant ce mode. Le client Windows conserve son imprimante configurée.
 
 ## Installation du serveur
 

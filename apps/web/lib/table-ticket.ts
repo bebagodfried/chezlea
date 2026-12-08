@@ -33,7 +33,11 @@ function escapeHtml(value: unknown) {
   });
 }
 
-export function renderTableTicket(orders: Order[], nonce: string) {
+export function renderTableTicket(
+  orders: Order[],
+  nonce: string,
+  networkPrinting = false,
+) {
   const label = orders[0]?.table ?? "À emporter";
   const total = orders.reduce(
     (sum, order) => sum + Number(order.solde ?? order.total),
@@ -51,9 +55,9 @@ section{border-top:1px dashed #888;padding:8px 0}.item{break-inside:avoid;overfl
 footer{text-align:center;font-size:11px;border-top:1px dashed;margin-top:6mm;padding-top:2mm}
 nav{text-align:center;padding:20px}button{padding:10px 18px;cursor:pointer}
 @page{size:80mm auto;margin:0}@media print{body{background:white}nav{display:none}main{margin:0}}
-</style></head><body>
+</style></head><body data-print-transport="${networkPrinting ? "network" : "browser"}">
 <nav><button type="button" id="print-ticket">Imprimer le ticket de table</button><p id="print-error" role="alert" hidden></p></nav>
-<main><h1>CHEZ LÉA</h1><h2>TICKET DE TABLE</h2><p>${escapeHtml(label)}</p>
+<main data-ticket-type="ticket_table"><h1>CHEZ LÉA</h1><h2>TICKET DE TABLE</h2><p>${escapeHtml(label)}</p>
 ${orders
   .map(
     (
@@ -73,10 +77,19 @@ ${order.items
   .join("")}
 <p class="total">Reste à payer : ${escapeHtml(total)} XOF</p>
 <footer>Ticket de table · ne vaut pas reçu de paiement</footer></main>
+<script nonce="${escapeHtml(nonce)}" src="/network-printing.js"></script>
 <script nonce="${escapeHtml(nonce)}">
 async function requestPrint() {
   const notice = document.getElementById('print-error');
   notice.hidden = true;
+  if (document.body?.dataset?.printTransport === 'network') {
+    if (!window.ChezLeaNetworkPrinting?.request) {
+      notice.textContent = 'Service d’impression indisponible. Rechargez le document ; aucun autre envoi n’a été lancé.';
+      notice.hidden = false;
+      return;
+    }
+    return window.ChezLeaNetworkPrinting.request(${JSON.stringify({ type: "table", order_ids: orders.map((order) => order.id) })});
+  }
   if (!window.chezleaDesktop?.printTicket) { window.print(); return; }
   try {
     const result = await window.chezleaDesktop.printTicket();

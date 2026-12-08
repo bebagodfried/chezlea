@@ -48,7 +48,7 @@ services:
       - no-new-privileges:true
     mem_limit: 512m
     pids_limit: 100
-    networks: [ backend ]
+    networks: [ backend, default ]
 
   composer:
     profiles: [ "tools" ]

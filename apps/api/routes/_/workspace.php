@@ -19,6 +19,14 @@ use Spatie\Permission\Middleware\RoleMiddleware;
 Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\EnsureSupervisorReadOnly::class, App\Http\Middleware\EnsureCashSessionOpen::class])->group(function (): void {
     Route::get('replica/overview', App\Http\Controllers\Api\V1\ReplicaOverviewController::class);
     Route::get('audit', AuditController::class);
+    Route::prefix('printing')->middleware('throttle:60,1')->group(function (): void {
+        Route::get('/', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'index']);
+        Route::put('configuration', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'configure']);
+        Route::post('documents', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'store']);
+        Route::post('test/{destination}', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'testPrinter'])->whereIn('destination', ['caisse', 'cuisine']);
+        Route::post('jobs/{job}/retry', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'retry']);
+        Route::post('jobs/{job}/duplicates', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'duplicate']);
+    });
     Route::get('reports/sales/export', SalesExportController::class);
     Route::get('reports/sales', SalesReportController::class)->name('reports.sales');
 

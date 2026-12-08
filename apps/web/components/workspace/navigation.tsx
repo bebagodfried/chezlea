@@ -8,6 +8,7 @@ import {
   Ellipsis,
   Package,
   Plus,
+  Printer,
   ScrollText,
   Undo2,
   Users,
@@ -30,6 +31,12 @@ import { cn } from "@/lib/utils";
 import { CashOutflow } from "./cash-adjustments";
 
 const links = [
+  {
+    href: "/printing",
+    label: "Impressions",
+    icon: Printer,
+    roles: ["admin", "serveur", "caissier"],
+  },
   {
     href: "/audit",
     label: "Journal d’audit",

@@ -55,6 +55,7 @@ class MainActivity : Activity() {
     private val printed = mutableSetOf<String>()
     private val loaded = mutableMapOf<WebView, String>()
     private var printing = false
+    private lateinit var networkPrinting: NetworkPrintController
     private var chooser: ValueCallback<Array<Uri>>? = null
     private var pendingDownload: Triple<String, String, String>? = null
     private val current: WebView? get() = views.lastOrNull()
@@ -65,10 +66,15 @@ class MainActivity : Activity() {
         server = preferences.getString("server", "") ?: ""
         printed.addAll(state?.getStringArrayList("printed") ?: emptyList())
         createShell()
+        networkPrinting = NetworkPrintController(this, { server }, ::showNotice) { active ->
+            printButton.isEnabled = !active
+            // A new ticket may have finished loading while the preceding transfer was busy.
+            if (!active) printButton.post { if (!isFinishing) current?.let(::autoPrint) }
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
         }
-        if (server.isEmpty()) configureServer() else {
+        if (server.isEmpty()) configureServer() else networkPrinting.withNetworkPermission {
             try {
                 WebProfile.ensure(server)
                 val main = createWebView()
@@ -101,9 +107,15 @@ class MainActivity : Activity() {
         val toolbar = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         toolbar.addView(action("‹", "Retour") { back() }, LinearLayout.LayoutParams(dp(48), dp(52)))
         toolbar.addView(label("Chez Léa", 18f).apply { gravity = Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { gravity = Gravity.CENTER_VERTICAL })
-        printButton = action("Imprimer", "Imprimer ce ticket") { current?.let(::printTicket) }.apply { visibility = View.GONE }
+        printButton = action("Imprimer", "Imprimer ce ticket") { current?.let { printTicket(it, manual = true) } }.apply { visibility = View.GONE }
         toolbar.addView(printButton)
-        toolbar.addView(action("⋮", "Paramètres du serveur") { configureServer() }, LinearLayout.LayoutParams(dp(48), dp(52)))
+        toolbar.addView(action("⋮", "Paramètres du serveur et des imprimantes") {
+            if (printing || networkPrinting.busy) showNotice("Attendez la fin de l’impression avant de modifier les paramètres.")
+            else AlertDialog.Builder(this).setTitle("Paramètres Chez Léa")
+                .setItems(arrayOf("Serveur", "Imprimantes caisse et cuisine")) { _, index ->
+                    if (index == 0) configureServer() else networkPrinting.configure()
+                }.show()
+        }, LinearLayout.LayoutParams(dp(48), dp(52)))
         root.addView(toolbar)
         notice = label("").apply { visibility = View.GONE; setPadding(dp(14), dp(10), dp(14), dp(10)); setBackgroundColor(Color.rgb(255, 235, 242)) }
         root.addView(notice)
@@ -117,6 +129,7 @@ class MainActivity : Activity() {
     // The selected origin must reach disk before this process is deliberately closed.
     @android.annotation.SuppressLint("ApplySharedPref")
     private fun configureServer() {
+        if (::networkPrinting.isInitialized && (networkPrinting.busy || printing)) { showNotice("Attendez la fin de l’impression."); return }
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), 0) }
         panel.addView(label("Adresse HTTPS du serveur du restaurant. Utilisez un nom ou une adresse locale dont le certificat est approuvé sur cet appareil."))
         val field = EditText(this).apply { setSingleLine(); setText(server); hint = "https://serveur-du-restaurant"; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI }
@@ -142,7 +155,7 @@ class MainActivity : Activity() {
                 } else {
                     preferences.edit().putString("server", next).apply(); server = next
                     WebProfile.ensure(server)
-                    if (views.isEmpty()) createWebView().loadUrl(server)
+                    if (views.isEmpty()) networkPrinting.withNetworkPermission { createWebView().loadUrl(server) }
                     dialog.dismiss()
                 }
             }
@@ -224,15 +237,29 @@ class MainActivity : Activity() {
 
     private fun autoPrint(view: WebView) {
         val url = view.url ?: return
-        if (!printing && loaded[view] == url && hasWindowFocus() && !printed.contains(url) && ServerPolicy.isTicket(url, server)) {
+        if (!printing && !networkPrinting.busy && loaded[view] == url && hasWindowFocus() && !printed.contains(url) && ServerPolicy.isTicket(url, server)) {
             printed.add(url); printTicket(view)
         }
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) current?.let(::autoPrint) }
     private fun updatePrintButton() { printButton.visibility = if (ServerPolicy.isTicket(current?.url, server)) View.VISIBLE else View.GONE }
 
-    private fun printTicket(view: WebView) {
-        if (printing || isFinishing || !ServerPolicy.isTicket(view.url, server)) return
+    private fun printTicket(view: WebView, manual: Boolean = false) {
+        if (loaded[view] != view.url || !ServerPolicy.isTicket(view.url, server)) return
+        val source = view.url
+        view.evaluateJavascript("document.body.dataset.printTransport === 'network'") { centralized ->
+            if (view.url != source || loaded[view] != source || isFinishing) return@evaluateJavascript
+            if (centralized == "true") {
+                view.evaluateJavascript("window.requestPrint && window.requestPrint()", null)
+            } else {
+                printTicketLocally(view, manual)
+            }
+        }
+    }
+
+    private fun printTicketLocally(view: WebView, manual: Boolean) {
+        if (printing || networkPrinting.busy || isFinishing || loaded[view] != view.url || !ServerPolicy.isTicket(view.url, server)) return
+        if (networkPrinting.enabled()) { networkPrinting.print(view, manual); return }
         val manager = getSystemService(PRINT_SERVICE) as? PrintManager ?: return
         printing = true; printButton.isEnabled = false
         try {
@@ -273,6 +300,7 @@ class MainActivity : Activity() {
         if (views.size <= 1) return
         content.removeView(view); views.remove(view); loaded.remove(view); view.destroy()
         current?.visibility = View.VISIBLE; showLoading(false); updatePrintButton()
+        current?.let(::autoPrint)
     }
     private fun back() { val view = current; if (views.size > 1 && view != null) closeView(view) else if (view?.canGoBack() == true) view.goBack() else finish() }
     // Android 13+ uses the OnBackInvokedDispatcher registered in onCreate.
@@ -310,6 +338,10 @@ class MainActivity : Activity() {
         super.onSaveInstanceState(state)
         val web = Bundle(); views.firstOrNull()?.saveState(web); state.putBundle("web", web)
         state.putStringArrayList("printed", ArrayList(printed))
+    }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        networkPrinting.onPermissionResult(requestCode, grantResults)
     }
     override fun onPause() { if (views.isNotEmpty()) CookieManager.getInstance().flush(); super.onPause() }
     override fun onDestroy() { chooser?.onReceiveValue(null); chooser = null; views.forEach { it.destroy() }; views.clear(); loaded.clear(); super.onDestroy() }

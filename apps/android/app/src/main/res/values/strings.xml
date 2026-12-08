@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_print_enabled">Impression réseau directe</string>
+    <string name="network_print_cut">Découper après chaque ticket</string>
+</resources>

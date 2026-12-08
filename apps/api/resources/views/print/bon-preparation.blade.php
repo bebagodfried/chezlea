@@ -15,7 +15,7 @@
         @page { size: 80mm auto; margin: 0; } @media print { body { background: white; } main { margin: 0; } nav { display: none; } article { margin: 0; break-after: page; } article:last-child { break-after: auto; } }
     </style>
 </head>
-<body>
+<body data-print-transport="{{ $networkPrinting ? 'network' : 'browser' }}" data-print-document="{{ json_encode($networkDocument) }}">
 <nav><button type="button" id="print-bons">Imprimer les deux bons</button><p id="print-error" role="alert" hidden></p></nav>
 <main>
 @foreach ($copies as $copy)
@@ -48,10 +48,19 @@
     </article>
 @endforeach
 </main>
+<script nonce="{{ $nonce }}" src="/network-printing.js"></script>
 <script nonce="{{ $nonce }}">
     async function requestPrint() {
         const notice = document.getElementById('print-error');
         notice.hidden = true;
+        if (document.body?.dataset?.printTransport === 'network') {
+            if (!window.ChezLeaNetworkPrinting?.request) {
+                notice.textContent = 'Service d’impression indisponible. Rechargez le document ; aucun autre envoi n’a été lancé.';
+                notice.hidden = false;
+                return;
+            }
+            return window.ChezLeaNetworkPrinting.request(JSON.parse(document.body.dataset.printDocument));
+        }
         if (!window.chezleaDesktop?.printTicket) {
             window.print();
             return;

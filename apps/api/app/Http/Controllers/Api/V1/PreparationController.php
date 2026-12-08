@@ -67,8 +67,8 @@ class PreparationController extends Controller
         $preparation->load(['items.article', 'order.table', 'order.server']);
         $nonce = bin2hex(random_bytes(16));
 
-        return response()->view('print.bon-preparation', ['batch' => $preparation, 'copies' => $copies, 'nonce' => $nonce])
-            ->header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{$nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        return response()->view('print.bon-preparation', ['batch' => $preparation, 'copies' => $copies, 'nonce' => $nonce, 'networkPrinting' => \App\Models\PrintConfiguration::current()->mode === 'network', 'networkDocument' => ['type' => 'preparation', 'id' => $preparation->id, 'key' => $key]])
+            ->header('Content-Security-Policy', "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'nonce-{$nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
             ->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
     }
 }
