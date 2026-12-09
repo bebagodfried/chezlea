@@ -15,8 +15,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
+import { StockAlertIndicator } from "@/components/workspace/stock-alert-indicator";
 import { articlePhoto } from "@/lib/article-images";
 import type { Article, Family } from "@/lib/ordering";
+import { stockAlertLevel } from "@/lib/stock-alerts";
 import type { User } from "@/lib/types";
 import { FamilyManager } from "./family-manager";
 import { Filters } from "./filters";
@@ -160,6 +162,14 @@ export function CatalogClient({
                         </span>
                       )}
                   </h2>
+                  {article && (
+                    <StockAlertIndicator
+                      level={stockAlertLevel(
+                        article.stock,
+                        article.stock_threshold,
+                      )}
+                    />
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                       {user ? (

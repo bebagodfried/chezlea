@@ -10,10 +10,12 @@ import {
   CardFooter,
   CardHeader,
 } from "@/components/ui/card";
+import { StockAlertIndicator } from "@/components/workspace/stock-alert-indicator";
 import { apiFetch } from "@/lib/api";
 import { articlePhoto } from "@/lib/article-images";
 import type { Article, Family } from "@/lib/ordering";
 import { getAccessToken } from "@/lib/session";
+import { stockAlertLevel } from "@/lib/stock-alerts";
 import { ArticleEditForm } from "./article-edit-form";
 import { PageHeading } from "./page-heading";
 
@@ -90,6 +92,9 @@ export async function ArticleScreen({
             >
               Détails de l’article
             </h2>
+            <StockAlertIndicator
+              level={stockAlertLevel(article.stock, article.stock_threshold)}
+            />
           </CardHeader>
           <CardContent>
             <dl className="divide-y divide-border/60">

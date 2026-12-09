@@ -134,6 +134,7 @@ export function CashOutflow({
               Catégorie
               <NativeSelect id="outflow-category" name="categorie">
                 <option value="achat">Achat / dépense</option>
+                <option value="transport">Transport</option>
                 <option value="retrait">Retrait / dépôt au coffre</option>
                 <option value="autre">Autre</option>
               </NativeSelect>

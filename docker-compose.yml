@@ -78,6 +78,17 @@ services:
     container_name: ${APP_NAME:-gravel}_printing_cuisine
     command: ["php", "artisan", "printing:work", "cuisine"]
 
+  notifications:
+    <<: *printing-worker
+    container_name: ${APP_NAME:-gravel}_notifications
+    command: ["php", "artisan", "queue:work", "--queue=stock-alerts", "--sleep=3", "--tries=5", "--timeout=60", "--max-time=3600"]
+    stop_grace_period: 90s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   composer:
     profiles: [ "tools" ]
     build:

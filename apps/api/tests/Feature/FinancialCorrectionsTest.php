@@ -132,8 +132,8 @@ it('records refunds in the current cash session without changing an already clos
     expect($this->session->fresh()->bilan_cloture['remboursements_especes'])->toBe('1500.00')->and($this->session->fresh()->ecart)->toBe('0.00');
 });
 
-it('records reasoned cash outflows once and incorporates them into reconciliation', function (): void {
-    $payload = ['session_caisse_id' => $this->session->id, 'montant' => '200.25', 'motif' => 'Achat de fournitures', 'categorie' => 'achat', 'reference' => 'FACT-1', 'cle_idempotence' => (string) Str::uuid()];
+it('records reasoned cash outflows once and incorporates them into reconciliation', function (string $category): void {
+    $payload = ['session_caisse_id' => $this->session->id, 'montant' => '200.25', 'motif' => $category === 'transport' ? 'Transport de marchandises' : 'Achat de fournitures', 'categorie' => $category, 'reference' => 'FACT-1', 'cle_idempotence' => (string) Str::uuid()];
     $id      = $this->postJson('/api/v1/decaissements', $payload)->assertCreated()->json('id');
     $this->postJson('/api/v1/decaissements', $payload)->assertCreated()->assertJsonPath('id', $id);
     $this->postJson('/api/v1/decaissements', [...$payload, 'montant' => '100.00'])->assertUnprocessable();
@@ -143,7 +143,7 @@ it('records reasoned cash outflows once and incorporates them into reconciliatio
     expect($this->session->fresh()->montant_attendu)->toBe('799.75')->and($this->session->fresh()->ecart)->toBe('0.00')->and(Decaissement::query()->count())->toBe(1);
     app(CaisseService::class)->ouvrir($this->cashier->id, '799.75', '2026-12-05');
     $this->postJson('/api/v1/decaissements', $payload)->assertCreated();
-});
+})->with(['achat', 'transport']);
 
 it('allows only administrators to configure modes partial payments and discounts without changing past payments', function (): void {
     $policy = ['modes' => ['especes' => true, 'mobile_money' => false, 'carte' => false, 'autre' => false], 'partial_payments' => false, 'discounts' => false];

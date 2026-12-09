@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { StockAlertIndicator } from "@/components/workspace/stock-alert-indicator";
 import { money, paymentModes } from "@/lib/operations";
 import type { Article } from "@/lib/ordering";
 import type { SalesReport } from "@/lib/sales";
@@ -206,6 +207,17 @@ export function DashboardCharts({
       <Card className="min-w-0 gap-5 p-5">
         <div>
           <h2 className="font-semibold">État des stocks</h2>
+          {articles?.some(
+            (a) => a.stock !== null && a.stock <= a.stock_threshold,
+          ) && (
+            <StockAlertIndicator
+              level={
+                articles.some((a) => a.stock !== null && a.stock <= 0)
+                  ? "out"
+                  : "low"
+              }
+            />
+          )}
           <p className="mt-1 text-xs text-muted-foreground">
             Situation actuelle · nombre d’articles
           </p>

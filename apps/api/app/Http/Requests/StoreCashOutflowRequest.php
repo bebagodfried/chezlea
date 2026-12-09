@@ -15,6 +15,6 @@ class StoreCashOutflowRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['cle_idempotence' => ['required', 'uuid'], 'session_caisse_id' => ['required', 'integer', 'exists:sessions_caisse,id'], 'montant' => ['required', \App\Support\Montant::REGLE, 'numeric', 'gt:0'], 'motif' => ['required', 'string', 'min:3', 'max:1000'], 'categorie' => ['required', \Illuminate\Validation\Rule::in(['achat', 'retrait', 'autre'])], 'reference' => ['nullable', 'string', 'max:100']];
+        return ['cle_idempotence' => ['required', 'uuid'], 'session_caisse_id' => ['required', 'integer', 'exists:sessions_caisse,id'], 'montant' => ['required', \App\Support\Montant::REGLE, 'numeric', 'gt:0'], 'motif' => ['required', 'string', 'min:3', 'max:1000'], 'categorie' => ['required', \Illuminate\Validation\Rule::in(['achat', 'transport', 'retrait', 'autre'])], 'reference' => ['nullable', 'string', 'max:100']];
     }
 }
