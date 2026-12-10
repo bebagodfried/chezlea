@@ -72,6 +72,44 @@ class EscPosRenderer
             $bold       = (bool) ($block['bold'] ?? false);
             $lineHeight = (int) ceil($size * 1.65);
             switch ($block['type'] ?? '') {
+                case 'brand_header':
+                    $logo = (string) ($block['logo'] ?? '');
+                    $this->logoBytes($logo);
+                    $logoSize   = $width === 576 ? 112 : 88;
+                    $commands[] = ['type' => 'logo', 'data' => $logo, 'x' => $margin, 'y' => $y, 'size' => $logoSize];
+                    $infoY      = $y;
+                    $infoLeft   = $margin + $logoSize + 12;
+                    $infoWidth  = $width - $margin - $infoLeft;
+                    foreach ($block['lines'] ?? [] as $info) {
+                        foreach ($this->wrap((string) $info, $infoWidth, 11, false) as $line) {
+                            $this->place($commands, $line, $infoLeft, $infoY, $infoWidth, 11, false, 'right');
+                            $infoY += 19;
+                        }
+                    }
+                    $y = max($y + $logoSize, $infoY) + 12;
+                    break;
+                case 'table_row':
+                    $cells = $block['cells'] ?? [];
+                    if (! is_array($cells) || count($cells) !== 4) {
+                        throw new RuntimeException('Ligne du ticket invalide.');
+                    }
+                    $columnWidths   = [(int) floor($available * .12), (int) floor($available * .42), (int) floor($available * .23)];
+                    $columnWidths[] = $available - array_sum($columnWidths);
+                    $wrapped        = [];
+                    foreach (array_values($cells) as $index => $cell) {
+                        $wrapped[] = $this->wrap((string) $cell, $columnWidths[$index] - 8, 11, $bold);
+                    }
+                    $rowHeight = max(array_map(count(...), $wrapped)) * 19 + 10;
+                    $left      = $margin;
+                    foreach ($wrapped as $index => $lines) {
+                        foreach ($lines as $lineIndex => $line) {
+                            $this->place($commands, $line, $left + 4, $y + 4 + $lineIndex * 19, $columnWidths[$index] - 8, 11, $bold, $index < 2 ? 'left' : 'right');
+                        }
+                        $left += $columnWidths[$index];
+                    }
+                    $y += $rowHeight;
+                    $commands[] = ['type' => 'rule', 'x' => $margin, 'right' => $width - $margin - 1, 'y' => $y];
+                    break;
                 case 'rule':
                     $y += 7;
                     $commands[] = ['type' => 'rule', 'x' => $margin, 'right' => $width - $margin - 1, 'y' => $y];
@@ -200,7 +238,16 @@ class EscPosRenderer
         $image = imagecreatetruecolor($width, $height);
         imagefill($image, 0, 0, 0xFFFFFF);
         foreach ($plan['commands'] as $command) {
-            if ($command['type'] === 'rule') {
+            if ($command['type'] === 'logo') {
+                if ($command['y'] < $top + $height && $top < $command['y'] + $command['size']) {
+                    $logo = imagecreatefromstring($this->logoBytes($command['data']));
+                    if ($logo === false) {
+                        throw new RuntimeException('Logo du ticket invalide.');
+                    }
+                    $ratio = min($command['size'] / imagesx($logo), $command['size'] / imagesy($logo));
+                    imagecopyresampled($image, $logo, $command['x'], $command['y'] - $top, 0, 0, (int) floor(imagesx($logo) * $ratio), (int) floor(imagesy($logo) * $ratio), imagesx($logo), imagesy($logo));
+                }
+            } elseif ($command['type'] === 'rule') {
                 if ($command['y'] >= $top && $command['y'] < $top + $height) {
                     imageline($image, $command['x'], $command['y'] - $top, $command['right'], $command['y'] - $top, 0);
                 }
@@ -210,5 +257,19 @@ class EscPosRenderer
         }
 
         return $image;
+    }
+
+    private function logoBytes(string $data): string
+    {
+        if (! str_starts_with($data, 'data:image/png;base64,') || strlen($data) > 300000) {
+            throw new RuntimeException('Logo du ticket invalide.');
+        }
+        $bytes = base64_decode(substr($data, 22), true);
+        $size  = $bytes === false ? false : @getimagesizefromstring($bytes);
+        if ($size === false || $size[0] > 1024 || $size[1] > 1024 || $size[2] !== IMAGETYPE_PNG) {
+            throw new RuntimeException('Logo du ticket invalide.');
+        }
+
+        return $bytes;
     }
 }

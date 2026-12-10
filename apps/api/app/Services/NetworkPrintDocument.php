@@ -68,8 +68,10 @@ class NetworkPrintDocument
         if ($data['type'] === 'receipt') {
             $payment = Encaissement::findOrFail($data['id']);
             abort_unless($actor->canOperateCash() && (int) $payment->user_id === (int) $actor->id, 403);
-            $lines  = ['CHEZ LÉA', 'TICKET CLIENT', 'Règlement ' . $payment->uuid, $payment->encaisse_le->format('d/m/Y H:i'), 'Caissier : ' . $actor->username];
-            $layout = new ThermalTicketLayout('TICKET CLIENT');
+            $lines    = ['CHEZ LÉA', 'TICKET CLIENT', 'Règlement ' . $payment->uuid, $payment->encaisse_le->format('d/m/Y H:i'), 'Caissier : ' . $actor->username];
+            $branding = \App\Support\ReceiptBranding::details();
+            $lines    = [...$lines, ...$branding['lines']];
+            $layout   = new ThermalTicketLayout('TICKET CLIENT', $branding);
             $layout->text('Règlement #' . $payment->id, 'normal', true)
                 ->text($payment->encaisse_le->format('d/m/Y H:i'), 'small')
                 ->text('Caissier : ' . $actor->username, 'small');
@@ -78,14 +80,16 @@ class NetworkPrintDocument
                     ->text(($order['type'] ?? '') === 'a_emporter' ? 'À EMPORTER' : ($order['table'] ?? 'Sur place'), 'normal', true)
                     ->text('Serveur : ' . ($order['server_name'] ?? '-'), 'small')
                     ->text(! empty($order['commentaire']) ? 'Consigne : ' . $order['commentaire'] : null, 'normal', true)
-                    ->columns('Qté / Article', 'Montant', false, 'small');
+                    ->tableRow(['Réf.', 'Désignation', 'P.U.', 'P.T.'], true);
+                $lines[] = 'Réf. | Désignation | P.U. | P.T.';
                 $lines[] = 'Commande #' . $order['order_id'];
                 $lines[] = ($order['type'] ?? '') === 'a_emporter' ? 'À EMPORTER' : ($order['table'] ?? 'Sur place');
                 $lines[] = 'Serveur : ' . ($order['server_name'] ?? '-');
                 $lines[] = $order['commentaire'] ?? '';
                 foreach ($order['items'] ?? [] as $item) {
-                    $layout->item((int) $item['quantity'], $item['designation'], ThermalTicketLayout::money($item['total']), $item['description'] ?? null, $item['commentaire'] ?? null);
-                    $layout->text('P.U. : ' . ThermalTicketLayout::money($item['price']), 'small');
+                    $reference = (string) ($item['article_id'] ?? (isset($item['order_item_id']) ? 'L' . $item['order_item_id'] : '—'));
+                    $layout->tableRow([$reference, $item['quantity'] . ' × ' . $item['designation'], ThermalTicketLayout::money($item['price']), ThermalTicketLayout::money($item['total'])]);
+                    $layout->text($item['description'] ?? null, 'small')->text($item['commentaire'] ?? null, 'small');
                     $lines[] = $item['quantity'] . ' × ' . $item['designation'] . ' — ' . $item['total'] . ' FCFA';
                     $lines[] = $item['description'] ?? '';
                     $lines[] = $item['commentaire'] ?? '';
@@ -96,15 +100,13 @@ class NetworkPrintDocument
                     $layout->columns($label, ThermalTicketLayout::money($order[$field] ?? '0'), false, 'small');
                 }
             }
-            $lines[] = 'Mode : ' . $payment->mode . ' — Remise : ' . $payment->remise . ' FCFA';
+            $lines[] = 'Mode : ' . \App\Support\PaymentMode::label($payment->mode) . ' — Remise : ' . $payment->remise . ' FCFA';
             $lines[] = 'TOTAL ENCAISSÉ : ' . $payment->montant . ' FCFA';
             if ($payment->montant_recu !== null) {
                 $lines[] = 'ESPÈCES REÇUES : ' . $payment->montant_recu . ' FCFA';
                 $lines[] = 'MONNAIE RENDUE : ' . $payment->monnaie_rendue . ' FCFA';
             }
-            $layout->rule()->columns('Mode de paiement', match ($payment->mode) {
-                'especes' => 'Espèces', 'carte' => 'Carte', 'mobile_money' => 'Mobile Money', default => 'Autre'
-            }, false, 'small')
+            $layout->rule()->columns('Mode de paiement', \App\Support\PaymentMode::label($payment->mode), false, 'small')
                 ->columns('TOTAL ENCAISSÉ', ThermalTicketLayout::money($payment->montant), true);
             if ($payment->montant_recu !== null) {
                 $layout->columns('Espèces reçues', ThermalTicketLayout::money($payment->montant_recu))

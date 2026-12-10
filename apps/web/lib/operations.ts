@@ -106,8 +106,14 @@ export type CashData = {
 export const money = (value: string | number) =>
   `${Number(value).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} FCFA`;
 export const paymentModes: Record<string, string> = {
-  especes: "Espèces",
-  mobile_money: "Mobile Money",
-  carte: "Carte",
-  autre: "Autre",
+  especes: "Espèce",
+  tmoney: "Tmoney",
+  flooz: "Flooz",
+  carte: "Carte bancaire",
+};
+
+export const paymentModeLabels: Record<string, string> = {
+  ...paymentModes,
+  mobile_money: "Mobile Money (ancien)",
+  autre: "Autre (ancien)",
 };

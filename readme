@@ -17,14 +17,14 @@ Pour les serveurs, une tablette préalablement préparée peut continuer à sais
 
 ## Documentation à jour
 
-Les versions 4.0 du 10 décembre 2026 décrivent le profil Cuisine désactivé et la remise directe des commandes par le serveur. Le manuel utilisateur complet contient 31 illustrations issues d’une installation locale de recette, avec des données fictives. Trois zones restent à compléter pour la file hors connexion et les clients Windows/Android. Les captures liées au matériel du restaurant restent à réaliser sur son installation dans les autres guides. Les versions antérieures restent disponibles pour référence.
+Les versions 5.0 du 10 décembre 2026 intègrent le reçu client avec logo, coordonnées et tableau de prix, les modes Espèce, Tmoney, Flooz et Carte bancaire, ainsi que les captures actualisées de localhost:3000. **Seuls les serveurs utilisent Android** : leurs captures sont au format mobile 412 × 915 ; administrateur, superviseur et caissier utilisent les vues ordinateur. Ces vues web responsive ne remplacent pas une recette de l’APK sur appareil. Le spécimen de reçu est identifié comme rendu de test ; les zones de matériel natif restent à compléter sur les appareils concernés. Les versions antérieures sont conservées pour référence.
 
 | Document | Word modifiable | PDF |
 | --- | --- | --- |
-| Guide de formation | [Word](assets/documents/Chez_Lea_Guide_de_formation_v4.docx) | [PDF](assets/pdf/Chez_Lea_Guide_de_formation_v4.pdf) |
-| Manuel utilisateur complet | [Word](assets/documents/Chez_Lea_Manuel_utilisateur_complet_v4.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_utilisateur_complet_v4.pdf) |
-| Manuel technique d’installation et de configuration | [Word](assets/documents/Chez_Lea_Manuel_technique_installation_configuration_v4.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_technique_installation_configuration_v4.pdf) |
-| Plan de recette, 89 cas | [Word](assets/documents/Chez_Lea_Plan_de_recette_v4.docx) | [PDF](assets/pdf/Chez_Lea_Plan_de_recette_v4.pdf) |
+| Guide de formation | [Word](assets/documents/Chez_Lea_Guide_de_formation_v5.docx) | [PDF](assets/pdf/Chez_Lea_Guide_de_formation_v5.pdf) |
+| Manuel utilisateur complet | [Word](assets/documents/Chez_Lea_Manuel_utilisateur_complet_v5.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_utilisateur_complet_v5.pdf) |
+| Manuel technique d’installation et de configuration | [Word](assets/documents/Chez_Lea_Manuel_technique_installation_configuration_v5.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_technique_installation_configuration_v5.pdf) |
+| Plan de recette, 95 cas | [Word](assets/documents/Chez_Lea_Plan_de_recette_v5.docx) | [PDF](assets/pdf/Chez_Lea_Plan_de_recette_v5.pdf) |
 
 ### Manuels utilisateur par profil
 
@@ -32,14 +32,14 @@ Chaque guide est autonome, avec connexion, procédures propres au rôle, capture
 
 | Profil | Contenu principal | Word modifiable | PDF |
 | --- | --- | --- | --- |
-| Administrateur | Personnel, catalogue, stock, annulations, réglages, rapports et audit | [Word](assets/documents/Chez_Lea_Manuel_Administrateur_v4.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_Administrateur_v4.pdf) |
-| Superviseur | Inventaire, caisse, statistiques, rapports et exports en consultation | [Word](assets/documents/Chez_Lea_Manuel_Superviseur_v4.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_Superviseur_v4.pdf) |
-| Serveur | Tables, commandes, compléments, bons, remise et coupures réseau | [Word](assets/documents/Chez_Lea_Manuel_Serveur_v4.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_Serveur_v4.pdf) |
-| Caissier | Ouverture, encaissements, monnaie, reçus, sorties, remboursements et clôture | [Word](assets/documents/Chez_Lea_Manuel_Caissier_v4.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_Caissier_v4.pdf) |
+| Administrateur | Personnel, catalogue, stock, annulations, réglages, rapports et audit | [Word](assets/documents/Chez_Lea_Manuel_Administrateur_v5.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_Administrateur_v5.pdf) |
+| Superviseur | Inventaire, caisse, statistiques, rapports et exports en consultation | [Word](assets/documents/Chez_Lea_Manuel_Superviseur_v5.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_Superviseur_v5.pdf) |
+| Serveur | Tables, commandes, compléments, bons, remise et coupures réseau | [Word](assets/documents/Chez_Lea_Manuel_Serveur_v5.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_Serveur_v5.pdf) |
+| Caissier | Ouverture, encaissements, monnaie, reçus, sorties, remboursements et clôture | [Word](assets/documents/Chez_Lea_Manuel_Caissier_v5.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_Caissier_v5.pdf) |
 
 Le profil Cuisine désactivé ne dispose pas de manuel opérationnel. Le rôle générique Utilisateur se limite au compte ; les fonctions communes de compte et de sécurité figurent dans chaque guide.
 
-Le profil Cuisine et son écran de suivi sont désactivés. Les commandes passent directement de la validation par le serveur à l’encaissement, sans étape de préparation en cuisine. Le serveur peut marquer sa commande « Servie / remise » dès validation pour la retirer de sa liste ; elle reste à encaisser côté caisse. Une commande encaissée quitte également la liste du serveur. Les anciens comptes Cuisine doivent recevoir un autre rôle auprès d’un administrateur pour se reconnecter. Les manuels v4 décrivent ce parcours actualisé.
+Le profil Cuisine et son écran de suivi sont désactivés. Les commandes passent directement de la validation par le serveur à l’encaissement, sans étape de préparation en cuisine. Le serveur peut marquer sa commande « Servie / remise » dès validation pour la retirer de sa liste ; elle reste à encaisser côté caisse. Une commande encaissée quitte également la liste du serveur. Les anciens comptes Cuisine doivent recevoir un autre rôle auprès d’un administrateur pour se reconnecter. Les manuels v5 décrivent ce parcours actualisé.
 
 Le serveur valide la commande : le ticket de caisse à régler et le bon cuisine sont générés immédiatement. Le bon cuisine ne contient ni prix ni article déstockable. Après encaissement, seul le reçu client est demandé. Une réimpression doit reprendre le document existant et ne doit jamais recréer la vente.
 
@@ -56,10 +56,20 @@ L’installateur Windows produit est actuellement non signé. L’APK Android es
 - Le voyant rouge indique **Seuil d’alerte atteint** lorsque `0 < stock <= stock_threshold`, puis **Rupture de stock** à zéro. Un stock non suivi ne déclenche pas le voyant ; la réduction des animations le rend fixe.
 - Les e-mails sont gérés par l’API, à destination des administrateurs actifs. `stock:notify` est planifié chaque minute hors mode réplique ; la file `stock-alerts` est consommée par le service **notifications**. Le suivi évite un renvoi à chaque contrôle et permet le réarmement après réapprovisionnement.
 
-À la mise à jour, appliquer la migration `create_stock_alert_deliveries_table`, activer le service `notifications` et redémarrer `scheduler` avec les mêmes options Compose que l’installation. Configurer le SMTP réel ; Mailpit ou le pilote `log` ne livrent pas les boîtes réelles. Le manuel technique v4 détaille les commandes, contrôles et reprises. Les clients mobiles ne doivent pas déclencher une seconde série d’e-mails ; leurs stocks conservés hors connexion restent les dernières données synchronisées.
+À la mise à jour, appliquer la migration `create_stock_alert_deliveries_table`, activer le service `notifications` et redémarrer `scheduler` avec les mêmes options Compose que l’installation. Configurer le SMTP réel ; Mailpit ou le pilote `log` ne livrent pas les boîtes réelles. Le manuel technique v5 détaille les commandes, contrôles et reprises. Les clients mobiles ne doivent pas déclencher une seconde série d’e-mails ; leurs stocks conservés hors connexion restent les dernières données synchronisées.
 
 ## Installation du serveur
 
 Suivre le manuel technique correspondant au déploiement Windows local ou Linux. Préparer les secrets et une sauvegarde avant toute mise à jour ; une installation contenant des données ne doit pas être réinitialisée avec les seeders de démonstration.
 
 Socle Gravel API © 2025 by Béba Godfried A., sous licence CC BY-SA 4.0.
+
+## Ticket client et règlements
+
+Le reçu de paiement présente le logo à gauche et les coordonnées à droite : **NIF 1000008523**, **(+228) 90 11 12 47 / 96 60 59 48**, **Quartier Attikoumé, à 15 m du Supermarché la Concorde**. Le tableau affiche **Réf., Désignation, P.U., P.T.** ; la quantité est incluse dans la désignation. Après encaissement, seul ce reçu est demandé ; les deux bons sont déjà générés à la validation du serveur.
+
+Les nouveaux règlements utilisent **Espèce, Tmoney, Flooz ou Carte bancaire** selon la configuration administrateur. Seul Espèce calcule la monnaie et modifie les espèces du tiroir. Tmoney et Flooz sont rapprochés séparément ; la saisie ne déclenche aucun débit externe. **Mobile Money (ancien)** et **Autre (ancien)** restent lisibles pour l’historique et les remboursements d’origine, sans être proposés aux nouveaux paiements.
+
+À la mise à jour, sauvegarder puis appliquer les migrations, dont `2026_12_10_132116_add_togolese_payment_modes_to_cash_settings`, reconstruire le web et redémarrer les processus persistants. Les coordonnées sont configurées par `RECEIPT_NIF`, `RECEIPT_TELEPHONE` et `RECEIPT_ADDRESS` dans l’environnement de l’API. Les manuels techniques v5 détaillent les contrôles ; ne pas relancer les seeders sur une base existante.
+
+Les [captures actualisées](assets/documents/captures/v5) sont conservées avec les documents.

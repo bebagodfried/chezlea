@@ -9,7 +9,10 @@ function thermalPreviewSample(string $type): array
 {
     $layout = new ThermalTicketLayout(match ($type) {
         'kitchen' => 'BON CUISINE', 'table' => 'TICKET DE TABLE', default => 'TICKET CLIENT'
-    });
+    }, $type === 'receipt' ? App\Support\ReceiptBranding::details() : null);
+    if ($type === 'receipt') {
+        $layout->tableRow(['Réf.', 'Désignation', 'P.U.', 'P.T.'], true)->tableRow(['12', '2 × Canette', '500 FCFA', '1 000 FCFA']);
+    }
     $layout->text('Commande #128 — Bon n° 2', 'normal', true)
         ->text('08/12/2026 18:35', 'small')
         ->text('Terrasse 04', 'heading', true, 'center')

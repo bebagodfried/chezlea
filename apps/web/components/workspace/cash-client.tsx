@@ -12,7 +12,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { type CashData, money, paymentModes } from "@/lib/operations";
+import {
+  type CashData,
+  money,
+  paymentModeLabels,
+  paymentModes,
+} from "@/lib/operations";
 import type { Order } from "@/lib/ordering";
 import { prepareReceiptPrint } from "@/lib/receipt-printing";
 import {
@@ -37,7 +42,7 @@ export function CashClient({
 }) {
   const [ids, setIds] = useState(selected);
   const modes = Object.entries(cash.policy?.modes ?? paymentModes)
-    .filter(([, enabled]) => Boolean(enabled))
+    .filter(([mode, enabled]) => mode in paymentModes && Boolean(enabled))
     .map(([mode]) => mode);
   const [selectedMode, setPaymentMode] = useState(modes[0] ?? "");
   const paymentMode = modes.includes(selectedMode)
@@ -327,7 +332,7 @@ export function CashClient({
                   <td className="p-3">
                     {e.order_ids.map((id) => `#${id}`).join(", ")}
                   </td>
-                  <td className="p-3">{paymentModes[e.mode] ?? e.mode}</td>
+                  <td className="p-3">{paymentModeLabels[e.mode] ?? e.mode}</td>
                   <td className="p-3">{money(e.remise)}</td>
                   <td className="p-3 font-medium">{money(e.montant)}</td>
                   <td className="p-3 text-xs">

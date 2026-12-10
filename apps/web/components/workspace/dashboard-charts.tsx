@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { StockAlertIndicator } from "@/components/workspace/stock-alert-indicator";
-import { money, paymentModes } from "@/lib/operations";
+import { money, paymentModeLabels } from "@/lib/operations";
 import type { Article } from "@/lib/ordering";
 import type { SalesReport } from "@/lib/sales";
 
@@ -188,7 +188,7 @@ export function DashboardCharts({
                       style={{ backgroundColor: colors[index % colors.length] }}
                       aria-hidden="true"
                     />
-                    {paymentModes[p.mode] ?? p.mode}
+                    {paymentModeLabels[p.mode] ?? p.mode}
                   </span>
                   <strong className="tabular-nums">{money(p.collected)}</strong>
                 </li>

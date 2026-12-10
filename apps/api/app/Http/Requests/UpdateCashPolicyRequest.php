@@ -17,9 +17,9 @@ class UpdateCashPolicyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'modes'            => ['required', 'array:especes,mobile_money,carte,autre'],
-            'modes.especes'    => ['required', 'boolean'], 'modes.mobile_money' => ['required', 'boolean'],
-            'modes.carte'      => ['required', 'boolean'], 'modes.autre' => ['required', 'boolean'],
+            'modes'            => ['required', 'array:especes,tmoney,flooz,carte'],
+            'modes.especes'    => ['required', 'boolean'], 'modes.tmoney' => ['required', 'boolean'],
+            'modes.carte'      => ['required', 'boolean'], 'modes.flooz' => ['required', 'boolean'],
             'partial_payments' => ['required', 'boolean'], 'discounts' => ['required', 'boolean'],
         ];
     }

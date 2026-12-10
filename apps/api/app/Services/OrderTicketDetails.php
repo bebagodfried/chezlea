@@ -27,6 +27,7 @@ class OrderTicketDetails
                 || ($at !== null && $item->annule_le !== null && $item->annule_le->greaterThan($at)))
                 ->map(fn (OrderItem $item): array => [
                     'order_item_id' => $item->id,
+                    'article_id'    => $item->article_id,
                     'designation'   => $item->designation ?? $item->article?->name ?? 'Article',
                     'quantity'      => $item->quantity,
                     'price'         => Montant::decimal(Montant::centimes((string) $item->price)),

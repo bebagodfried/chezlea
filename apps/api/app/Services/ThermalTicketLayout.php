@@ -11,9 +11,13 @@ class ThermalTicketLayout
     /** @var list<array<string, mixed>> */
     private array $blocks = [];
 
-    public function __construct(string $title)
+    public function __construct(string $title, ?array $branding = null)
     {
-        $this->text('CHEZ LÉA', 'brand', true, 'center');
+        if ($branding !== null) {
+            $this->blocks[] = ['type' => 'brand_header', ...$branding];
+        } else {
+            $this->text('CHEZ LÉA', 'brand', true, 'center');
+        }
         $this->text($title, 'heading', true, 'center');
         $this->rule();
     }
@@ -48,6 +52,14 @@ class ThermalTicketLayout
         if ($comment !== null && trim($comment) !== '') {
             $this->text('Consigne : ' . $comment, 'normal', true);
         }
+
+        return $this;
+    }
+
+    /** @param list<string> $cells */
+    public function tableRow(array $cells, bool $bold = false): self
+    {
+        $this->blocks[] = ['type' => 'table_row', 'cells' => $cells, 'bold' => $bold];
 
         return $this;
     }

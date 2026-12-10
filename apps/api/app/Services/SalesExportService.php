@@ -83,7 +83,7 @@ class SalesExportService
             $row['type_label'] = $this->typeLabel($row['type']);
         }
         if (isset($row['mode'])) {
-            $row['mode_label'] = ['especes' => 'Espèces', 'mobile_money' => 'Mobile Money', 'carte' => 'Carte', 'autre' => 'Autre'][$row['mode']] ?? $row['mode'];
+            $row['mode_label'] = \App\Support\PaymentMode::label($row['mode']);
         }
         if (isset($row['scope'])) {
             $row['scope_label'] = $row['scope'] === 'commande' ? 'Commande entière' : 'Ligne article';

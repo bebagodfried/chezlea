@@ -15,6 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { paymentModeLabels } from "@/lib/operations";
 import type { SalesReport } from "@/lib/sales";
 import { PageHeading } from "./page-heading";
 
@@ -30,12 +31,7 @@ type View = keyof typeof views;
 type Column = { key: string; label: string; format?: "money" | "date" };
 const money = (value: unknown) =>
   `${new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value))} FCFA`;
-const modes: Record<string, string> = {
-  especes: "Espèces",
-  mobile_money: "Mobile Money",
-  carte: "Carte",
-  autre: "Autre",
-};
+
 const columns: Record<View, Column[]> = {
   types: [
     { key: "type_label", label: "Type" },
@@ -133,7 +129,7 @@ export function SalesClient({
       : view === "payments"
         ? report.payments.map((row) => ({
             ...row,
-            mode_label: modes[row.mode] ?? row.mode,
+            mode_label: paymentModeLabels[row.mode] ?? row.mode,
           }))
         : view === "types"
           ? report.types.map((row) => ({

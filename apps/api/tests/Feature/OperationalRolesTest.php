@@ -176,7 +176,7 @@ it('reserves payment configuration for administrators without requiring a cash s
         $actor->givePermissionTo('cash.configure');
     }
     Sanctum::actingAs($actor, ['api:access']);
-    $policy   = ['modes' => ['especes' => true, 'mobile_money' => false, 'carte' => false, 'autre' => false], 'partial_payments' => false, 'discounts' => false];
+    $policy   = ['modes' => ['especes' => true, 'tmoney' => false, 'carte' => false, 'flooz' => false], 'partial_payments' => false, 'discounts' => false];
     $response = $this->postJson('/api/v1/caisse/policy', $policy);
     if ($role === 'admin') {
         $response->assertOk()->assertJsonPath('partial_payments', false);
