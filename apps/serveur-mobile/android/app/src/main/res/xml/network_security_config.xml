@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HTTPS is mandatory for the API. Cleartext stays disabled; printer traffic
+  uses raw TCP sockets to port 9100 and is not affected by this policy.
+  User certificates are accepted so a restaurant-local CA can be installed on
+  the tablet without weakening system trust.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
