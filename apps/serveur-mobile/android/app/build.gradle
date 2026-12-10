@@ -96,6 +96,9 @@ android {
     }
     buildTypes {
         debug {
+            // Metro/dev tools use plain HTTP; src/debug overrides the strict
+            // network security config for this build type only.
+            manifestPlaceholders = [usesCleartextTraffic: "true"]
             signingConfig signingConfigs.debug
         }
         release {

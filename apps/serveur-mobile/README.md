@@ -69,6 +69,12 @@ pnpm lint
 pnpm test
 ```
 
+`pnpm android` builds the debug variant, which loads JavaScript from Metro.
+Keep `pnpm start` running and connect the device over USB (the CLI sets up
+`adb reverse tcp:8081 tcp:8081`) or Wi-Fi. If the tablet shows **Unable to load
+script**, start Metro, run `adb reverse tcp:8081 tcp:8081` for USB, then reload.
+The release APK embeds `index.android.bundle` and does not need Metro.
+
 The first screen asks for the server base URL. Enter only the origin, for
 example `https://chelea.example.fr`; paths, query strings and embedded
 credentials are rejected. Plain HTTP is rejected outside the local debug
@@ -186,7 +192,12 @@ permission.
 `android/app/src/main/res/xml/network_security_config.xml` keeps cleartext
 disabled and trusts system + user certificates. Install the restaurant-local
 CA in Android settings if the API uses one. TLS verification is never
-disabled. Printer sockets never receive cookies, bearer tokens or HTML.
+disabled. Debug builds override this resource from
+`android/app/src/debug/res/xml/network_security_config.xml` so Metro can be
+reached over plain HTTP on `localhost`, `10.0.2.2` or the workstation LAN IP.
+That override exists only in the debug source set: release APKs keep the
+strict configuration and never allow cleartext. Printer sockets never receive
+cookies, bearer tokens or HTML.
 
 ## Stock alerts
 
@@ -231,8 +242,9 @@ startup time without a device measurement.
 cd apps/serveur-mobile
 pnpm exec tsc --noEmit
 pnpm lint
-pnpm test           # 38 tests: stock, queue/idempotency, cart, catalog,
-                    # ESC/POS, URL validation, performance guardrails
+pnpm test           # 41 tests: stock, queue/idempotency, cart, catalog,
+                    # ESC/POS, URL validation, Android network policy,
+                    # performance guardrails
 ./scripts/perf-harness.sh
 ```
 
