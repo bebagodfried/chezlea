@@ -12,7 +12,7 @@ class RoleRepository implements RoleRepositoryInterface
 {
     public function all(): Collection
     {
-        return Role::with('permissions')->get();
+        return Role::with('permissions')->where('name', '!=', 'cuisine')->get();
     }
 
     public function find(int $id): ?Role

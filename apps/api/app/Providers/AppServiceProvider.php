@@ -46,6 +46,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::before(function (User $user, string $ability): ?bool {
+            if ($user->hasRole('cuisine')) {
+                return false;
+            }
+
             return $user->hasRole('superviseur') && in_array($ability, ['orders.create', 'orders.complement', 'preparations.update', 'catalog.manage', 'tables.create', 'inventory.manage', 'cash.configure', 'orders.cancel', 'corrections.manage', 'cash.manage'], true) ? false : null;
         });
         Gate::define('orders.create', fn (User $user): bool => $user->canTakeOrders());
@@ -55,10 +59,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('orders.complement', fn (User $user, Order $order): bool => $user->can('orders.create') && $user->can('orders.view', $order));
         Gate::define('preparations.print', fn (User $user, BonPreparation $batch): bool => $user->canOperateCash()
             || ($user->canTakeOrders() && (int) $batch->order->server_id === (int) $user->id));
-        Gate::define('kitchen.view', fn (User $user): bool => $user->hasAnyRole(['admin', 'cuisine']));
-        Gate::define('preparations.update', fn (User $user, BonPreparation $batch, ?string $status): bool => $status === 'served'
-            ? ($user->hasRole('admin') || ($user->hasRole('serveur') && (int) $batch->order->server_id === (int) $user->id))
-            : $user->hasAnyRole(['admin', 'cuisine']));
+        Gate::define('kitchen.view', fn (User $user): bool => false);
+        Gate::define('orders.serve', fn (User $user, Order $order): bool => $user->canTakeOrders() && (int) $order->server_id === (int) $user->id);
+        Gate::define('preparations.update', fn (User $user, BonPreparation $batch, ?string $status): bool => $status === 'served' && $user->can('orders.serve', $batch->order));
         Gate::define('catalog.manage', fn (User $user): bool => $user->hasRole('admin'));
         Gate::define('inventory.view', fn (User $user): bool => $user->hasAnyRole(['admin', 'superviseur']));
         Gate::define('cash.view', fn (User $user): bool => $user->hasAnyRole(['admin', 'caissier', 'superviseur']));

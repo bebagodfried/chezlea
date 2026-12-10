@@ -20,7 +20,7 @@ class StoreRoleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'          => ['required', 'string', 'max:255', 'unique:roles,name'],
+            'name'          => ['required', 'string', 'not_in:cuisine', 'max:255', 'unique:roles,name'],
             'permissions'   => ['sometimes', 'array'],
             'permissions.*' => ['string', 'exists:permissions,name'],
         ];

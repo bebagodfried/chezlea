@@ -45,12 +45,12 @@ function issueKitchenBon(BonPreparation $batch, User $cashier): string
     return test()->postJson('/api/v1/preparations/' . $batch->id . '/issue', ['cle_idempotence' => (string) Str::uuid()])->assertOk()->json('print_key');
 }
 
-it('issues both documents and sends the validated order directly to the kitchen', function (): void {
+it('issues both documents without enabling the retired kitchen queue', function (): void {
     Sanctum::actingAs($this->kitchen, ['api:access']);
     expect($this->batch->emise_le)->not->toBeNull();
     $this->assertDatabaseCount('encaissements', 0);
-    $this->patchJson('/api/v1/preparations/' . $this->batch->id, ['status' => 'preparing', 'expected_status' => 'pending'])->assertOk();
-    $this->getJson('/api/v1/kitchen')->assertOk()->assertJsonPath('data.0.numero', 1)->assertJsonPath('data.0.items.0.commentaire', 'Sans piment')->assertJsonPath('data.0.commentaire', 'Allergie arachide');
+    $this->patchJson('/api/v1/preparations/' . $this->batch->id, ['status' => 'preparing', 'expected_status' => 'pending'])->assertForbidden();
+    $this->getJson('/api/v1/kitchen')->assertForbidden();
     expect(Impression::query()->count())->toBe(2)->and($this->article->fresh()->stock)->toBe(9);
 });
 
@@ -85,44 +85,26 @@ it('preserves historical names and prices on both documents after a catalog edit
     $this->getJson('/api/v1/orders/' . $this->order->id)->assertJsonPath('items.0.name', 'Plat initial')->assertJsonPath('total', 1500);
 });
 
-it('enforces ordered preparation transitions and allows only the assigned server to hand over', function (): void {
-    issueKitchenBon($this->batch, $this->cashier);
-    $url = '/api/v1/preparations/' . $this->batch->id;
-    Sanctum::actingAs($this->kitchen, ['api:access']);
-    $this->patchJson($url, ['status' => 'ready', 'expected_status' => 'pending'])->assertUnprocessable();
-    $this->patchJson($url, ['status' => 'preparing', 'expected_status' => 'pending'])->assertOk();
-    $this->patchJson($url, ['status' => 'preparing', 'expected_status' => 'pending'])->assertOk();
-    $this->patchJson($url, ['status' => 'ready', 'expected_status' => 'pending'])->assertUnprocessable();
-    $this->patchJson($url, ['status' => 'ready', 'expected_status' => 'preparing'])->assertOk();
-    $this->patchJson($url, ['status' => 'served', 'expected_status' => 'ready'])->assertForbidden();
-    $other = User::factory()->create();
-    $other->assignRole('serveur');
-    Sanctum::actingAs($other, ['api:access']);
-    $this->patchJson($url, ['status' => 'served', 'expected_status' => 'ready'])->assertForbidden();
-    Sanctum::actingAs($this->server, ['api:access']);
-    $this->patchJson($url, ['status' => 'served', 'expected_status' => 'ready'])->assertOk();
-    $this->patchJson($url, ['status' => 'preparing', 'expected_status' => 'served'])->assertForbidden();
-    Sanctum::actingAs($this->kitchen, ['api:access']);
-    $this->getJson('/api/v1/kitchen')->assertJsonCount(0, 'data');
-    expect(EvenementAudit::query()->where('action', 'preparation.preparing')->count())->toBe(1)->and($this->batch->fresh()->servie_le)->not->toBeNull()
-        ->and($this->order->fresh()->status)->toBe('pending');
+it('refuses retired preparation transitions for kitchen admin and server accounts', function (): void {
+    $admin = User::factory()->create();
+    $admin->assignRole('admin');
+    foreach ([$this->kitchen, $admin, $this->server] as $actor) {
+        Sanctum::actingAs($actor, ['api:access']);
+        foreach (['preparing', 'ready'] as $target) {
+            $this->patchJson('/api/v1/preparations/' . $this->batch->id, ['status' => $target, 'expected_status' => 'pending'])->assertForbidden();
+        }
+    }
+    expect($this->batch->fresh()->status)->toBe('pending')
+        ->and(EvenementAudit::query()->where('action', 'like', 'preparation.%')->count())->toBe(0);
 });
 
-it('keeps paid takeaway orders available for preparation and handover without reopening the payment', function (): void {
-    issueKitchenBon($this->batch, $this->cashier);
+it('removes paid orders from the active list without any kitchen transition', function (): void {
     $session = App\Models\SessionCaisse::query()->where('user_id', $this->cashier->id)->whereNull('cloturee_le')->firstOrFail();
     app(EncaissementService::class)->encaisser($this->cashier->id, $session->id, [$this->order->id], '1500.00', '0.00', 'especes', (string) Str::uuid());
-    expect($this->order->fresh()->status)->toBe('paid');
-    Sanctum::actingAs($this->kitchen, ['api:access']);
-    $this->getJson('/api/v1/kitchen')->assertJsonPath('data.0.order.status', 'paid');
-    $url = '/api/v1/preparations/' . $this->batch->id;
-    $this->patchJson($url, ['status' => 'preparing', 'expected_status' => 'pending'])->assertOk();
-    $this->patchJson($url, ['status' => 'ready', 'expected_status' => 'preparing'])->assertOk();
     Sanctum::actingAs($this->server, ['api:access']);
-    $this->getJson('/api/v1/orders')->assertJsonPath('0.id', $this->order->id)->assertJsonPath('0.solde', '0.00');
-    $this->patchJson($url, ['status' => 'served', 'expected_status' => 'ready'])->assertOk();
-    $this->getJson('/api/v1/orders')->assertJsonCount(0);
-    expect($this->order->fresh()->status)->toBe('paid');
+    $this->getJson('/api/v1/orders')->assertOk()->assertJsonCount(0);
+    $this->getJson('/api/v1/orders/' . $this->order->id)->assertOk()->assertJsonPath('status', 'paid');
+    expect($this->order->fresh()->status)->toBe('paid')->and($this->batch->fresh()->status)->toBe('pending');
 });
 
 it('adds a separately numbered complement using current prices and only new lines on its documents', function (): void {
@@ -222,12 +204,12 @@ it('backfills open historical orders once without changing amounts stock or hist
         ->and($this->order->orderItems()->firstOrFail()->price)->toBe(1500)->and($this->order->orderItems()->firstOrFail()->bon_preparation_id)->not->toBeNull();
 });
 
-it('hides cancelled orders from kitchen and refuses their remaining preparation actions', function (): void {
-    issueKitchenBon($this->batch, $this->cashier);
+it('keeps the kitchen disabled for cancelled orders without altering historical batches', function (): void {
     $this->order->update(['status' => 'cancelled']);
     Sanctum::actingAs($this->kitchen, ['api:access']);
-    $this->getJson('/api/v1/kitchen')->assertJsonCount(0, 'data');
-    $this->patchJson('/api/v1/preparations/' . $this->batch->id, ['status' => 'preparing', 'expected_status' => 'pending'])->assertUnprocessable();
+    $this->getJson('/api/v1/kitchen')->assertForbidden();
+    $this->patchJson('/api/v1/preparations/' . $this->batch->id, ['status' => 'preparing', 'expected_status' => 'pending'])->assertForbidden();
+    expect($this->batch->fresh()->status)->toBe('pending');
 });
 
 it('preserves a comment containing the character zero when validating a complement', function (): void {
