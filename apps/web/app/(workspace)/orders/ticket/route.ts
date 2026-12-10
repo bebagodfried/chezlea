@@ -29,7 +29,9 @@ export async function GET(request: Request) {
       status: 400,
       headers,
     });
-  const result = await apiFetch<Order[]>("/orders", { token: session.token });
+  const result = await apiFetch<Order[]>("/orders?include_served=1", {
+    token: session.token,
+  });
   if (!result.ok)
     return new Response("Ticket indisponible", {
       status: result.status || 503,

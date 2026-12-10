@@ -33,13 +33,11 @@ type Props = {
   userId: number;
   canCreate: boolean;
   canCollect: boolean;
-  canServe: boolean;
 };
 
 export function OrdersClient({
   initialOrders,
   canCollect,
-  canServe,
   canCreate,
   userId,
 }: Props) {
@@ -117,14 +115,24 @@ export function OrdersClient({
 
   const filtered = useMemo(() => {
     let list = orders.filter(
-      (o) => !["cancelled", "canceled"].includes(o.status),
+      (o) =>
+        !["cancelled", "canceled", "paid"].includes(o.status) &&
+        (!canCreate ||
+          !o.preparations?.length ||
+          o.preparations.some(
+            (batch) =>
+              batch.status !== "served" &&
+              batch.items.some(
+                (item) => !["cancelled", "canceled"].includes(item.status),
+              ),
+          )),
     );
     if (selectedTable)
       list = list.filter((o) => String(o.table_id ?? "") === selectedTable);
     else if (selectedOrder)
       list = list.filter((o) => String(o.id) === selectedOrder);
     return list;
-  }, [orders, selectedOrder, selectedTable]);
+  }, [orders, selectedOrder, selectedTable, canCreate]);
 
   const isDetail = Boolean(selectedOrder || selectedTable);
   const ticketOrders = isDetail ? filtered : [];
@@ -273,7 +281,6 @@ export function OrdersClient({
               canCollect={canCollect}
               canPrint={canCollect || canCreate}
               canCreate={canCreate && order.status === "pending"}
-              canServe={canServe}
               offline={offline}
               refresh={() => sync()}
             />

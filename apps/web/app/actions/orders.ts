@@ -154,3 +154,22 @@ export async function fetchOrdersAction() {
     message: null,
   };
 }
+
+export async function serveOrderAction(id: number) {
+  const token = await getAccessToken();
+  if (!token)
+    return { ok: false, message: "Session expirée. Reconnectez-vous." };
+  const result = await apiFetch(`/orders/${id}/serve`, {
+    token,
+    method: "POST",
+  });
+  if (!result.ok)
+    return {
+      ok: false,
+      message: result.errors
+        ? Object.values(result.errors).flat().join(" ")
+        : (result.message ?? "Impossible de remettre cette commande."),
+    };
+  revalidatePath("/orders");
+  return { ok: true };
+}
