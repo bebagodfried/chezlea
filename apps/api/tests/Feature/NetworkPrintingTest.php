@@ -167,6 +167,27 @@ it('isolates job history and requires the cashier open session', function (): vo
     $this->getJson('/api/v1/printing')->assertOk()->assertJsonCount(2, 'jobs')->assertJsonPath('can_configure', true);
 });
 
+it('resolves mobile print documents without enqueueing server jobs', function (): void {
+    $response = $this->postJson('/api/v1/printing/documents/resolve', $this->document)->assertOk()->assertJsonCount(2, 'documents')->json('documents');
+    expect(array_column($response, 'destination'))->toBe(['cuisine', 'caisse']);
+    expect($response[0])->toHaveKeys(['key', 'type', 'destination', 'content', 'layout', 'guard']);
+    expect($response[0]['layout']['version'])->toBe(1);
+    $kitchenItems = collect($response[0]['layout']['blocks'])->where('type', 'item')->pluck('name')->all();
+    expect($kitchenItems)->toBe(['Riz épicé']);
+    expect($response[0]['content'])->toContain('Riz épicé', 'Sans piment')->not->toContain('Canette');
+    expect($response[1]['content'])->toContain('Canette', '1500');
+    $this->assertDatabaseCount('network_print_jobs', 0);
+
+    $table = $this->postJson('/api/v1/printing/documents/resolve', ['type' => 'table', 'order_ids' => [$this->orderId]])->assertOk()->assertJsonCount(1, 'documents')->json('documents.0');
+    expect($table['type'])->toBe('ticket_table');
+    expect($table['content'])->toContain('RESTE À PAYER');
+    $this->assertDatabaseCount('network_print_jobs', 0);
+
+    postAsUser('/api/v1/printing/documents/resolve', $this->document, $this->admin)->assertForbidden();
+    $this->postJson('/api/v1/printing/documents/resolve', [...$this->document, 'key' => (string) Str::uuid()])->assertNotFound();
+    $this->postJson('/api/v1/printing/documents/resolve', ['type' => 'table', 'order_ids' => []])->assertUnprocessable();
+})->group('mobile-print');
+
 it('renders accents as bounded raster graphics and supports the cutter option', function (): void {
     $renderer = app(EscPosRenderer::class);
     expect($renderer->render('Été — Riz épicé', 576, true))->toStartWith("\x1b\x40\x1d\x76\x30\x00")->toEndWith("\x1d\x56\x42\x00");

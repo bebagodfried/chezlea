@@ -23,6 +23,7 @@ Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\E
         Route::get('/', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'index']);
         Route::put('configuration', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'configure']);
         Route::post('documents', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'store']);
+        Route::post('documents/resolve', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'resolve']);
         Route::post('test/{destination}', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'testPrinter'])->whereIn('destination', ['caisse', 'cuisine']);
         Route::post('jobs/{job}/retry', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'retry']);
         Route::post('jobs/{job}/duplicates', [App\Http\Controllers\Api\V1\NetworkPrintController::class, 'duplicate']);

@@ -10,6 +10,7 @@ use App\Http\Requests\UpdatePrintConfigurationRequest;
 use App\Models\EvenementAudit;
 use App\Models\NetworkPrintJob;
 use App\Models\PrintConfiguration;
+use App\Services\NetworkPrintDocument;
 use App\Services\NetworkPrintService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,6 +52,16 @@ class NetworkPrintController extends Controller
     public function store(StoreNetworkPrintRequest $request, NetworkPrintService $prints): JsonResponse
     {
         return response()->json(['jobs' => $prints->enqueue($request->user(), $request->validated())]);
+    }
+
+    /**
+     * Read-only document resolution for direct mobile printing. It returns the
+     * same layout/content/guard that the network worker would print, but never
+     * enqueues a server-side job: the tablet is responsible for the TCP write.
+     */
+    public function resolve(StoreNetworkPrintRequest $request, NetworkPrintDocument $documents): JsonResponse
+    {
+        return response()->json(['documents' => $documents->resolve($request->user(), $request->validated())]);
     }
 
     public function retry(Request $request, NetworkPrintJob $job, NetworkPrintService $prints): JsonResponse
