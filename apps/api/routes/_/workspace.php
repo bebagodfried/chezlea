@@ -43,6 +43,7 @@ Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\E
     Route::get('articles', [ArticleController::class, 'index']);
     Route::get('orders', [OrderController::class, 'index']);
     Route::post('orders', [OrderController::class, 'store'])->middleware(RoleMiddleware::using('serveur'));
+    Route::post('orders/{order}/serve', [OrderController::class, 'serve'])->middleware(RoleMiddleware::using('serveur'));
     Route::get('kitchen', [PreparationController::class, 'index']);
     Route::post('orders/{order}/complements', [PreparationController::class, 'complement'])->middleware(RoleMiddleware::using('serveur'));
     Route::patch('preparations/{preparation}', [PreparationController::class, 'update']);

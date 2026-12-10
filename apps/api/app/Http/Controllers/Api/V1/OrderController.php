@@ -9,6 +9,7 @@ use App\Http\Requests\StoreOrderRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Services\OrderService;
+use App\Services\PreparationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,12 +24,15 @@ class OrderController extends Controller
         $orders = Order::query()
             ->with(['preparations.items.article', 'preparations.impressions', 'table', 'orderItems.article', 'server:id,uuid,firstname,lastname,username'])->withSum('annulations as montant_annule_centimes', DB::raw('ROUND(montant * 100)'))->withSum('paiements as montant_paye_centimes', DB::raw("CASE WHEN nature = 'remboursement' THEN -ROUND(montant * 100) ELSE ROUND(montant * 100) END"))
             ->whereNotIn('status', ['cancelled', 'canceled'])
-            ->where(fn ($query) => $query->where('status', '!=', 'paid')->orWhereHas('preparations', fn ($batches) => $batches->where('status', '!=', 'served')))
+            ->where('status', '!=', 'paid')
             ->latest();
 
         $user = $request->user();
         if ($user !== null && ! $user->can('orders.viewAll')) {
             $orders->where('server_id', $user->id);
+            if (! $request->boolean('include_served')) {
+                $orders->where(fn ($query) => $query->whereDoesntHave('preparations')->orWhereHas('preparations', fn ($batches) => $batches->where('status', '!=', 'served')->whereHas('items', fn ($items) => $items->whereNotIn('status', ['cancelled', 'canceled']))));
+            }
         }
 
         if ($request->filled('table')) {
@@ -44,6 +48,14 @@ class OrderController extends Controller
         }
 
         return new JsonResponse(data: OrderResource::collection($orders->get()));
+    }
+
+    public function serve(Request $request, Order $order, PreparationService $preparations): JsonResponse
+    {
+        Gate::authorize('orders.serve', $order);
+        $served = $preparations->serveOrder($order, $request->user());
+
+        return $this->show($served);
     }
 
     public function show(Order $order): JsonResponse
