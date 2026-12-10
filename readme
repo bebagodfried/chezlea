@@ -17,14 +17,14 @@ Pour les serveurs, une tablette préalablement préparée peut continuer à sais
 
 ## Documentation à jour
 
-Les versions 2.0 du 7 décembre 2026 conservent les zones réservées aux captures d’écran. Les versions 1 restent disponibles pour référence.
+Les versions 3.0 du 9 décembre 2026 intègrent Transport, les voyants et e-mails de stock, les parcours Android hors connexion et les circuits d’impression réseau. Les zones réservées aux captures d’écran sont conservées. Les versions 1 et 2 restent disponibles pour référence.
 
 | Document | Word modifiable | PDF |
 | --- | --- | --- |
-| Guide de formation | [Word](assets/documents/Chez_Lea_Guide_de_formation_v2.docx) | [PDF](assets/pdf/Chez_Lea_Guide_de_formation_v2.pdf) |
-| Manuel utilisateur complet | [Word](assets/documents/Chez_Lea_Manuel_utilisateur_complet_v2.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_utilisateur_complet_v2.pdf) |
-| Manuel technique d’installation et de configuration | [Word](assets/documents/Chez_Lea_Manuel_technique_installation_configuration_v2.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_technique_installation_configuration_v2.pdf) |
-| Plan de recette, 71 cas dont 8 pour Windows | [Word](assets/documents/Chez_Lea_Plan_de_recette_v2.docx) | [PDF](assets/pdf/Chez_Lea_Plan_de_recette_v2.pdf) |
+| Guide de formation | [Word](assets/documents/Chez_Lea_Guide_de_formation_v3.docx) | [PDF](assets/pdf/Chez_Lea_Guide_de_formation_v3.pdf) |
+| Manuel utilisateur complet | [Word](assets/documents/Chez_Lea_Manuel_utilisateur_complet_v3.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_utilisateur_complet_v3.pdf) |
+| Manuel technique d’installation et de configuration | [Word](assets/documents/Chez_Lea_Manuel_technique_installation_configuration_v3.docx) | [PDF](assets/pdf/Chez_Lea_Manuel_technique_installation_configuration_v3.pdf) |
+| Plan de recette, 89 cas dont 18 nouveaux | [Word](assets/documents/Chez_Lea_Plan_de_recette_v3.docx) | [PDF](assets/pdf/Chez_Lea_Plan_de_recette_v3.pdf) |
 
 Le serveur valide la commande : le ticket de caisse à régler et le bon cuisine sont générés immédiatement. Le bon cuisine ne contient ni prix ni article déstockable. Après encaissement, seul le reçu client est demandé. Une réimpression doit reprendre le document existant et ne doit jamais recréer la vente.
 
@@ -33,7 +33,15 @@ Le serveur valide la commande : le ticket de caisse à régler et le bon cuisine
 - [Client Windows : installation, paramètres, compilation et impression](apps/desktop/README.md).
 - [Client Android : configuration, compilation et recette sur appareil](apps/android/README.md).
 
-L’installateur Windows produit est actuellement non signé. L’APK Android est signé avec une clé de développement pour les essais. Les tests automatisés et la compilation ne remplacent pas la recette sur les postes, le réseau et l’imprimante du restaurant. Android 0.3.0 propose l’envoi direct aux Epson TM-T20III réseau, avec destinations caisse et cuisine et suivi local des documents ; le dialogue système reste disponible en désactivant ce mode. Le client Windows conserve son imprimante configurée.
+L’installateur Windows produit est actuellement non signé. L’APK Android est signé avec une clé de développement pour les essais. Les tests automatisés et la compilation ne remplacent pas la recette sur les postes, le réseau et l’imprimante du restaurant. Le circuit d’impression peut être centralisé sur le serveur depuis Impressions, avec destinations Caisse et Cuisine et workers distincts. En circuit du poste, Android 0.3.0 propose l’envoi direct aux Epson TM-T20III réseau ; le dialogue système reste disponible en désactivant ce mode. Choisir un seul circuit par document. Le client Windows conserve son imprimante configurée pour le circuit du poste.
+
+## Dépenses et alertes de stock
+
+- La sortie de caisse propose **Transport** ; le motif précis et le justificatif restent à renseigner par le caissier. L’attendu d’espèces diminue, sans diminution du chiffre d’affaires.
+- Le voyant rouge indique **Seuil d’alerte atteint** lorsque `0 < stock <= stock_threshold`, puis **Rupture de stock** à zéro. Un stock non suivi ne déclenche pas le voyant ; la réduction des animations le rend fixe.
+- Les e-mails sont gérés par l’API, à destination des administrateurs actifs. `stock:notify` est planifié chaque minute hors mode réplique ; la file `stock-alerts` est consommée par le service **notifications**. Le suivi évite un renvoi à chaque contrôle et permet le réarmement après réapprovisionnement.
+
+À la mise à jour, appliquer la migration `create_stock_alert_deliveries_table`, activer le service `notifications` et redémarrer `scheduler` avec les mêmes options Compose que l’installation. Configurer le SMTP réel ; Mailpit ou le pilote `log` ne livrent pas les boîtes réelles. Le manuel technique v3 détaille les commandes, contrôles et reprises. Les clients mobiles ne doivent pas déclencher une seconde série d’e-mails ; leurs stocks conservés hors connexion restent les dernières données synchronisées.
 
 ## Installation du serveur
 

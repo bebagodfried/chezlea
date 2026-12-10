@@ -36,7 +36,19 @@ Le parcours reste celui du manuel utilisateur : choisir la table ou la vente à 
 
 Le stockage local de la WebView est conservé entre les lancements. Si l’application web place une demande en attente, reprendre **la demande existante** dans sa file après rétablissement du réseau. Le client Android ne garantit pas qu’une vente a été enregistrée tant que le serveur ne l’a pas acceptée. Une réponse incertaine impose de vérifier le numéro et l’historique avant toute nouvelle commande. Ne pas effacer les données de l’application pour résoudre une coupure.
 
+## Alertes de stock
+
+Les écrans autorisés affichent un voyant rouge et un texte lorsque le stock suivi atteint son seuil, puis **Rupture de stock** à zéro. À seuil nul, seule la rupture est signalée ; un stock non suivi ne déclenche pas ce voyant. Le voyant reste fixe si la réduction des animations est active. Les quantités et alertes visibles hors connexion sont issues des dernières données synchronisées et ne garantissent pas la disponibilité actuelle.
+
+Les e-mails sont produits par l’API et ses traitements, pour les administrateurs actifs. La tablette ne doit pas déclencher d’e-mail supplémentaire ni obtenir des droits d’inventaire ou de caisse par l’affichage de ces informations. Les guides et cas de recette v3 sont référencés dans le [README du projet](../../readme).
+
 ## Impression et fichiers
+
+### Choisir le circuit d’impression
+
+Si l’administrateur a choisi **Réseau centralisé sur le serveur** dans **Impressions**, les documents utilisent ce circuit et les workers du serveur. Le client reconnaît ce mode et ne déclenche pas une deuxième impression locale. Contrôler les demandes dans Impressions et vérifier le papier avant une reprise ou un duplicata.
+
+La configuration ci-dessous s’applique au **circuit du poste/tablette**. Ne pas cumuler les deux circuits pour un même document.
 
 ### Deux imprimantes réseau Epson TM-T20III
 
