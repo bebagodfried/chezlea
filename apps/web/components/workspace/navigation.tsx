@@ -2,7 +2,6 @@
 import {
   BarChart3,
   CalendarDays,
-  ChefHat,
   CircleCheck,
   Coins,
   Ellipsis,
@@ -48,12 +47,6 @@ const links = [
     label: "Annulations et remboursements",
     icon: Undo2,
     roles: ["admin", "caissier"],
-  },
-  {
-    href: "/kitchen",
-    label: "Cuisine",
-    icon: ChefHat,
-    roles: ["admin", "cuisine"],
   },
   {
     href: "/inventory",

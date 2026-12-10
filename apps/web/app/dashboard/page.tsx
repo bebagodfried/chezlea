@@ -13,6 +13,7 @@ import { apiFetch } from "@/lib/api";
 import { money } from "@/lib/operations";
 import type { Article, Order, Table } from "@/lib/ordering";
 import { getReplicaOverview } from "@/lib/replica";
+import { getHomePath } from "@/lib/roles";
 import type { SalesReport } from "@/lib/sales";
 import { getSessionUser } from "@/lib/session";
 import { getPersonnel } from "@/lib/workspace";
@@ -34,7 +35,7 @@ async function Content() {
   if (
     !session.user.roles.some((role) => ["admin", "superviseur"].includes(role))
   )
-    redirect(session.user.roles.includes("cuisine") ? "/kitchen" : "/orders");
+    redirect(getHomePath(session.user.roles));
   const admin =
     session.user.roles.includes("admin") &&
     !session.user.roles.includes("superviseur");
