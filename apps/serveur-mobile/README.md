@@ -51,18 +51,22 @@ src/
 
 ## Install and run
 
+pnpm is the package manager for this app; `pnpm-lock.yaml` is the reference
+lockfile and `package-lock.json` is kept only for compatibility with older
+checkouts.
+
 ```sh
 cd apps/serveur-mobile
-npm ci
+pnpm install --frozen-lockfile
 
 # Development, Metro + USB device/emulator
-npm start
-npm run android
+pnpm start
+pnpm android
 
 # Checks
-npx tsc --noEmit
-npm run lint
-npm test
+pnpm exec tsc --noEmit
+pnpm lint
+pnpm test
 ```
 
 The first screen asks for the server base URL. Enter only the origin, for
@@ -225,9 +229,9 @@ startup time without a device measurement.
 
 ```sh
 cd apps/serveur-mobile
-npx tsc --noEmit
-npm run lint
-npm test            # 38 tests: stock, queue/idempotency, cart, catalog,
+pnpm exec tsc --noEmit
+pnpm lint
+pnpm test           # 38 tests: stock, queue/idempotency, cart, catalog,
                     # ESC/POS, URL validation, performance guardrails
 ./scripts/perf-harness.sh
 ```
