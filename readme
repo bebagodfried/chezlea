@@ -73,3 +73,46 @@ Les nouveaux règlements utilisent **Espèce, Tmoney, Flooz ou Carte bancaire** 
 À la mise à jour, sauvegarder puis appliquer les migrations, dont `2026_12_10_132116_add_togolese_payment_modes_to_cash_settings`, reconstruire le web et redémarrer les processus persistants. Les coordonnées sont configurées par `RECEIPT_NIF`, `RECEIPT_TELEPHONE` et `RECEIPT_ADDRESS` dans l’environnement de l’API. Les manuels techniques v5 détaillent les contrôles ; ne pas relancer les seeders sur une base existante.
 
 Les [captures actualisées](assets/documents/captures/v5) sont conservées avec les documents.
+
+## HTTPS local de l’API avec Traefik
+
+L’overlay `docker-compose.traefik.yml` ajoute Traefik devant Nginx pour l’API. La configuration de l’établissement utilise **192.168.16.11** ; activer cet overlay sur la machine qui possède cette adresse. Il utilise une autorité locale, sans dépendance à Internet ni à Let’s Encrypt. Pour la machine de développement accessible par la tablette, utiliser **172.25.0.1** dans `API_IP` et `TLS_BIND_ADDRESS`, puis générer le certificat avec `bash .docker/scripts/init-api-tls.sh api.chezlea.test 172.25.0.1`. L’adresse **192.168.16.11** reste l’exemple du serveur de l’établissement. Seuls les serveurs utilisent les tablettes Android ; les autres profils restent sur ordinateur. Les deux clients Android du dépôt acceptent les autorités utilisateur installées, sans ignorer les erreurs TLS.
+
+1. Copier `.docker/traefik/.env.example` vers `.docker/traefik/.env`. Conserver le même `APP_NAME` que l’installation existante. Pour les tablettes, renseigner l’IP LAN fixe du serveur dans **API_IP et TLS_BIND_ADDRESS** ; `127.0.0.1` reste réservé aux essais sur le serveur lui-même. Le nom optionnel `api.chezlea.test` nécessite un enregistrement DNS local pointant sur cette IP ; une entrée hosts sur le PC ne configure pas les tablettes.
+2. Générer le certificat avec le nom et l’IP choisis (remplacer l’exemple) :
+
+   ```bash
+   bash .docker/scripts/init-api-tls.sh api.chezlea.test 192.168.16.11
+   ```
+
+   OpenSSL est requis (Linux, WSL ou un environnement Bash avec OpenSSL). Le script conserve l’autorité existante et renouvelle le certificat serveur pour un an. Ne pas supprimer `pki` à chaque renouvellement : les appareils font confiance à cette autorité. Les fichiers générés sont exclus de Git. Ne distribuer que `.docker/traefik/pki/ca.crt`, jamais les clés `.key`. L’autorité privée n’est pas montée dans Traefik.
+3. Démarrer avec **les mêmes fichiers Compose et fichiers d’environnement que l’installation actuelle**, en ajoutant l’overlay TLS en dernier. Exemple production, si `REDIS_PASSWORD` provient du fichier Redis :
+
+   ```bash
+   docker compose --env-file .docker/redis/.env --env-file .docker/traefik/.env \
+     -f docker-compose.yml -f docker-compose.traefik.yml config --quiet
+   docker compose --env-file .docker/redis/.env --env-file .docker/traefik/.env \
+     -f docker-compose.yml -f docker-compose.traefik.yml up -d traefik nginx
+   ```
+
+   En développement, remplacer le fichier de base par `docker-compose.dev.yml`. Si le web Docker/les volumes locaux sont utilisés, conserver aussi `-f docker-compose.local.yml` avant l’overlay TLS. Les ports 80/443 de l’adresse choisie doivent être libres ; ne pas les faire écouter simultanément par le proxy Nginx de l’hôte. Le port HTTP 8000 existant reste sur loopback pour le web interne. Aucun port FastCGI ou port Nginx 8081 n’est publié. Traefik ne reçoit pas le socket Docker et son tableau de bord est désactivé.
+4. Installer **ca.crt** comme autorité de certification sur les tablettes des serveurs et sur les ordinateurs qui accèdent directement à cette API. Sur Android, utiliser les réglages de sécurité, installation d’un certificat **CA** (les intitulés varient selon le fabricant). Installer seulement l’autorité de cet établissement. Aucun contournement des erreurs de certificat n’est nécessaire.
+5. Configurer le client React Native avec `https://192.168.16.11` ou `https://api.chezlea.test` selon l’adresse choisie, en conservant son suffixe API habituel. Le certificat couvre le nom, l’IP indiquée, localhost et 127.0.0.1. Régler aussi `APP_URL` de l’API sur l’adresse HTTPS choisie, puis rafraîchir sa configuration et ses processus persistants selon le déploiement. L’API garde le préfixe `/api/v1`. Le client WebView `apps/android` nécessite toujours **l’adresse du web**, distincte de l’API : cet overlay sécurise l’API seulement.
+
+Vérification depuis le serveur, en adaptant le nom/IP au DNS local :
+
+```bash
+curl --cacert .docker/traefik/pki/ca.crt https://192.168.16.11/up
+```
+
+La redirection HTTP vers HTTPS et le schéma HTTPS transmis à Laravel sont configurés. Les URL signées, liens générés et cookies ne doivent donc pas retomber en HTTP. Le proxy n’accepte pas les adresses client fournies arbitrairement par l’appelant. Si le sous-réseau Docker par défaut entre en conflit avec le LAN/VPN, ajuster **TRAEFIK_SUBNET et TRAEFIK_PROXY_IP** ensemble avant démarrage.
+
+Après renouvellement, redémarrer Traefik avec la même commande Compose (`restart traefik`) pour recharger le certificat. Prévoir ce renouvellement avant l’expiration annuelle. Si l’IP du serveur change, régénérer le certificat avec la nouvelle IP, mettre à jour l’environnement et les clients puis recréer Traefik/Nginx. La CA reste identique.
+
+Test d’intégration isolé, sans base ni opérations de caisse :
+
+```bash
+bash .docker/scripts/tests/ApiTls.Tests.sh
+```
+
+Ce test utilise Docker, OpenSSL, curl et les images `traefik:v3.8.1`, `nginx:alpine` et `php:8.4-fpm-alpine`, des ports loopback temporaires et une CA jetable. Il ne modifie pas les autorités approuvées de la machine.

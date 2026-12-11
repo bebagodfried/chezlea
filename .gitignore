@@ -84,3 +84,7 @@
 # -----------------------------------------------------------------------------
 **/.claude*
 **/.opencode*
+# Local TLS private keys and generated certificates
+.docker/traefik/pki/
+.docker/traefik/certs/
+.docker/traefik/.tls-*/
