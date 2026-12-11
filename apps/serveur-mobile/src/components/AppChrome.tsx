@@ -13,7 +13,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   ArrowLeft,
   Plus,
-  Printer,
   ReceiptText,
   UserRound,
   Utensils,
@@ -23,7 +22,7 @@ import { useCart } from '../cart/CartProvider';
 import { BrandLogo } from './ui';
 import { colors, fontSize, radius, spacing } from '../theme';
 
-type MainRoute = 'Orders' | 'Tables' | 'Printers' | 'Account';
+type MainRoute = 'Orders' | 'Tables';
 
 const tabs: {
   name: MainRoute;
@@ -32,8 +31,6 @@ const tabs: {
 }[] = [
   { name: 'Orders', label: 'Commandes', icon: ReceiptText },
   { name: 'Tables', label: 'Tables', icon: Utensils },
-  { name: 'Printers', label: 'Imprimantes', icon: Printer },
-  { name: 'Account', label: 'Compte', icon: UserRound },
 ];
 
 function Clock() {
@@ -131,29 +128,31 @@ export function BottomNav() {
       style={[styles.navWrap, { bottom: Math.max(insets.bottom, spacing.sm) }]}
     >
       <View style={styles.nav} accessibilityLabel="Navigation principale">
-        {tabs.map(tab => {
-          const active = routeName === tab.name;
-          const Icon = tab.icon;
-          return (
-            <Pressable
-              key={tab.name}
-              onPress={() => navigation.navigate(tab.name)}
-              accessibilityRole="tab"
-              accessibilityLabel={tab.label}
-              accessibilityState={{ selected: active }}
-              style={({ pressed }) => [
-                styles.navItem,
-                active ? styles.navItemActive : null,
-                pressed ? styles.pressed : null,
-              ]}
-            >
-              <Icon
-                size={21}
-                color={active ? colors.white : colors.zinc100}
-              />
-            </Pressable>
-          );
-        })}
+        <View style={styles.navTabs}>
+          {tabs.map(tab => {
+            const active = routeName === tab.name;
+            const Icon = tab.icon;
+            return (
+              <Pressable
+                key={tab.name}
+                onPress={() => navigation.navigate(tab.name)}
+                accessibilityRole="tab"
+                accessibilityLabel={tab.label}
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.navItem,
+                  active ? styles.navItemActive : null,
+                  pressed ? styles.pressed : null,
+                ]}
+              >
+                <Icon
+                  size={21}
+                  color={active ? colors.white : colors.zinc100}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
         <View style={styles.navDivider} />
         <Pressable
           onPress={startOrder}
@@ -287,6 +286,12 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 10,
+  },
+  navTabs: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
   },
   navItem: {
     width: 44,
