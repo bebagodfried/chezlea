@@ -17,7 +17,7 @@ import { useSync } from '../sync/SyncProvider';
 import type { CreateOrderPayload, QueuedOrderSnapshot } from '../types';
 import { createRequestKey, formatMoney } from '../utils';
 import { TablePicker } from '../components/TablePicker';
-import { Screen } from '../components/Screen';
+import { AppScaffold, PageHeading } from '../components/AppChrome';
 import {
   Banner,
   Button,
@@ -179,29 +179,29 @@ export function CartScreen({ navigation }: ScreenProps<'Cart'>) {
 
   if (!draft.items.length) {
     return (
-      <Screen>
-        <EmptyState
-          title="Panier vide"
-          message={
-            isComplement
-              ? 'Ajoutez des articles depuis la carte pour compléter cette commande.'
-              : 'Parcourez la carte puis touchez « Ajouter » sur les articles souhaités.'
-          }
-          action={
-            <Button
-              label="Parcourir la carte"
-              onPress={() =>
-                navigation.navigate('Catalog', { scope })
-              }
-            />
-          }
-        />
-      </Screen>
+      <AppScaffold back onBack={() => navigation.goBack()} showNav={false}>
+        <View style={styles.empty}>
+          <EmptyState
+            title="Panier vide"
+            message={
+              isComplement
+                ? 'Ajoutez des articles depuis la carte pour compléter cette commande.'
+                : 'Parcourez la carte puis touchez « Ajouter » sur les articles souhaités.'
+            }
+            action={
+              <Button
+                label="Parcourir la carte"
+                onPress={() => navigation.navigate('Catalog', { scope })}
+              />
+            }
+          />
+        </View>
+      </AppScaffold>
     );
   }
 
   return (
-    <Screen style={styles.screen}>
+    <AppScaffold back onBack={() => navigation.goBack()} showNav={false}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -210,6 +210,15 @@ export function CartScreen({ navigation }: ScreenProps<'Cart'>) {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
+          <PageHeading
+            title={isComplement ? 'Compléter la commande' : 'Panier'}
+            subtitle={
+              isComplement
+                ? 'Les lignes existantes restent inchangées.'
+                : 'Vérifiez les articles avant de valider.'
+            }
+          />
+
           {error ? <Banner tone="danger" message={error} /> : null}
 
           {isComplement ? (
@@ -360,13 +369,13 @@ export function CartScreen({ navigation }: ScreenProps<'Cart'>) {
         onSelectTable={setTable}
         onTableCreated={() => void refresh({ force: true })}
       />
-    </Screen>
+    </AppScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 0 },
   flex: { flex: 1 },
+  empty: { flex: 1, padding: spacing.lg, justifyContent: 'center' },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
   tableChip: {
     flexDirection: 'row',

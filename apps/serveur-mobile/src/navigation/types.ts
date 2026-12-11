@@ -8,7 +8,9 @@ export type RootStackParamList = {
   OrderDetail: { orderId: number };
   Catalog: { scope: string };
   Cart: undefined;
+  Tables: undefined;
   Printers: undefined;
+  Account: undefined;
   Connection: undefined;
 };
 

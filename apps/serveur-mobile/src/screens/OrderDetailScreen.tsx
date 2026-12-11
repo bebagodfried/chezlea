@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
    Alert,
    Pressable,
@@ -17,7 +17,7 @@ import { complementScope, useCart } from '../cart/CartProvider';
 import { useSync } from '../sync/SyncProvider';
 import type { Order, Preparation } from '../types';
 import { formatDateTime, formatMoney } from '../utils';
-import { Screen } from '../components/Screen';
+import { AppScaffold, PageHeading } from '../components/AppChrome';
 import {
    Badge,
    Banner,
@@ -43,22 +43,6 @@ export function OrderDetailScreen({
    const [error, setError] = useState<string | null>(null);
    const [printing, setPrinting] = useState(false);
    const [serving, setServing] = useState<number | null>(null);
-
-   useLayoutEffect(() => {
-      navigation.setOptions({
-         title: `Commande #${orderId}`,
-         headerRight: () => (
-            <Pressable
-               onPress={() => navigation.navigate('Printers')}
-               accessibilityRole="button"
-               accessibilityLabel="Ouvrir les réglages d’impression"
-               hitSlop={12}
-            >
-               <Text style={styles.headerAction}>Imprimantes</Text>
-            </Pressable>
-         ),
-      });
-   }, [navigation, orderId]);
 
    const mergeIntoCache = useCallback(
       async (next: Order) => {
@@ -236,38 +220,53 @@ export function OrderDetailScreen({
 
    if (loading && !order) {
       return (
-         <Screen>
+         <AppScaffold
+            back
+            onBack={() => navigation.goBack()}
+            showNav={false}
+         >
             <LoadingBlock label="Chargement de la commande…" />
-         </Screen>
+         </AppScaffold>
       );
    }
 
    if (!order) {
       return (
-         <Screen>
-            <EmptyState
-               title="Commande indisponible"
-               message={
-                  error ?? 'Cette commande n’est pas présente sur cet appareil.'
-               }
-               action={
-                  <Button
-                     label="Réessayer"
-                     onPress={() => {
-                        setLoading(true);
-                        void load(true);
-                     }}
-                  />
-               }
-            />
-         </Screen>
+         <AppScaffold
+            back
+            onBack={() => navigation.goBack()}
+            showNav={false}
+         >
+            <View style={styles.empty}>
+               <EmptyState
+                  title="Commande indisponible"
+                  message={
+                     error ??
+                     'Cette commande n’est pas présente sur cet appareil.'
+                  }
+                  action={
+                     <Button
+                        label="Réessayer"
+                        onPress={() => {
+                           setLoading(true);
+                           void load(true);
+                        }}
+                     />
+                  }
+               />
+            </View>
+         </AppScaffold>
       );
    }
 
    const canAdd = order.status === 'pending';
 
    return (
-      <Screen style={styles.screen}>
+      <AppScaffold
+         back
+         onBack={() => navigation.goBack()}
+         showNav={false}
+      >
          <ScrollView
             contentContainerStyle={styles.content}
             refreshControl={
@@ -279,6 +278,20 @@ export function OrderDetailScreen({
                />
             }
          >
+            <PageHeading
+               title={`Commande #${order.id}`}
+               right={
+                  <Pressable
+                     onPress={() => navigation.navigate('Printers')}
+                     accessibilityRole="button"
+                     accessibilityLabel="Ouvrir les réglages d’impression"
+                     hitSlop={10}
+                  >
+                     <Text style={styles.headerAction}>Imprimantes</Text>
+                  </Pressable>
+               }
+            />
+
             {error ? <Banner tone="warning" message={error} /> : null}
 
             <Card style={styles.summary}>
@@ -436,12 +449,12 @@ export function OrderDetailScreen({
                </>
             ) : null}
          </ScrollView>
-      </Screen>
+      </AppScaffold>
    );
 }
 
 const styles = StyleSheet.create({
-   screen: { padding: 0 },
+   empty: { flex: 1, padding: spacing.lg, justifyContent: 'center' },
    content: {
       padding: spacing.lg,
       paddingBottom: spacing.xxl,
@@ -449,8 +462,8 @@ const styles = StyleSheet.create({
    },
    flex: { flex: 1 },
    headerAction: {
-      color: colors.white,
-      fontWeight: '700',
+      color: colors.brandDark,
+      fontWeight: '600',
       fontSize: fontSize.sm,
    },
    summary: { gap: spacing.sm },

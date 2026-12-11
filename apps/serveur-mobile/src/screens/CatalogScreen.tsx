@@ -1,7 +1,6 @@
 import React, {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,8 +13,10 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
+import { Plus, Search, ShoppingCart } from 'lucide-react-native';
 import type { ScreenProps } from '../navigation/types';
 import { useCart } from '../cart/CartProvider';
 import { useCatalogData } from '../data/remote';
@@ -25,7 +26,7 @@ import { formatMoney, formatTime } from '../utils';
 import { ArticlePhoto } from '../components/ArticlePhoto';
 import { StockAlertIndicator } from '../components/StockAlertIndicator';
 import { TablePicker } from '../components/TablePicker';
-import { Screen } from '../components/Screen';
+import { AppScaffold, PageHeading } from '../components/AppChrome';
 import {
   Banner,
   Button,
@@ -51,12 +52,15 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
     setTable,
   } = useCart();
   const { online } = useSync();
-  const { data, loading, refreshing, error, syncedAt, refresh } = useCatalogData();
+  const { data, loading, refreshing, error, syncedAt, refresh } =
+    useCatalogData();
   const [search, setSearch] = useState('');
   const [familyId, setFamilyId] = useState<number | null>(null);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
   const measured = useRef(false);
+  const { width } = useWindowDimensions();
+  const columns = width >= 700 ? 2 : 1;
 
   useEffect(() => {
     if (measured.current || loading) return;
@@ -70,27 +74,11 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
     }
   }, [openScope, requestedScope, scope]);
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title: 'Carte',
-      headerRight: () => (
-        <Pressable
-          onPress={() => navigation.navigate('Cart')}
-          accessibilityRole="button"
-          accessibilityLabel={`Ouvrir le panier, ${itemCount} article${itemCount > 1 ? 's' : ''}`}
-          hitSlop={10}
-        >
-          <Text style={styles.headerAction}>
-            Panier{itemCount ? ` (${itemCount})` : ''}
-          </Text>
-        </Pressable>
-      ),
-    });
-  }, [itemCount, navigation]);
-
   const tables = data.tables;
-  const selectedTable = tables.find((table) => table.id === draft.tableId) ?? null;
+  const selectedTable =
+    tables.find(table => table.id === draft.tableId) ?? null;
   const isComplement = scope.startsWith('order-');
+  const complementId = isComplement ? scope.replace('order-', '') : null;
 
   const filtered = useMemo(
     () => filterArticles(data.articles, search, familyId),
@@ -108,6 +96,19 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
 
   const header = (
     <View style={styles.header}>
+      <PageHeading
+        title={
+          isComplement
+            ? `Compléter la commande #${complementId}`
+            : 'Passer commande'
+        }
+        subtitle={
+          isComplement
+            ? 'Les lignes précédentes restent inchangées.'
+            : 'Choisissez une table puis ajoutez les articles.'
+        }
+      />
+
       <Pressable
         onPress={() => setPickerVisible(true)}
         accessibilityRole="button"
@@ -116,7 +117,10 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
             ? 'à emporter'
             : selectedTable?.label ?? 'aucune table choisie'
         }`}
-        style={({ pressed }) => [styles.tableChip, pressed ? styles.pressed : null]}
+        style={({ pressed }) => [
+          styles.tableChip,
+          pressed ? styles.pressed : null,
+        ]}
       >
         <View style={styles.flex}>
           <Text style={styles.tableChipLabel}>
@@ -126,11 +130,13 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
           </Text>
           <Text style={styles.tableChipMeta}>
             {isComplement
-              ? 'Complément à une commande existante — table verrouillée'
+              ? 'Table et type verrouillés par la commande existante'
               : 'Touchez pour changer la table ou le type'}
           </Text>
         </View>
-        {!isComplement ? <Text style={styles.chevron}>Changer</Text> : null}
+        {!isComplement ? (
+          <Text style={styles.chevron}>Changer</Text>
+        ) : null}
       </Pressable>
 
       {online === false ? (
@@ -144,16 +150,19 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
 
       {error ? <Banner tone="warning" message={error} /> : null}
 
-      <TextInput
-        value={search}
-        onChangeText={setSearch}
-        placeholder="Rechercher un article"
-        placeholderTextColor={colors.muted}
-        style={styles.search}
-        accessibilityLabel="Rechercher un article"
-        autoCorrect={false}
-        returnKeyType="search"
-      />
+      <View style={styles.searchWrap}>
+        <Search size={17} color={colors.muted} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Rechercher un article…"
+          placeholderTextColor={colors.muted}
+          style={styles.search}
+          accessibilityLabel="Rechercher un article"
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+      </View>
 
       <ScrollView
         horizontal
@@ -165,7 +174,7 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
           active={familyId === null}
           onPress={() => setFamilyId(null)}
         />
-        {data.families.map((family) => (
+        {data.families.map(family => (
           <Chip
             key={family.id}
             label={family.name}
@@ -185,18 +194,42 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
 
   if (loading) {
     return (
-      <Screen>
+      <AppScaffold back onBack={() => navigation.goBack()}>
         <LoadingBlock label="Chargement de la carte…" />
-      </Screen>
+      </AppScaffold>
     );
   }
 
   return (
-    <Screen style={styles.screen}>
+    <AppScaffold
+      back
+      onBack={() => navigation.goBack()}
+      headerRight={
+        <Pressable
+          onPress={() => navigation.navigate('Cart')}
+          accessibilityRole="button"
+          accessibilityLabel={`Ouvrir le panier, ${itemCount} article${itemCount > 1 ? 's' : ''}`}
+          style={({ pressed }) => [
+            styles.cartButton,
+            pressed ? styles.pressed : null,
+          ]}
+        >
+          <ShoppingCart size={18} color={colors.ink} />
+          {itemCount ? (
+            <View style={styles.cartBadge}>
+              <Text style={styles.cartBadgeText}>{itemCount}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      }
+    >
       <FlatList
+        key={columns}
         data={filtered}
-        keyExtractor={(article) => String(article.id)}
+        numColumns={columns}
+        keyExtractor={article => String(article.id)}
         ListHeaderComponent={header}
+        columnWrapperStyle={columns > 1 ? styles.columns : undefined}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         initialNumToRender={12}
@@ -213,7 +246,11 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
         }
         ListEmptyComponent={
           <EmptyState
-            title={search || familyId !== null ? 'Aucun article trouvé' : 'Carte vide'}
+            title={
+              search || familyId !== null
+                ? 'Aucun article trouvé'
+                : 'Carte vide'
+            }
             message={
               search || familyId !== null
                 ? 'Essayez un autre mot ou une autre catégorie.'
@@ -239,39 +276,43 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
           />
         }
         renderItem={({ item: article }) => {
-          const level = stockAlertLevel(article.stock, article.stock_threshold);
+          const level = stockAlertLevel(
+            article.stock,
+            article.stock_threshold,
+          );
           const addable = canAddArticle(article.stock);
           return (
             <Card style={styles.articleCard}>
-              <View style={styles.articleRow}>
+              <View style={styles.articleHead}>
                 <ArticlePhoto
                   articleId={article.id}
                   hasImage={Boolean(article.image)}
-                  size={62}
+                  size={64}
                 />
                 <View style={styles.flex}>
-                  <Text style={styles.articleName}>{article.name}</Text>
-                  {article.family ? (
-                    <Text style={styles.articleFamily}>{article.family}</Text>
-                  ) : null}
-                  {article.description ? (
-                    <Text style={styles.articleDescription} numberOfLines={2}>
-                      {article.description}
-                    </Text>
-                  ) : null}
-                  {level ? <StockAlertIndicator level={level} /> : null}
-                </View>
-                <View style={styles.articleRight}>
-                  <Text style={styles.price}>{formatMoney(Number(article.price))}</Text>
-                  <Button
-                    label={addable ? 'Ajouter' : 'Épuisé'}
-                    size="sm"
-                    disabled={!addable}
-                    onPress={() => add(article)}
-                    accessibilityLabel={`Ajouter ${article.name} au panier`}
-                  />
+                  <Text style={styles.articleName} numberOfLines={2}>
+                    {article.name}
+                  </Text>
+                  <Text style={styles.price}>
+                    {formatMoney(Number(article.price))}
+                  </Text>
                 </View>
               </View>
+              {article.description ? (
+                <Text style={styles.articleDescription} numberOfLines={2}>
+                  {article.description}
+                </Text>
+              ) : null}
+              {level ? <StockAlertIndicator level={level} /> : null}
+              <Button
+                label={addable ? 'Ajouter' : 'Stock épuisé'}
+                variant="secondary"
+                size="sm"
+                disabled={!addable}
+                icon={<Plus size={16} color={colors.ink} />}
+                onPress={() => add(article)}
+                accessibilityLabel={`Ajouter ${article.name} au panier`}
+              />
             </Card>
           );
         }}
@@ -290,9 +331,16 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
               {itemCount} article{itemCount > 1 ? 's' : ''}
               {added ? ` · ${added} ajouté` : ''}
             </Text>
-            <Text style={styles.cartTotal}>{formatMoney(totalCentimes)}</Text>
+            <Text style={styles.cartTotal}>
+              {formatMoney(totalCentimes)}
+            </Text>
           </View>
-          <Button label="Voir le panier" onPress={() => navigation.navigate('Cart')} />
+          <Button
+            label="Voir le ticket"
+            size="sm"
+            icon={<ShoppingCart size={16} color={colors.white} />}
+            onPress={() => navigation.navigate('Cart')}
+          />
         </View>
       ) : null}
 
@@ -307,7 +355,7 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
         onSelectTable={setTable}
         onTableCreated={() => void refresh({ force: true })}
       />
-    </Screen>
+    </AppScaffold>
   );
 }
 
@@ -339,14 +387,14 @@ function Chip({
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 0 },
+  flex: { flex: 1 },
   list: {
     padding: spacing.lg,
-    paddingBottom: 120,
-    gap: spacing.sm,
+    paddingBottom: 150,
+    gap: spacing.md,
   },
-  header: { gap: spacing.md, marginBottom: spacing.sm },
-  flex: { flex: 1 },
+  columns: { gap: spacing.md },
+  header: { gap: spacing.md, marginBottom: spacing.md },
   tableChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -357,18 +405,33 @@ const styles = StyleSheet.create({
     borderColor: colors.brand,
     padding: spacing.md,
   },
-  tableChipLabel: { color: colors.ink, fontSize: fontSize.md, fontWeight: '800' },
+  tableChipLabel: {
+    color: colors.ink,
+    fontSize: fontSize.md,
+    fontWeight: '600',
+  },
   tableChipMeta: { color: colors.muted, fontSize: fontSize.xs, marginTop: 2 },
-  chevron: { color: colors.brandDark, fontWeight: '700', fontSize: fontSize.xs },
-  search: {
-    minHeight: 46,
+  chevron: {
+    color: colors.brandDark,
+    fontWeight: '600',
+    fontSize: fontSize.xs,
+  },
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 44,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     backgroundColor: colors.card,
+  },
+  search: {
+    flex: 1,
     color: colors.ink,
     fontSize: fontSize.md,
+    paddingVertical: spacing.sm,
   },
   chips: { gap: spacing.sm, paddingRight: spacing.lg },
   chip: {
@@ -379,28 +442,32 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.card,
   },
-  chipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
-  chipText: { color: colors.ink, fontSize: fontSize.sm, fontWeight: '700' },
+  chipActive: { backgroundColor: colors.ink, borderColor: colors.ink },
+  chipText: { color: colors.ink, fontSize: fontSize.sm, fontWeight: '500' },
   chipTextActive: { color: colors.white },
   synced: { color: colors.muted, fontSize: fontSize.xs },
-  articleCard: { padding: spacing.md },
-  articleRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
-  articleName: { fontSize: fontSize.md, fontWeight: '800', color: colors.ink },
-  articleFamily: {
-    color: colors.brandDark,
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+  articleCard: { padding: spacing.lg, gap: spacing.md },
+  articleHead: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    alignItems: 'center',
+  },
+  articleName: {
+    fontSize: fontSize.md,
+    fontWeight: '600',
+    color: colors.ink,
   },
   articleDescription: {
     color: colors.muted,
     fontSize: fontSize.xs,
-    lineHeight: 16,
-    marginBottom: 2,
+    lineHeight: 17,
   },
-  articleRight: { alignItems: 'flex-end', gap: spacing.xs, maxWidth: 104 },
-  price: { color: colors.brandDark, fontSize: fontSize.sm, fontWeight: '900' },
+  price: {
+    color: colors.brand,
+    fontSize: fontSize.sm,
+    fontWeight: '600',
+    marginTop: 2,
+  },
   footerNote: {
     color: colors.muted,
     fontSize: fontSize.xs,
@@ -408,11 +475,38 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.md,
   },
+  cartButton: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    minWidth: 18,
+    height: 18,
+    borderRadius: radius.pill,
+    backgroundColor: colors.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  cartBadgeText: {
+    color: colors.white,
+    fontSize: 10,
+    fontWeight: '700',
+  },
   cartBar: {
     position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
-    bottom: spacing.lg,
+    left: spacing.md,
+    right: spacing.md,
+    bottom: 84,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
@@ -427,8 +521,15 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
   },
-  cartCount: { color: colors.ink, fontSize: fontSize.sm, fontWeight: '800' },
-  cartTotal: { color: colors.brandDark, fontSize: fontSize.md, fontWeight: '900' },
-  headerAction: { color: colors.white, fontWeight: '700', fontSize: fontSize.sm },
+  cartCount: {
+    color: colors.ink,
+    fontSize: fontSize.sm,
+    fontWeight: '600',
+  },
+  cartTotal: {
+    color: colors.brand,
+    fontSize: fontSize.md,
+    fontWeight: '700',
+  },
   pressed: { opacity: 0.75 },
 });

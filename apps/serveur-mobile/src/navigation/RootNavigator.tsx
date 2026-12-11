@@ -12,7 +12,9 @@ import { OrdersScreen } from '../screens/OrdersScreen';
 import { OrderDetailScreen } from '../screens/OrderDetailScreen';
 import { CatalogScreen } from '../screens/CatalogScreen';
 import { CartScreen } from '../screens/CartScreen';
+import { TablesScreen } from '../screens/TablesScreen';
 import { PrintersScreen } from '../screens/PrintersScreen';
+import { AccountScreen } from '../screens/AccountScreen';
 import { colors, fontSize, spacing } from '../theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -42,32 +44,16 @@ export function RootNavigator() {
     return (
       <CartProvider>
         <SyncProvider>
-          <Stack.Navigator screenOptions={screenOptions}>
-            <Stack.Screen
-              name="Orders"
-              component={OrdersScreen}
-              options={{ title: 'Commandes' }}
-            />
-            <Stack.Screen
-              name="OrderDetail"
-              component={OrderDetailScreen}
-              options={{ title: 'Commande' }}
-            />
-            <Stack.Screen
-              name="Catalog"
-              component={CatalogScreen}
-              options={{ title: 'Carte' }}
-            />
-            <Stack.Screen
-              name="Cart"
-              component={CartScreen}
-              options={{ title: 'Panier' }}
-            />
-            <Stack.Screen
-              name="Printers"
-              component={PrintersScreen}
-              options={{ title: 'Imprimantes' }}
-            />
+          <Stack.Navigator
+            screenOptions={{ ...screenOptions, headerShown: false }}
+          >
+            <Stack.Screen name="Orders" component={OrdersScreen} />
+            <Stack.Screen name="Tables" component={TablesScreen} />
+            <Stack.Screen name="Printers" component={PrintersScreen} />
+            <Stack.Screen name="Account" component={AccountScreen} />
+            <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
+            <Stack.Screen name="Catalog" component={CatalogScreen} />
+            <Stack.Screen name="Cart" component={CartScreen} />
           </Stack.Navigator>
         </SyncProvider>
       </CartProvider>

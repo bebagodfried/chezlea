@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   RefreshControl,
@@ -9,23 +8,15 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useActiveAuth, useAuth } from '../auth/AuthProvider';
+import { RefreshCw } from 'lucide-react-native';
 import { useCart } from '../cart/CartProvider';
 import type { ScreenProps } from '../navigation/types';
 import { useOrdersData } from '../data/remote';
 import { useSync } from '../sync/SyncProvider';
 import type { Order, Preparation, QueuedOrder } from '../types';
-import { groupOrdersByTable, formatMoney, formatTime, displayName } from '../utils';
-import { Screen } from '../components/Screen';
-import { SyncStatusCard } from '../components/SyncStatusCard';
-import {
-  Banner,
-  Button,
-  Card,
-  EmptyState,
-  LoadingBlock,
-  SectionTitle,
-} from '../components/ui';
+import { groupOrdersByTable, formatMoney, formatTime } from '../utils';
+import { AppScaffold, PageHeading } from '../components/AppChrome';
+import { Banner, Button, Card, EmptyState } from '../components/ui';
 import { colors, fontSize, radius, spacing } from '../theme';
 import { markPerf } from '../perf';
 
@@ -119,24 +110,18 @@ function QueueRow({
           La demande n’est pas confirmée tant que le serveur n’a pas répondu.
         </Text>
       )}
-      <View style={styles.queueActions}>
-        {item.status === 'rejected' ? (
-          <Button
-            label="Réessayer l’envoi"
-            size="sm"
-            variant="secondary"
-            onPress={() => onRetry(item.localId)}
-          />
-        ) : null}
-        {item.status === 'uncertain' ? (
-          <Button
-            label="Vérifier auprès du serveur"
-            size="sm"
-            variant="secondary"
-            onPress={() => onRetry(item.localId)}
-          />
-        ) : null}
-      </View>
+      {item.status === 'rejected' || item.status === 'uncertain' ? (
+        <Button
+          label={
+            item.status === 'rejected'
+              ? 'Réessayer l’envoi'
+              : 'Vérifier auprès du serveur'
+          }
+          size="sm"
+          variant="secondary"
+          onPress={() => onRetry(item.localId)}
+        />
+      ) : null}
     </Card>
   );
 }
@@ -154,50 +139,36 @@ function OrderRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Commande ${order.id}, ${prepSummary(order.preparations)}`}
-      style={({ pressed }) => [styles.orderRow, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [
+        styles.orderRow,
+        pressed ? styles.pressed : null,
+      ]}
     >
-      <View style={styles.orderHead}>
+      <View style={styles.flex}>
         <Text style={styles.orderId}>Commande #{order.id}</Text>
-        <Text style={styles.orderTotal}>{formatMoney(Number(order.solde ?? order.total))}</Text>
-      </View>
-      <View style={styles.orderMetaRow}>
         <Text style={styles.meta}>
           {formatTime(order.created_at ?? new Date().toISOString())} ·{' '}
           {order.type === 'a_emporter' ? 'À emporter' : 'Sur place'}
         </Text>
-        {paid ? (
-          <Text style={styles.paid}>Payée</Text>
-        ) : (
-          <Text style={styles.open}>Ouverte</Text>
-        )}
+        <Text style={styles.prep}>{prepSummary(order.preparations)}</Text>
       </View>
-      <Text style={styles.prep}>{prepSummary(order.preparations)}</Text>
+      <View style={styles.orderRight}>
+        <Text style={styles.orderTotal}>
+          {formatMoney(Number(order.solde ?? order.total))}
+        </Text>
+        <Text style={paid ? styles.paid : styles.open}>
+          {paid ? 'Payée' : 'Ouverte'}
+        </Text>
+      </View>
     </Pressable>
   );
 }
 
 export function OrdersScreen({ navigation }: ScreenProps<'Orders'>) {
-  const { user } = useActiveAuth();
-  const { logout } = useAuth();
   const { openScope } = useCart();
   const { queue, retryQueueItem, syncNow } = useSync();
   const { data, loading, refreshing, error, refresh } = useOrdersData();
   const [retrying, setRetrying] = useState<string | null>(null);
-
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <Pressable
-          onPress={() => navigation.navigate('Printers')}
-          accessibilityRole="button"
-          accessibilityLabel="Ouvrir les réglages d’impression"
-          hitSlop={12}
-        >
-          <Text style={styles.headerAction}>Imprimantes</Text>
-        </Pressable>
-      ),
-    });
-  }, [navigation]);
 
   const groups = useMemo(() => groupOrdersByTable(data), [data]);
   const measured = useRef(false);
@@ -225,64 +196,43 @@ export function OrdersScreen({ navigation }: ScreenProps<'Orders'>) {
     [retryQueueItem],
   );
 
-  const confirmLogout = () => {
-    Alert.alert(
-      'Se déconnecter',
-      'Les commandes non confirmées et les paniers restent enregistrés sur cette tablette.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Se déconnecter', style: 'destructive', onPress: () => void logout() },
-      ],
-    );
-  };
-
   const header = (
     <View style={styles.header}>
-      <Card style={styles.sessionCard}>
-        <View style={styles.flex}>
-          <Text style={styles.sessionLabel}>Connecté comme</Text>
-          <Text style={styles.sessionName} numberOfLines={1}>
-            {displayName(user)}
-          </Text>
-        </View>
-        <Button
-          label="Déconnexion"
-          variant="secondary"
-          size="sm"
-          onPress={confirmLogout}
-          accessibilityLabel="Se déconnecter"
-        />
-      </Card>
-
-      <SyncStatusCard />
-
-      <View style={styles.actionsRow}>
-        <Button
-          label="Nouvelle commande"
-          onPress={() => void startNewOrder()}
-          style={styles.flex}
-        />
-        <Button
-          label="Actualiser"
-          variant="secondary"
-          loading={refreshing}
-          onPress={() => void refresh({ force: true })}
-        />
-      </View>
+      <PageHeading
+        title="Gestion des commandes"
+        right={
+          <Pressable
+            onPress={() => void refresh({ force: true })}
+            accessibilityRole="button"
+            accessibilityLabel="Actualiser les commandes"
+            disabled={refreshing}
+            style={({ pressed }) => [
+              styles.refreshButton,
+              pressed ? styles.pressed : null,
+            ]}
+          >
+            {refreshing ? (
+              <ActivityIndicator size="small" color={colors.brand} />
+            ) : (
+              <RefreshCw size={18} color={colors.brand} />
+            )}
+          </Pressable>
+        }
+      />
 
       {error ? <Banner tone="warning" message={error} /> : null}
 
       {queue.length ? (
         <View style={styles.queueSection}>
-          <SectionTitle
-            title="Demandes non confirmées"
-            subtitle="Conservées sur la tablette, renvoyées avec la même référence."
-          />
-          {queue.map((item) => (
+          <Text style={styles.sectionTitle}>Demandes non confirmées</Text>
+          <Text style={styles.sectionSubtitle}>
+            Conservées sur la tablette, renvoyées avec la même référence.
+          </Text>
+          {queue.map(item => (
             <QueueRow
               key={item.localId}
               item={item}
-              onRetry={(localId) => {
+              onRetry={localId => {
                 if (retrying) return;
                 void retry(localId);
               }}
@@ -291,25 +241,28 @@ export function OrdersScreen({ navigation }: ScreenProps<'Orders'>) {
         </View>
       ) : null}
 
-      <View style={styles.sectionHead}>
-        <SectionTitle title="Commandes" />
-      </View>
+      {groups.length ? (
+        <Text style={styles.sectionTitle}>Tables et commandes</Text>
+      ) : null}
     </View>
   );
 
   if (loading) {
     return (
-      <Screen>
-        <LoadingBlock label="Chargement des commandes…" />
-      </Screen>
+      <AppScaffold>
+        <View style={styles.loading}>
+          <ActivityIndicator color={colors.brand} size="large" />
+          <Text style={styles.meta}>Chargement des commandes…</Text>
+        </View>
+      </AppScaffold>
     );
   }
 
   return (
-    <Screen style={styles.screen}>
+    <AppScaffold>
       <FlatList
         data={groups}
-        keyExtractor={(group) => group.key}
+        keyExtractor={group => group.key}
         ListHeaderComponent={header}
         contentContainerStyle={styles.list}
         refreshControl={
@@ -335,16 +288,19 @@ export function OrdersScreen({ navigation }: ScreenProps<'Orders'>) {
         renderItem={({ item: group }) => (
           <Card style={styles.groupCard}>
             <View style={styles.groupHead}>
-              <Text style={styles.groupTitle}>{group.label}</Text>
-              <Text style={styles.groupTotal}>{formatMoney(group.total)}</Text>
-            </View>
-            <View style={styles.groupMetaRow}>
-              <Text style={styles.meta}>
-                {group.orders.length} commande{group.orders.length > 1 ? 's' : ''}
+              <View style={styles.flex}>
+                <Text style={styles.groupTitle}>{group.label}</Text>
+                <Text style={styles.meta}>
+                  {group.orders.length} commande
+                  {group.orders.length > 1 ? 's' : ''}
+                </Text>
+              </View>
+              <Text style={styles.groupTotal}>
+                {formatMoney(group.total)}
               </Text>
             </View>
             <View style={styles.orderList}>
-              {group.orders.map((order) => (
+              {group.orders.map(order => (
                 <OrderRow
                   key={order.id}
                   order={order}
@@ -370,124 +326,128 @@ export function OrdersScreen({ navigation }: ScreenProps<'Orders'>) {
           </View>
         }
       />
-      {refreshing ? (
-        <View style={styles.refreshBadge} accessibilityElementsHidden>
-          <ActivityIndicator size="small" color={colors.brand} />
-          <Text style={styles.refreshText}>Actualisation…</Text>
-        </View>
-      ) : null}
-    </Screen>
+    </AppScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 0 },
-  list: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  header: { gap: spacing.md, marginBottom: spacing.sm },
-  sessionCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-  },
-  sessionLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.muted,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  sessionName: {
-    marginTop: 2,
-    fontSize: fontSize.md,
-    fontWeight: '800',
-    color: colors.ink,
-  },
-  actionsRow: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
+  list: {
+    padding: spacing.lg,
+    paddingBottom: 120,
+    gap: spacing.md,
+  },
+  header: { gap: spacing.md, marginBottom: spacing.sm },
+  refreshButton: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
   queueSection: { gap: spacing.sm },
-  queueCard: { gap: spacing.sm },
-  queueTitle: { fontSize: fontSize.md, fontWeight: '800', color: colors.ink },
-  queueError: { fontSize: fontSize.xs, color: colors.danger, lineHeight: 17 },
-  queueActions: { flexDirection: 'row', justifyContent: 'flex-end' },
+  queueCard: {
+    gap: spacing.sm,
+    borderColor: '#fde68a',
+    backgroundColor: '#fffbeb',
+  },
+  queueTitle: {
+    color: colors.ink,
+    fontSize: fontSize.sm,
+    fontWeight: '600',
+  },
+  queueError: {
+    color: colors.danger,
+    fontSize: fontSize.xs,
+    lineHeight: 17,
+  },
   rowBetween: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.sm,
   },
+  sectionTitle: {
+    color: colors.ink,
+    fontSize: fontSize.lg,
+    fontWeight: '600',
+    marginTop: spacing.xs,
+  },
+  sectionSubtitle: {
+    color: colors.muted,
+    fontSize: fontSize.xs,
+    marginTop: -spacing.xs,
+  },
+  groupCard: { gap: spacing.sm, padding: spacing.lg },
+  groupHead: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  groupTitle: {
+    color: colors.ink,
+    fontSize: fontSize.md,
+    fontWeight: '600',
+  },
+  groupTotal: {
+    color: colors.brand,
+    fontSize: fontSize.md,
+    fontWeight: '700',
+  },
+  orderList: { gap: 0 },
+  orderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    paddingVertical: spacing.md,
+  },
+  orderId: {
+    color: colors.ink,
+    fontSize: fontSize.sm,
+    fontWeight: '600',
+  },
+  orderRight: { alignItems: 'flex-end', gap: 2 },
+  orderTotal: {
+    color: colors.ink,
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+  },
+  meta: { color: colors.muted, fontSize: fontSize.xs, lineHeight: 17 },
+  prep: { color: colors.brandDark, fontSize: fontSize.xs, marginTop: 2 },
+  paid: { color: colors.success, fontSize: fontSize.xs, fontWeight: '600' },
+  open: { color: colors.info, fontSize: fontSize.xs, fontWeight: '600' },
   pill: {
     borderRadius: radius.pill,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-    maxWidth: 160,
+    paddingVertical: 4,
   },
-  pillText: { fontSize: 11, fontWeight: '800' },
-  pillInfo: { backgroundColor: colors.infoSoft },
-  pillTextInfo: { color: colors.info },
-  pillWarning: { backgroundColor: colors.warningSoft },
-  pillTextWarning: { color: colors.warning },
   pillDanger: { backgroundColor: colors.dangerSoft },
+  pillWarning: { backgroundColor: colors.warningSoft },
+  pillInfo: { backgroundColor: colors.infoSoft },
+  pillText: { fontSize: 10, fontWeight: '700' },
   pillTextDanger: { color: colors.danger },
-  sectionHead: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-  },
-  groupCard: { gap: spacing.sm, padding: spacing.md },
-  groupHead: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  pillTextWarning: { color: colors.warning },
+  pillTextInfo: { color: colors.info },
+  footer: {
     alignItems: 'center',
+    gap: spacing.xs,
+    paddingTop: spacing.md,
   },
-  groupTitle: { fontSize: fontSize.lg, fontWeight: '900', color: colors.ink },
-  groupTotal: { fontSize: fontSize.md, fontWeight: '800', color: colors.brandDark },
-  groupMetaRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  orderList: { gap: spacing.sm, marginTop: spacing.xs },
-  orderRow: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    paddingTop: spacing.sm,
-    gap: 4,
-  },
-  pressed: { opacity: 0.6 },
-  orderHead: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  orderId: { fontSize: fontSize.md, fontWeight: '800', color: colors.ink },
-  orderTotal: { fontSize: fontSize.md, fontWeight: '800', color: colors.ink },
-  orderMetaRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  meta: { color: colors.muted, fontSize: fontSize.xs },
-  open: { color: colors.info, fontSize: fontSize.xs, fontWeight: '800' },
-  paid: { color: colors.success, fontSize: fontSize.xs, fontWeight: '800' },
-  prep: { color: colors.muted, fontSize: fontSize.xs },
-  headerAction: { color: colors.white, fontWeight: '700', fontSize: fontSize.sm },
-  footer: { gap: spacing.sm, marginTop: spacing.lg },
   footerText: {
     color: colors.muted,
     fontSize: fontSize.xs,
     lineHeight: 17,
     textAlign: 'center',
   },
-  refreshBadge: {
-    position: 'absolute',
-    top: spacing.sm,
-    right: spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.card,
-    borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-  },
-  refreshText: { color: colors.muted, fontSize: 11 },
+  pressed: { opacity: 0.7 },
 });

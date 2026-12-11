@@ -37,11 +37,25 @@ src/
   navigation/   root stack
   offline/      pure queue/dedupe/failure-classification helpers
   print/        ESC/POS encoder, raw TCP transport, job execution
-  screens/      Login, OTP, Blocked, Orders, OrderDetail, Catalog, Cart, Printers
+  screens/      Login, OTP, Blocked, Orders, OrderDetail, Catalog, Cart,
+                Tables, Printers, Account
   storage/      secure tokens + namespaced AsyncStorage
   sync/         durable outbox, print ledger, network/app-state triggers
   perf.ts       development performance marks
 ```
+
+### Interface parity with the web workspace
+
+The native screens reuse the web workspace's visual language: same brand
+colour and surfaces, logo header with clock and account action, mobile bottom
+navigation (Commandes, Tables, Imprimantes, Compte, Nouvelle commande),
+page headings, cards and status badges. The goal is a native equivalent of
+the responsive server web UI, not a WebView: TCP 9100 printing, durable
+offline queues and direct HTTPS calls stay in the app.
+
+Web-only administration remains on the web (catalogue editing, users,
+payments/refunds, cancellations). The tablet exposes the server flows it can
+perform safely and hides the rest.
 
 ## Requirements
 

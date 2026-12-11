@@ -18,7 +18,7 @@ import type {
   PrintJob,
 } from '../types';
 import { formatDateTime } from '../utils';
-import { Screen } from '../components/Screen';
+import { AppScaffold, PageHeading } from '../components/AppChrome';
 import { Badge, Banner, Button, Card, SectionTitle } from '../components/ui';
 import { colors, fontSize, radius, spacing } from '../theme';
 
@@ -344,8 +344,12 @@ export function PrintersScreen(_props: ScreenProps<'Printers'>) {
   );
 
   return (
-    <Screen style={styles.screen}>
+    <AppScaffold>
       <ScrollView contentContainerStyle={styles.content}>
+        <PageHeading
+          title="Imprimantes"
+          subtitle="Deux Epson TM-T20III en réseau local"
+        />
         <Banner
           tone="info"
           message="Envoi direct depuis la tablette vers l’imprimante (TCP 9100), sans navigateur ni relais Windows. Android peut demander l’accès aux appareils du réseau local : autorisez-le, sinon les impressions échoueront."
@@ -413,13 +417,12 @@ export function PrintersScreen(_props: ScreenProps<'Printers'>) {
           <Text style={styles.help}>Pourquoi une confirmation avant duplicata ?</Text>
         </Pressable>
       </ScrollView>
-    </Screen>
+    </AppScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 0 },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
+  content: { padding: spacing.lg, paddingBottom: 120, gap: spacing.md },
   flex: { flex: 1 },
   formCard: { gap: spacing.md },
   formTitle: { fontSize: fontSize.lg, fontWeight: '900', color: colors.ink },

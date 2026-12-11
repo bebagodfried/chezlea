@@ -26,6 +26,7 @@ export function Button({
   loading,
   style,
   accessibilityLabel,
+  icon,
 }: {
   label: string;
   onPress: () => void;
@@ -35,6 +36,7 @@ export function Button({
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
+  icon?: React.ReactNode;
 }) {
   const isDisabled = Boolean(disabled || loading);
   return (
@@ -58,17 +60,21 @@ export function Button({
           color={variant === 'primary' ? colors.white : colors.brand}
         />
       ) : (
-        <Text
-          style={[
-            styles.buttonLabel,
-            variant === 'primary' || variant === 'danger'
-              ? styles.buttonLabelLight
-              : styles.buttonLabelDark,
-            size === 'sm' ? styles.buttonLabelSmall : null,
-          ]}
-        >
-          {label}
-        </Text>
+        <>
+          {icon}
+          <Text
+            style={[
+              styles.buttonLabel,
+              variant === 'primary' || variant === 'danger'
+                ? styles.buttonLabelLight
+                : styles.buttonLabelDark,
+              size === 'sm' ? styles.buttonLabelSmall : null,
+              icon ? styles.buttonLabelWithIcon : null,
+            ]}
+          >
+            {label}
+          </Text>
+        </>
       )}
     </Pressable>
   );
@@ -76,15 +82,15 @@ export function Button({
 
 const buttonVariants: Record<ButtonVariant, ViewStyle> = {
   primary: { backgroundColor: colors.brand, borderColor: colors.brand },
-  secondary: { backgroundColor: colors.card, borderColor: colors.brand },
+  secondary: { backgroundColor: colors.card, borderColor: colors.borderStrong },
   ghost: { backgroundColor: 'transparent', borderColor: 'transparent' },
   danger: { backgroundColor: colors.danger, borderColor: colors.danger },
 };
 
 const buttonSizes: Record<ButtonSize, ViewStyle> = {
-  sm: { minHeight: 38, paddingHorizontal: spacing.md },
-  md: { minHeight: 46, paddingHorizontal: spacing.lg },
-  lg: { minHeight: 54, paddingHorizontal: spacing.xl },
+  sm: { minHeight: 36, paddingHorizontal: spacing.md },
+  md: { minHeight: 44, paddingHorizontal: spacing.lg },
+  lg: { minHeight: 52, paddingHorizontal: spacing.xl },
 };
 
 export function Card({
@@ -284,7 +290,7 @@ export const uiStyles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.lg,
   },
@@ -301,16 +307,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexDirection: 'row',
   },
+  buttonIcon: { marginRight: spacing.sm },
   pressed: { opacity: 0.82 },
   disabled: { opacity: 0.45 },
-  buttonLabel: { fontSize: fontSize.md, fontWeight: '700', textAlign: 'center' },
+  buttonLabel: {
+    fontSize: fontSize.sm,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  buttonLabelWithIcon: { marginLeft: spacing.sm },
   buttonLabelLight: { color: colors.white },
-  buttonLabelDark: { color: colors.brandDark },
+  buttonLabelDark: { color: colors.ink },
   buttonLabelSmall: { fontSize: fontSize.sm },
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.lg,
   },
@@ -322,7 +334,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: fontSize.lg,
-    fontWeight: '800',
+    fontWeight: '600',
     color: colors.ink,
   },
   subtitle: {
@@ -345,14 +357,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
+  bannerAction: { marginTop: spacing.sm },
   bannerTitle: { fontWeight: '800', marginBottom: 2 },
   bannerMessage: { fontSize: fontSize.sm, lineHeight: 19 },
   field: { gap: 6 },
   fieldLabel: { color: colors.ink, fontSize: fontSize.sm, fontWeight: '700' },
   input: {
-    minHeight: 46,
+    minHeight: 44,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
