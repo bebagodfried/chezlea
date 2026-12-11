@@ -238,6 +238,22 @@ export function OrdersScreen({ navigation }: ScreenProps<'Orders'>) {
 
   const header = (
     <View style={styles.header}>
+      <Card style={styles.sessionCard}>
+        <View style={styles.flex}>
+          <Text style={styles.sessionLabel}>Connecté comme</Text>
+          <Text style={styles.sessionName} numberOfLines={1}>
+            {displayName(user)}
+          </Text>
+        </View>
+        <Button
+          label="Déconnexion"
+          variant="secondary"
+          size="sm"
+          onPress={confirmLogout}
+          accessibilityLabel="Se déconnecter"
+        />
+      </Card>
+
       <SyncStatusCard />
 
       <View style={styles.actionsRow}>
@@ -276,17 +292,7 @@ export function OrdersScreen({ navigation }: ScreenProps<'Orders'>) {
       ) : null}
 
       <View style={styles.sectionHead}>
-        <SectionTitle
-          title="Commandes"
-          subtitle={
-            user
-              ? `Connecté comme ${displayName(user)}`
-              : undefined
-          }
-        />
-        <Pressable onPress={confirmLogout} hitSlop={10} accessibilityRole="button">
-          <Text style={styles.logout}>Déconnexion</Text>
-        </Pressable>
+        <SectionTitle title="Commandes" />
       </View>
     </View>
   );
@@ -378,6 +384,26 @@ const styles = StyleSheet.create({
   screen: { padding: 0 },
   list: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
   header: { gap: spacing.md, marginBottom: spacing.sm },
+  sessionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  sessionLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  sessionName: {
+    marginTop: 2,
+    fontSize: fontSize.md,
+    fontWeight: '800',
+    color: colors.ink,
+  },
   actionsRow: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
   queueSection: { gap: spacing.sm },
@@ -408,7 +434,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-end',
   },
-  logout: { color: colors.brandDark, fontWeight: '700', fontSize: fontSize.sm },
   groupCard: { gap: spacing.sm, padding: spacing.md },
   groupHead: {
     flexDirection: 'row',
