@@ -10,6 +10,8 @@ untouched during the transition.
 - React Native `0.88.2`, TypeScript, Hermes, new architecture
 - Minimum Android 7 (SDK 24), target SDK 37
 - Brand colour `#d40f6d`, logo from `assets/logo.png`
+- Launcher icon generated from the logo into `assets/icon.png`, then exported
+  as legacy + adaptive assets (cream `#ffeec3` background)
 
 ## What the server can and cannot do
 
@@ -78,7 +80,9 @@ The release APK embeds `index.android.bundle` and does not need Metro.
 The first screen asks for the server base URL. Enter only the origin, for
 example `https://chelea.example.fr`; paths, query strings and embedded
 credentials are rejected. Plain HTTP is rejected outside the local debug
-exception (`localhost`, `127.0.0.1`, `10.0.2.2`).
+exception (`localhost`, `127.0.0.1`, `10.0.2.2`). The address is remembered on
+the device as soon as it is valid — even if sign-in fails or the app is closed —
+and is pre-filled on the next launch or after logout.
 
 ### Release candidate APK
 
@@ -97,11 +101,11 @@ The template currently signs release with the debug keystore so the APK can be
 installed for field testing. **Do not publish it.** Generate a private
 keystore and configure `signingConfigs.release` before distribution.
 
-A local RC was produced on 2026-12-10 for `arm64-v8a`:
+A local RC was produced on 2026-12-11 for `arm64-v8a`:
 
 - `apps/serveur-mobile/android/app/build/outputs/apk/release/app-release.apk`
 - 29 MB, package `com.chezlea.serveur`, version `1.0` (code 1)
-- SHA-256 `17b519b14d8a04518d461952dd26f2b72bfe2a9ba8b7e50e144af6d9a84894a2`
+- SHA-256 `7a7d6b07f09698172b7a9ebb68ec1087fa8b101d3d8367c8a10717c257e455cb`
 - Debug certificate (field testing only)
 
 The API is baked in by the user at login; no production server address or
