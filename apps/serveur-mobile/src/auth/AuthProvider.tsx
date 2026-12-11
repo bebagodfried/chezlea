@@ -285,6 +285,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ): Promise<LoginResult> => {
       const serverUrl = normalizeBaseUrl(serverUrlInput);
       const serverHash = stableKey(serverUrl);
+      await saveLastServer(serverUrl);
       const temporary = clientFor(
         serverUrl,
         serverHash,
@@ -295,8 +296,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const result = await loginRequest(temporary, identifier, password);
       if (result.kind === 'tokens') {
         await completeAuthentication(serverUrl, serverHash, result.tokens);
-      } else {
-        await saveLastServer(serverUrl);
       }
       return result;
     },
@@ -307,6 +306,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (serverUrlInput: string, otpToken: string, code: string) => {
       const serverUrl = normalizeBaseUrl(serverUrlInput);
       const serverHash = stableKey(serverUrl);
+      await saveLastServer(serverUrl);
       const temporary = clientFor(
         serverUrl,
         serverHash,

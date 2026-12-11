@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,6 +13,8 @@ import { useAuth } from '../auth/AuthProvider';
 import { ApiError } from '../api/client';
 import { Banner, BrandLogo, Button, Card, Field } from '../components/ui';
 import { colors, fontSize, spacing } from '../theme';
+import { saveLastServer } from '../storage/kv';
+import { normalizeBaseUrl } from '../utils';
 
 export function LoginScreen({ navigation }: ScreenProps<'Login'>) {
   const { state, login, clearNotice } = useAuth();
@@ -25,6 +27,21 @@ export function LoginScreen({ navigation }: ScreenProps<'Login'>) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Keep the restaurant address on the device even before the first successful
+  // login, so a restart or a network failure does not erase it.
+  useEffect(() => {
+    const value = serverUrl.trim();
+    if (!value) return;
+    const timer = setTimeout(() => {
+      try {
+        saveLastServer(normalizeBaseUrl(value)).catch(() => undefined);
+      } catch {
+        // Partial or invalid input is not persisted.
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [serverUrl]);
 
   const submit = async () => {
     setError(null);
