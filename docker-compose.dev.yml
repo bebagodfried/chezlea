@@ -111,13 +111,24 @@ services:
       - "127.0.0.1:${API_PORT:-8000}:80"
     volumes:
       - ./apps/api/public:/var/www/public:ro,z
+      - ./.docker/nginx/api-tls.conf.template:/etc/nginx/templates/api-tls.conf.template:ro,z
     depends_on:
       api:
         condition: service_started
+      traefik:
+        condition: service_healthy
     security_opt:
       - no-new-privileges:true
+    environment:
+      TRAEFIK_PROXY_IP: ${TRAEFIK_PROXY_IP:-172.30.250.2}
+      NGINX_ENVSUBST_FILTER: ^TRAEFIK_PROXY_IP$
     mem_limit: 128m
-    networks: [ backend, default ]
+    networks:
+      backend:
+      default:
+      api_ingress:
+        aliases:
+          - api-tls
 
   postgres:
     build:
@@ -163,6 +174,46 @@ services:
     mem_limit: 300m
     networks: [ backend ]
 
+  traefik:
+    build:
+      context: .
+      dockerfile: .docker/traefik/Dockerfile
+    image: ${APP_NAME:-gravel}:traefik
+    container_name: ${APP_NAME:-gravel}_traefik
+    restart: unless-stopped
+    command:
+      - --entrypoints.http.address=:80
+      - --entrypoints.https.address=:443
+      - --entrypoints.http.http.redirections.entrypoint.to=https
+      - --entrypoints.http.http.redirections.entrypoint.scheme=https
+      - --entrypoints.http.http.redirections.entrypoint.permanent=true
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --providers.file.watch=true
+      - --api.dashboard=false
+      - --log.level=INFO
+      - --ping=true
+    env_file: .docker/traefik/.env
+    ports:
+      - "${TLS_BIND_ADDRESS:-127.0.0.1}:80:80"
+      - "${TLS_BIND_ADDRESS:-127.0.0.1}:443:443"
+    volumes:
+      - ./.docker/traefik/dynamic:/etc/traefik/dynamic:ro,z
+      - ./.docker/traefik/certs:/etc/traefik/certs:ro,z
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 100
+    networks:
+      default:
+      api_ingress:
+        ipv4_address: ${TRAEFIK_PROXY_IP:-172.30.250.2}
+
   mailpit:
     build:
       context: .
@@ -178,3 +229,8 @@ services:
 networks:
   backend:
     internal: true
+  api_ingress:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${TRAEFIK_SUBNET:-172.30.250.0/29}

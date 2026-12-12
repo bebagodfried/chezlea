@@ -2,7 +2,11 @@
 #   -f docker-compose.yml -f docker-compose.traefik.yml up -d
 services:
   traefik:
-    image: traefik:v3.8.1
+    build:
+      context: .
+      dockerfile: .docker/traefik/Dockerfile
+    image: ${APP_NAME:-gravel}:traefik
+    container_name: ${APP_NAME:-gravel}_traefik
     restart: unless-stopped
     command:
       - --entrypoints.http.address=:80
