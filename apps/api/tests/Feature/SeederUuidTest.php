@@ -36,6 +36,24 @@ it('keeps existing catalogue UUIDs and integer IDs when muted seeders run again'
     }
 });
 
+it('seeds the printed menu with its prices and updates matching articles idempotently', function (): void {
+    $this->seed([Database\Seeders\FamilySeeder::class, Database\Seeders\ArticleSeeder::class]);
+
+    $fish = Article::query()->where('name', 'Poisson braisé')->firstOrFail();
+    expect($fish->price)->toBe(10000)
+        ->and($fish->familly->name)->toBe('grillades');
+
+    $pasta = Article::query()->where('name', 'Spaghetti Riche')->firstOrFail();
+    expect($pasta->price)->toBe(2500)
+        ->and($pasta->description)->toContain('saucisse');
+
+    $fish->update(['price' => 1]);
+    $this->seed(Database\Seeders\ArticleSeeder::class);
+
+    expect(Article::query()->where('name', 'Poisson braisé')->count())->toBe(1)
+        ->and($fish->fresh()->price)->toBe(10000);
+});
+
 it('seeds PostgreSQL with model events disabled and required UUID columns populated', function (): void {
     $database      = 'chezlea_seed_test_' . str_replace('-', '', (string) Str::uuid());
     $configuration = [...config('database.connections.pgsql'), 'url' => null, 'database' => 'postgres'];
