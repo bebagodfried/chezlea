@@ -113,6 +113,13 @@ JAVA_HOME=/path/to/jdk-17 ./gradlew assembleRelease \
 time. Omit it to include every ABI listed in `android/gradle.properties`; the
 build then takes longer and produces a larger universal APK.
 
+The ABI must match the target device: an `arm64-v8a` APK cannot be installed
+on an x86_64 emulator or WayDroid (`INSTALL_FAILED_NO_MATCHING_ABIS`). Build
+the emulator variant with `-PreactNativeArchitectures=x86_64`, or build a
+universal APK when the same file must run on both. Keep the generated APKs
+under distinct names (`app-arm64-v8a-release.apk`, `app-x86_64-release.apk`)
+to avoid installing the wrong one.
+
 The template currently signs release with the debug keystore so the APK can be
 installed for field testing. **Do not publish it.** Generate a private
 keystore and configure `signingConfigs.release` before distribution.
