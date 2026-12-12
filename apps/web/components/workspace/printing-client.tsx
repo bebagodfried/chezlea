@@ -19,6 +19,7 @@ import {
   printDocumentLabels,
   printStatusLabels,
 } from "@/lib/network-printing";
+import { createRequestKey } from "@/lib/request-key";
 import { PageHeading } from "./page-heading";
 
 const emptyEndpoint = (): PrinterEndpoint => ({
@@ -263,8 +264,20 @@ export function PrintingClient({
                       variant="outline"
                       disabled={busy}
                       onClick={() => {
-                        testKeys.current[destination] ??= crypto.randomUUID();
-                        const key = testKeys.current[destination];
+                        let key = testKeys.current[destination];
+                        if (!key) {
+                          try {
+                            key = createRequestKey();
+                          } catch {
+                            setMessage({
+                              ok: false,
+                              message:
+                                "Ce navigateur ne peut pas générer de clé de test sécurisée.",
+                            });
+                            return;
+                          }
+                          testKeys.current[destination] = key;
+                        }
                         run(async () => {
                           const result = await testNetworkPrinter(
                             destination,
@@ -375,7 +388,18 @@ export function PrintingClient({
                       )
                     )
                       return;
-                    duplicateKey.current ??= crypto.randomUUID();
+                    if (!duplicateKey.current) {
+                      try {
+                        duplicateKey.current = createRequestKey();
+                      } catch {
+                        setMessage({
+                          ok: false,
+                          message:
+                            "Ce navigateur ne peut pas générer de clé de duplicata sécurisée.",
+                        });
+                        return;
+                      }
+                    }
                     const key = duplicateKey.current;
                     run(() => duplicatePrintJob(job.id, key, reason));
                   }}
