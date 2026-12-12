@@ -1,4 +1,4 @@
-import type { PrintJob, QueuedOrder } from '../types';
+import type { PrintJob, QueueKind, QueuedOrder } from '../types';
 
 /**
  * Pure queue helpers. Keeping these outside React makes the durable behaviour
@@ -34,6 +34,29 @@ export function patchQueueItem(
 /** Requests that still need to reach the API, in creation order. */
 export function retryableQueue(queue: QueuedOrder[]): QueuedOrder[] {
   return queue.filter((entry) => entry.status !== 'rejected');
+}
+
+/**
+ * A corrected complement for the same order replaces an earlier rejected one.
+ *
+ * Rejected requests are kept as a record, but retrying the old payload after
+ * the corrected complement succeeded could silently re-add unwanted lines.
+ * Only complements are superseded: a new order has no stable target to match.
+ */
+export function supersedeRejectedComplements(
+  queue: QueuedOrder[],
+  kind: QueueKind,
+  orderId?: number,
+): QueuedOrder[] {
+  if (kind !== 'complement' || !orderId) return queue;
+  return queue.filter(
+    (entry) =>
+      !(
+        entry.status === 'rejected' &&
+        entry.snapshot.kind === 'complement' &&
+        entry.snapshot.orderId === orderId
+      ),
+  );
 }
 
 export type ApiFailureDecision = {

@@ -32,12 +32,14 @@ import {
   normalizePrinter,
 } from '../print/service';
 import { createRequestKey } from '../utils';
+import { mergeConfirmedComplement } from '../domain/complement';
 import {
   addPrintJobs as addPrintJobsToLedger,
   addQueueItem,
   classifyApiFailure,
   removeQueueItem,
   retryableQueue,
+  supersedeRejectedComplements,
 } from '../offline/queue';
 
 export type SubmitOutcome =
@@ -291,17 +293,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       const cache = await store.loadOrders();
       if (cache) {
         const orders = cache.orders.map((order) =>
-          order.id === orderId
-            ? {
-                ...order,
-                preparations: [
-                  ...(order.preparations ?? []).filter(
-                    (entry) => entry.id !== batch.id,
-                  ),
-                  batch,
-                ],
-              }
-            : order,
+          order.id === orderId ? mergeConfirmedComplement(order, batch) : order,
         );
         await store.saveOrders({
           orders,
@@ -554,7 +546,8 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
         payload,
         snapshot,
       };
-      await publishQueue(addQueueItem(stored, item));
+      const base = supersedeRejectedComplements(stored, snapshot.kind, snapshot.orderId);
+      await publishQueue(addQueueItem(base, item));
       const outcome = await attemptQueueItem(item);
       const refreshed = await store.loadQueue();
       await publishQueue(refreshed);

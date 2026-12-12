@@ -167,6 +167,10 @@ nothing is scraped from HTML.
 - `pending`/`uncertain` requests retry automatically on reconnect, app
   foreground and the manual sync action. `rejected` (business 4xx) stays
   visible with its reason until the server explicitly retries it.
+- A rejected complement keeps its cart draft so the lines can be corrected.
+  Resubmitting that complement supersedes the rejected entry for the same
+  order (avoiding a later double add), and a confirmed complement updates the
+  cached total, balance and article lines immediately.
 - Transport/5xx/429 outcomes are marked uncertain; 401 asks for a new session;
   403 keeps the request for verification.
 - A locally queued order is **never** displayed as confirmed by the API.

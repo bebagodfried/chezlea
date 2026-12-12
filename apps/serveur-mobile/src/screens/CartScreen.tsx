@@ -103,40 +103,46 @@ export function CartScreen({ navigation }: ScreenProps<'Cart'>) {
 
     try {
       const outcome = await submitOrder({ payload, snapshot });
-      await clear();
-      if (outcome.status === 'confirmed') {
-        Alert.alert(
-          'Commande confirmée',
-          `Le serveur a confirmé ${
-            isComplement ? 'le complément' : `la commande #${outcome.orderId}`
-          }. Les tickets d’impression sont traités séparément ; contrôlez le papier.`,
-          [
-            {
-              text: 'Voir la commande',
-              onPress: () =>
-                navigation.navigate('OrderDetail', {
-                  orderId: outcome.orderId,
-                }),
-            },
-            {
-              text: 'Retour aux commandes',
-              onPress: () => navigation.navigate('Orders'),
-            },
-          ],
+
+      if (outcome.status === 'rejected') {
+        // Keep the draft: the server refused the contents, so the user must be
+        // able to correct the lines instead of rebuilding the complement.
+        setError(
+          `${outcome.message}\n\nCorrigez les articles concernés puis renvoyez, ou revenez à la commande si elle n’accepte plus de complément. La demande refusée reste enregistrée dans « Demandes non confirmées ».`,
         );
-      } else if (outcome.status === 'queued') {
-        Alert.alert(
-          'Commande non confirmée',
-          `${outcome.message}\n\nElle reste enregistrée sur cette tablette et sera renvoyée avec la même référence. Ne la ressaisissez pas.`,
-          [{ text: 'Compris', onPress: () => navigation.navigate('Orders') }],
-        );
-      } else {
-        Alert.alert(
-          'Commande refusée',
-          `${outcome.message}\n\nLa demande est conservée dans la file locale avec son motif. Vérifiez la cause (stock, table, rôle) puis utilisez « Réessayer l’envoi » depuis la liste des commandes.`,
-          [{ text: 'Compris', onPress: () => navigation.navigate('Orders') }],
-        );
+        return;
       }
+
+      if (outcome.status === 'confirmed') {
+        // Replace the whole flow (order → catalog → cart) so the Cart screen
+        // cannot bounce back into the closed complement scope.
+        navigation.reset({
+          index: 1,
+          routes: [
+            { name: 'Orders' },
+            { name: 'OrderDetail', params: { orderId: outcome.orderId } },
+          ],
+        });
+        await clear();
+        Alert.alert(
+          isComplement ? 'Complément confirmé' : 'Commande confirmée',
+          isComplement
+            ? `Les articles ont été ajoutés à la commande #${outcome.orderId}. Les tickets d’impression sont traités séparément ; contrôlez le papier.`
+            : `Le serveur a confirmé la commande #${outcome.orderId}. Les tickets d’impression sont traités séparément ; contrôlez le papier.`,
+          [{ text: 'Compris' }],
+        );
+        return;
+      }
+
+      // The request is durably queued: leave the cart and show it in the
+      // pending list so it is not typed a second time.
+      navigation.reset({ index: 0, routes: [{ name: 'Orders' }] });
+      await clear();
+      Alert.alert(
+        'Commande non confirmée',
+        `${outcome.message}\n\nElle reste enregistrée sur cette tablette et sera renvoyée avec la même référence. Ne la ressaisissez pas.`,
+        [{ text: 'Compris' }],
+      );
     } catch (caught) {
       setError(
         caught instanceof Error

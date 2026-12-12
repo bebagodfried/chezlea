@@ -68,9 +68,18 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
     markPerf('catalog.first_data', { articles: data.articles.length });
   }, [data.articles.length, loading]);
 
+  // Apply the requested scope once per screen instance. Re-running whenever
+  // the shared scope changes makes this screen fight the cart right after a
+  // validation, when the cart switches back to its "new" scope while this
+  // screen is still mounted below it.
+  const appliedScope = useRef<string | null>(null);
   useEffect(() => {
+    if (appliedScope.current === requestedScope) return;
+    appliedScope.current = requestedScope;
     if (scope !== requestedScope) {
-      void openScope(requestedScope);
+      void openScope(requestedScope).catch(() => {
+        appliedScope.current = null;
+      });
     }
   }, [openScope, requestedScope, scope]);
 
@@ -194,7 +203,7 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
 
   if (loading) {
     return (
-      <AppScaffold back onBack={() => navigation.goBack()}>
+      <AppScaffold back onBack={() => navigation.goBack()} showNav={!isComplement}>
         <LoadingBlock label="Chargement de la carte…" />
       </AppScaffold>
     );
@@ -204,6 +213,7 @@ export function CatalogScreen({ route, navigation }: ScreenProps<'Catalog'>) {
     <AppScaffold
       back
       onBack={() => navigation.goBack()}
+      showNav={!isComplement}
       headerRight={
         <Pressable
           onPress={() => navigation.navigate('Cart')}

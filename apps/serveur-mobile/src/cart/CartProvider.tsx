@@ -206,8 +206,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 
   const clear = useCallback(async () => {
-    await store.clearCart(scope);
-    setDraft(emptyDraft());
+    const closing = scope;
+    try {
+      await store.clearCart(closing);
+    } catch {
+      // Removal failed: overwrite the closed draft so a confirmed complement
+      // can never be replayed from stale storage.
+      await store.saveCart(closing, emptyDraft()).catch(() => undefined);
+    }
+    const nextScope = 'new';
+    const existing =
+      closing === nextScope
+        ? null
+        : await store.loadCart(nextScope).catch(() => null);
+    setScope(nextScope);
+    setDraft(existing ?? emptyDraft());
+    await store.saveLastCartScope(nextScope).catch(() => undefined);
   }, [scope, store]);
 
   const totals = useMemo(() => {

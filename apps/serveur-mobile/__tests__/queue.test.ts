@@ -6,6 +6,7 @@ import {
   patchQueueItem,
   removeQueueItem,
   retryableQueue,
+  supersedeRejectedComplements,
 } from '../src/offline/queue';
 
 function queuedOrder(localId: string, status: QueuedOrder['status']): QueuedOrder {
@@ -31,6 +32,18 @@ function queuedOrder(localId: string, status: QueuedOrder['status']): QueuedOrde
       total: 1000,
       items: [],
     },
+  };
+}
+
+function queuedComplement(
+  localId: string,
+  status: QueuedOrder['status'],
+  orderId: number,
+): QueuedOrder {
+  const base = queuedOrder(localId, status);
+  return {
+    ...base,
+    snapshot: { ...base.snapshot, kind: 'complement', orderId },
   };
 }
 
@@ -84,6 +97,28 @@ describe('durable order queue', () => {
     expect(patched.localId).toBe('a');
     expect(patched.status).toBe('uncertain');
     expect(patched.attempts).toBe(2);
+  });
+
+  it('supersedes a rejected complement only for the same order', () => {
+    const queue = [
+      queuedComplement('rejected-7', 'rejected', 7),
+      queuedComplement('pending-7', 'pending', 7),
+      queuedComplement('rejected-8', 'rejected', 8),
+      queuedOrder('rejected-order', 'rejected'),
+    ];
+    expect(
+      supersedeRejectedComplements(queue, 'complement', 7).map(
+        (entry) => entry.localId,
+      ),
+    ).toEqual(['pending-7', 'rejected-8', 'rejected-order']);
+  });
+
+  it('never supersedes standalone rejected orders', () => {
+    const queue = [
+      queuedOrder('rejected-a', 'rejected'),
+      queuedOrder('rejected-b', 'rejected'),
+    ];
+    expect(supersedeRejectedComplements(queue, 'order')).toBe(queue);
   });
 });
 
