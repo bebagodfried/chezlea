@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -14,14 +14,24 @@ import { useCart } from '../cart/CartProvider';
 import { useCatalogData } from '../data/remote';
 import type { RestaurantTable } from '../types';
 import { AppScaffold, PageHeading } from '../components/AppChrome';
+import { AddTableModal } from '../components/AddTableModal';
 import { Button, EmptyState, LoadingBlock } from '../components/ui';
 import { colors, fontSize, radius, spacing } from '../theme';
 
-export function TablesScreen({ navigation }: ScreenProps<'Tables'>) {
+export function TablesScreen({ navigation, route }: ScreenProps<'Tables'>) {
   const { openScope } = useCart();
   const { data, loading, refreshing, error, refresh } = useCatalogData();
+  const [addVisible, setAddVisible] = useState(false);
   const { width } = useWindowDimensions();
   const columns = width >= 700 ? 2 : 1;
+
+  const addRequested = route.params?.addTable;
+
+  useEffect(() => {
+    if (!addRequested) return;
+    navigation.setParams({ addTable: undefined });
+    setAddVisible(true);
+  }, [addRequested, navigation]);
 
   const tables = useMemo(
     () =>
@@ -75,19 +85,19 @@ export function TablesScreen({ navigation }: ScreenProps<'Tables'>) {
               </Text>
             ) : null}
             <Text style={styles.hint}>
-              Touchez une table pour ouvrir une commande sur place.
+              Touchez une table pour ouvrir une commande sur place, ou le
+              bouton + pour en ajouter une.
             </Text>
           </View>
         }
         ListEmptyComponent={
           <EmptyState
             title="Aucune table active"
-            message="Les tables sont gérées depuis l’interface web par l’administrateur."
+            message="Ajoutez une table avec le bouton + ou actualisez la liste."
             action={
               <Button
-                label="Actualiser"
-                variant="secondary"
-                onPress={() => void refresh({ force: true })}
+                label="Ajouter une table"
+                onPress={() => setAddVisible(true)}
               />
             }
           />
@@ -118,6 +128,11 @@ export function TablesScreen({ navigation }: ScreenProps<'Tables'>) {
             <ArrowRight size={18} color={colors.muted} />
           </Pressable>
         )}
+      />
+      <AddTableModal
+        visible={addVisible}
+        onClose={() => setAddVisible(false)}
+        onCreated={() => void refresh({ force: true })}
       />
     </AppScaffold>
   );

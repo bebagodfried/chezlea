@@ -98,14 +98,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     async (nextScope: string, defaults?: CartScopeDefaults) => {
       const loaded = await store.loadCart(nextScope);
       let next = loaded ?? emptyDraft();
-      if (!loaded && defaults) {
+      if (defaults) {
+        const type = defaults.type ?? next.type;
         next = {
           ...next,
-          type: defaults.type ?? next.type,
+          type,
           tableId:
-            defaults.type === 'a_emporter'
+            type === 'a_emporter'
               ? null
-              : defaults.tableId ?? next.tableId,
+              : defaults.tableId !== undefined
+                ? defaults.tableId
+                : next.tableId,
         };
       }
       setScope(nextScope);

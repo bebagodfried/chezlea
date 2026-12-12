@@ -118,9 +118,43 @@ export function BottomNav() {
   const { openScope } = useCart();
   const insets = useSafeAreaInsets();
 
-  const startOrder = () => {
+  const onTables = routeName === 'Tables';
+  const primaryLabel = onTables ? 'Ajouter une table' : 'Nouvelle commande';
+
+  const primaryAction = () => {
+    if (onTables) {
+      navigation.navigate('Tables', { addTable: true });
+      return;
+    }
     void openScope('new');
     navigation.navigate('Catalog', { scope: 'new' });
+  };
+
+  const renderTab = (tab: (typeof tabs)[number]) => {
+    const active = routeName === tab.name;
+    const Icon = tab.icon;
+    return (
+      <Pressable
+        key={tab.name}
+        onPress={() => navigation.navigate(tab.name)}
+        accessibilityRole="tab"
+        accessibilityLabel={tab.label}
+        accessibilityState={{ selected: active }}
+        style={({ pressed }) => [
+          styles.navItem,
+          pressed ? styles.pressed : null,
+        ]}
+      >
+        <View
+          style={[
+            styles.navIcon,
+            active ? styles.navIconActive : null,
+          ]}
+        >
+          <Icon size={21} color={active ? colors.white : colors.zinc100} />
+        </View>
+      </Pressable>
+    );
   };
 
   return (
@@ -128,43 +162,21 @@ export function BottomNav() {
       style={[styles.navWrap, { bottom: Math.max(insets.bottom, spacing.sm) }]}
     >
       <View style={styles.nav} accessibilityLabel="Navigation principale">
-        <View style={styles.navTabs}>
-          {tabs.map(tab => {
-            const active = routeName === tab.name;
-            const Icon = tab.icon;
-            return (
-              <Pressable
-                key={tab.name}
-                onPress={() => navigation.navigate(tab.name)}
-                accessibilityRole="tab"
-                accessibilityLabel={tab.label}
-                accessibilityState={{ selected: active }}
-                style={({ pressed }) => [
-                  styles.navItem,
-                  active ? styles.navItemActive : null,
-                  pressed ? styles.pressed : null,
-                ]}
-              >
-                <Icon
-                  size={21}
-                  color={active ? colors.white : colors.zinc100}
-                />
-              </Pressable>
-            );
-          })}
+        {renderTab(tabs[0])}
+        <View style={styles.plusWrap}>
+          <Pressable
+            onPress={primaryAction}
+            accessibilityRole="button"
+            accessibilityLabel={primaryLabel}
+            style={({ pressed }) => [
+              styles.plusButton,
+              pressed ? styles.pressed : null,
+            ]}
+          >
+            <Plus size={26} color={colors.white} strokeWidth={2.6} />
+          </Pressable>
         </View>
-        <View style={styles.navDivider} />
-        <Pressable
-          onPress={startOrder}
-          accessibilityRole="button"
-          accessibilityLabel="Nouvelle commande"
-          style={({ pressed }) => [
-            styles.plusButton,
-            pressed ? styles.pressed : null,
-          ]}
-        >
-          <Plus size={22} color={colors.white} />
-        </Pressable>
+        {renderTab(tabs[1])}
       </View>
     </View>
   );
@@ -274,46 +286,55 @@ const styles = StyleSheet.create({
     right: spacing.md,
   },
   nav: {
-    height: 62,
-    borderRadius: radius.xl,
+    height: 60,
+    borderRadius: 15,
     backgroundColor: colors.zinc900,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.sm,
     shadowColor: '#000',
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 10,
-  },
-  navTabs: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
+    shadowOpacity: 0.22,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 12,
   },
   navItem: {
-    width: 44,
-    height: 44,
+    flex: 1,
+    height: 70,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navIcon: {
+    width: 46,
+    height: 46,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  navItemActive: { backgroundColor: colors.brand },
-  navDivider: {
-    width: StyleSheet.hairlineWidth,
-    height: 22,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    marginHorizontal: 2,
+  navIconActive: { backgroundColor: colors.brand },
+  plusWrap: {
+    width: 84,
+    height: 70,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   plusButton: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
+    width: 70,
+    height: 70,
+    borderRadius: 29,
     backgroundColor: colors.brand,
+    borderWidth: 3,
+    borderColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: colors.brand,
+    shadowOpacity: 0.42,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 14,
+    marginBottom: 50,
+    position: 'absolute',
   },
   pressed: { opacity: 0.75 },
   pageHeading: {

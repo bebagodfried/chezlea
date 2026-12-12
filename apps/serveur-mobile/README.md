@@ -53,9 +53,11 @@ page headings, cards and status badges. The goal is a native equivalent of
 the responsive server web UI, not a WebView: TCP 9100 printing, durable
 offline queues and direct HTTPS calls stay in the app.
 
-Web-only administration remains on the web (catalogue editing, users,
-payments/refunds, cancellations). The tablet exposes the server flows it can
-perform safely and hides the rest.
+On the **Tables** tab the central action opens the add-table sheet; elsewhere
+it starts a new order. Tapping a table opens the catalogue with that table
+already selected. Web-only administration remains on the web (catalogue
+editing, users, payments/refunds, cancellations). The tablet exposes the
+server flows it can perform safely and hides the rest.
 
 ## Requirements
 
