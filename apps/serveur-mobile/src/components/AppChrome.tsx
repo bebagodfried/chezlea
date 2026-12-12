@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   plusButton: {
     width: 70,
     height: 70,
-    borderRadius: 29,
+    borderRadius: 50,
     backgroundColor: colors.brand,
     borderWidth: 3,
     borderColor: colors.card,
