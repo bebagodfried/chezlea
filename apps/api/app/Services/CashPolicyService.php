@@ -23,7 +23,7 @@ class CashPolicyService
     /** @return list<string> */
     public static function enabledModes(): array
     {
-        return array_keys(array_filter(config('cash.modes', [])));
+        return array_keys(array_filter(array_intersect_key(config('cash.modes', []), \App\Support\PaymentMode::LABELS)));
     }
 
     public function update(User $actor, array $data): array

@@ -136,7 +136,7 @@ export async function mutateOperation(kind: Operation, form: FormData) {
       path = "/caisse/policy";
       body = {
         modes: Object.fromEntries(
-          ["especes", "mobile_money", "carte", "autre"].map((mode) => [
+          ["especes", "tmoney", "flooz", "carte"].map((mode) => [
             mode,
             text(`mode_${mode}`) === "1",
           ]),

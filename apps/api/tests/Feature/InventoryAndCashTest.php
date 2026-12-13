@@ -94,7 +94,7 @@ it('supports partial payments and mixed modes without deducting stock twice', fu
     $this->postJson('/api/v1/encaissements', paymentPayload($session, [$order->id], '400'))->assertCreated();
     $this->getJson('/api/v1/orders')->assertOk()->assertJsonPath('0.solde', '600.00');
     expect($order->fresh()->status)->toBe('pending');
-    $this->postJson('/api/v1/encaissements', paymentPayload($session, [$order->id], '600', 'mobile_money'))->assertCreated();
+    $this->postJson('/api/v1/encaissements', paymentPayload($session, [$order->id], '600', 'tmoney'))->assertCreated();
     expect($order->fresh()->status)->toBe('paid');
     $this->getJson('/api/v1/caisse')->assertOk()->assertJsonPath('current.attendu', '500.00');
     $this->assertDatabaseCount('paiements', 2);
@@ -237,7 +237,7 @@ it('defaults cash tender to the settled amount and leaves it empty for electroni
     $session = openTestCash($this->cashier);
     $order   = cashOrder($this->cashier, 1000);
     $this->postJson('/api/v1/encaissements', paymentPayload($session, [$order->id], '500'))->assertCreated()->assertJsonPath('montant_recu', '500.00')->assertJsonPath('monnaie_rendue', '0.00');
-    $this->postJson('/api/v1/encaissements', paymentPayload($session, [$order->id], '500', 'mobile_money'))->assertCreated()->assertJsonPath('montant_recu', null)->assertJsonPath('monnaie_rendue', null);
+    $this->postJson('/api/v1/encaissements', paymentPayload($session, [$order->id], '500', 'tmoney'))->assertCreated()->assertJsonPath('montant_recu', null)->assertJsonPath('monnaie_rendue', null);
 });
 
 it('matches closure reasons to historical sessions and keeps other cashiers reasons private', function (): void {

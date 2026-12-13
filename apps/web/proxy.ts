@@ -17,6 +17,7 @@ const PROTECTED_PREFIXES = [
   "/account",
   "/inventory",
   "/caisse",
+  "/printing",
 ];
 const AUTH_PAGES = ["/login", "/forgot-password"];
 
@@ -182,5 +183,6 @@ export const config = {
     "/account/:path*",
     "/inventory/:path*",
     "/caisse/:path*",
+    "/printing/:path*",
   ],
 };

@@ -28,7 +28,7 @@ class AdminUpdateUserRequest extends FormRequest
             'email'     => ['required', 'email', 'max:225', Rule::unique('users', 'email')->ignore($userId)],
             'active'    => ['sometimes', 'boolean'],
             'roles'     => ['sometimes', 'array', 'size:1'],
-            'roles.*'   => ['required', 'string', 'distinct', Rule::exists('roles', 'name')->where('guard_name', 'web')],
+            'roles.*'   => ['required', 'string', 'not_in:cuisine', 'distinct', Rule::exists('roles', 'name')->where('guard_name', 'web')],
             'username'  => ['sometimes', 'string', 'min:3', 'max:225', Rule::unique('users', 'username')->ignore($userId)],
         ];
     }

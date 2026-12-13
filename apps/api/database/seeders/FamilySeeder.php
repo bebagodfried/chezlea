@@ -18,8 +18,20 @@ class FamilySeeder extends Seeder
             ['name' => 'jus', 'description' => 'jus'],
             ['name' => 'pizza', 'description' => 'pizza'],
             ['name' => 'accompagnement', 'description' => 'accompagnement'],
-            ['name' => 'canette bb', 'description' => 'canette bb'],
-            ['name' => 'bouteille bb', 'description' => 'bouteille bb'],
+
+            ['name' => 'sucreries cannette', 'description' => 'sucreries cannette'],
+            ['name' => 'bierre cannette', 'description' => 'bierre cannette'],
+
+            ['name' => 'sucreries bouteille', 'description' => 'sucreries bouteille'],
+            ['name' => 'bierre bouteille', 'description' => 'bierre bouteille'],
+
+            ['name' => 'salades', 'description' => 'Salades'],
+            ['name' => 'potages', 'description' => 'Potages et soupes maison'],
+            ['name' => 'pâtes alimentaires', 'description' => 'Pâtes alimentaires'],
+            ['name' => 'grillades', 'description' => 'Poissons, viandes et volailles'],
+            ['name' => 'plats locaux', 'description' => 'Plats locaux'],
+            ['name' => 'desserts', 'description' => 'Desserts'],
+            ['name' => 'assiette gourmande', 'description' => 'Assiettes gourmandes à partager'],
         ];
 
         foreach ($families as $family) {

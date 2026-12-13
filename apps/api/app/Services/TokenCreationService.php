@@ -17,6 +17,8 @@ class TokenCreationService implements TokenCreationServiceInterface
 
     public function createNewTokenPair(User $user): TokenPairResult
     {
+        throw_if($user->hasRole('cuisine'), \Illuminate\Auth\Access\AuthorizationException::class, 'Le profil Cuisine est désactivé.');
+
         $accessExpiryAt   = now()->addMinutes(config('sanctum.ttl_access'));
         $refreshExpiryAt  = now()->addMinutes(config('sanctum.ttl_refresh'));
         $accessAbilities  = ['api:access'];

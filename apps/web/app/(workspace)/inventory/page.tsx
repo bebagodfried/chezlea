@@ -10,10 +10,12 @@ import { OperationsPagination } from "@/components/workspace/operations-paginati
 import { PageHeading } from "@/components/workspace/page-heading";
 import { ReplicaOverviewPanel } from "@/components/workspace/replica-overview";
 import { StockAdjustment } from "@/components/workspace/stock-adjustment";
+import { StockAlertIndicator } from "@/components/workspace/stock-alert-indicator";
 import { apiFetch } from "@/lib/api";
 import type { Inventory } from "@/lib/operations";
 import { getReplicaOverview } from "@/lib/replica";
 import { getAccessToken } from "@/lib/session";
+import { stockAlertLevel } from "@/lib/stock-alerts";
 export const metadata = { title: "Inventaire" };
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -82,6 +84,9 @@ async function Content({ searchParams }: Props) {
               <Card className="gap-2 p-5" key={key}>
                 <p className="text-sm text-muted-foreground">{labels[key]}</p>
                 <strong className="text-3xl">{value}</strong>
+                {(key === "low" || key === "out") && value > 0 && (
+                  <StockAlertIndicator level={key} />
+                )}
               </Card>
             ))}
           </div>
@@ -143,6 +148,9 @@ async function Content({ searchParams }: Props) {
                   </span>
                   {data.can_manage && <StockAdjustment article={a} />}
                 </div>
+                <StockAlertIndicator
+                  level={stockAlertLevel(a.stock, a.stock_threshold)}
+                />
               </Card>
             ))}
           </div>

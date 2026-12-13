@@ -29,7 +29,9 @@ export async function GET(request: Request) {
       status: 400,
       headers,
     });
-  const result = await apiFetch<Order[]>("/orders", { token: session.token });
+  const result = await apiFetch<Order[]>("/orders?include_served=1", {
+    token: session.token,
+  });
   if (!result.ok)
     return new Response("Ticket indisponible", {
       status: result.status || 503,
@@ -42,11 +44,22 @@ export async function GET(request: Request) {
   if (!orders.length)
     return new Response("Ticket introuvable", { status: 404, headers });
   const nonce = randomBytes(18).toString("base64");
-  return new Response(renderTableTicket(orders, nonce), {
-    headers: {
-      ...headers,
-      "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
-    },
+  const printing = await apiFetch<{ mode: string }>("/printing", {
+    token: session.token,
   });
+  if (!printing.ok)
+    return new Response("Configuration d’impression indisponible", {
+      status: printing.status || 503,
+      headers,
+    });
+  return new Response(
+    renderTableTicket(orders, nonce, printing.data?.mode === "network"),
+    {
+      headers: {
+        ...headers,
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Security-Policy": `default-src 'none'; connect-src 'self'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+      },
+    },
+  );
 }

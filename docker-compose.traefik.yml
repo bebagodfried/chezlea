@@ -1,0 +1,66 @@
+# Overlay: docker compose --env-file .docker/traefik/.env \
+#   -f docker-compose.yml -f docker-compose.traefik.yml up -d
+services:
+  traefik:
+    build:
+      context: .
+      dockerfile: .docker/traefik/Dockerfile
+    image: ${APP_NAME:-gravel}:traefik
+    container_name: ${APP_NAME:-gravel}_traefik
+    restart: unless-stopped
+    command:
+      - --entrypoints.http.address=:80
+      - --entrypoints.https.address=:443
+      - --entrypoints.http.http.redirections.entrypoint.to=https
+      - --entrypoints.http.http.redirections.entrypoint.scheme=https
+      - --entrypoints.http.http.redirections.entrypoint.permanent=true
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --providers.file.watch=true
+      - --api.dashboard=false
+      - --log.level=INFO
+      - --ping=true
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-api.chezlea.test}
+      API_IP: ${API_IP:-127.0.0.1}
+    ports:
+      - "${TLS_BIND_ADDRESS:-127.0.0.1}:80:80"
+      - "${TLS_BIND_ADDRESS:-127.0.0.1}:443:443"
+    volumes:
+      - ./.docker/traefik/dynamic:/etc/traefik/dynamic:ro,z
+      - ./.docker/traefik/certs:/etc/traefik/certs:ro,z
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 100
+    networks:
+      default:
+      api_ingress:
+        ipv4_address: ${TRAEFIK_PROXY_IP:-172.30.250.2}
+
+  nginx:
+    environment:
+      TRAEFIK_PROXY_IP: ${TRAEFIK_PROXY_IP:-172.30.250.2}
+      NGINX_ENVSUBST_FILTER: ^TRAEFIK_PROXY_IP$
+    volumes:
+      - ./.docker/nginx/api-tls.conf.template:/etc/nginx/templates/api-tls.conf.template:ro,z
+    depends_on:
+      traefik:
+        condition: service_healthy
+    networks:
+      backend:
+      default:
+      api_ingress:
+        aliases: [api-tls]
+
+networks:
+  api_ingress:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${TRAEFIK_SUBNET:-172.30.250.0/29}

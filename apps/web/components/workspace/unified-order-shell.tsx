@@ -75,7 +75,6 @@ export function UnifiedOrderShell() {
           userId={snapshot.user.id}
           initialOrders={null}
           canCreate
-          canServe
           canCollect={false}
         />
       )}

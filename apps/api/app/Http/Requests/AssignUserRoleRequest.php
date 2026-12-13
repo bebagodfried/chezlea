@@ -20,7 +20,7 @@ class AssignUserRoleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'role' => ['required', 'string', 'exists:roles,name'],
+            'role' => ['required', 'string', 'not_in:cuisine', 'exists:roles,name'],
         ];
     }
 }

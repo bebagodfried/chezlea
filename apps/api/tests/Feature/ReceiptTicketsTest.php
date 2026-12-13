@@ -103,3 +103,52 @@ it('prints only the client ticket including all stock tracked articles', functio
     expect(array_keys($sections))->toBe(['client']);
     expect($sections['client'])->toContain('Plat maison', 'Canette BEKERS');
 });
+
+it('prints the fiscal header and four column client table on browser and thermal receipts', function (int $width): void {
+    $id      = $this->postJson('/api/v1/encaissements', $this->payload)->assertCreated()->json('id');
+    $payment = Encaissement::findOrFail($id);
+    $html    = $this->get('/api/v1/encaissements/' . $id . '/recu')->assertOk()->getContent();
+    $dom     = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+    $xpath = new DOMXPath($dom);
+    expect($xpath->query('//header//img[@alt="Chez Léa"]')->length)->toBe(1);
+    expect($xpath->query('//table/thead/tr/th')->length)->toBe(4);
+    expect($xpath->query('//table/tbody/tr[1]/td')->length)->toBe(4);
+    expect($html)->toContain('1000008523', '(+228) 90 11 12 47 / 96 60 59 48', 'Quartier Attikoumé, à 15 m du Supermarché la Concorde', 'Désignation', 'P.T.', 'Mode : Espèce');
+    expect($payment->details[0]['items'][0]['article_id'])->toBe($this->meal->id);
+    $document = app(App\Services\NetworkPrintDocument::class)->resolve($this->cashier, ['type' => 'receipt', 'id' => $id])[0];
+    expect($document['layout']['blocks'][0]['type'])->toBe('brand_header');
+    $rows = collect($document['layout']['blocks'])->where('type', 'table_row')->values();
+    expect($rows)->toHaveCount(3);
+    expect($rows[1]['cells'][0])->toBe((string) $this->meal->id);
+    $renderer = app(App\Services\EscPosRenderer::class);
+    $plan     = $renderer->layout($document['layout'], $width);
+    foreach ($plan['commands'] as $command) {
+        if ($command['type'] === 'text') {
+            expect($command['x'])->toBeGreaterThanOrEqual(16);
+            expect($command['x'] + $command['width'])->toBeLessThanOrEqual($width - 16);
+        }
+    }
+    $image = $renderer->preview($document['layout'], $width);
+    expect($renderer->render($document['layout'], $width, true))->toStartWith("\x1b\x40");
+    if ($directory = getenv('THERMAL_PREVIEW_DIR')) {
+        imagepng($image, $directory . '/client-new-' . $width . '.png');
+        file_put_contents($directory . '/client-new.html', $html);
+    }
+})->with([416, 576]);
+
+it('collects Tmoney and Flooz separately and refuses obsolete modes for new payments', function (string $mode): void {
+    $payload = [...$this->payload, 'mode' => $mode];
+    unset($payload['montant_recu']);
+    $id = $this->postJson('/api/v1/encaissements', $payload)->assertCreated()->assertJsonPath('monnaie_rendue', null)->json('id');
+    expect(Encaissement::findOrFail($id)->mode)->toBe($mode);
+    $this->getJson('/api/v1/reports/sales?period=today')->assertOk()->assertJsonPath('payments.0.mode', $mode);
+    $this->getJson('/api/v1/caisse')->assertOk()->assertJsonPath('current.attendu', '0.00')->assertJsonPath('current.bilan.modes.' . $mode . '.encaissements', '2500.00');
+})->with(['tmoney', 'flooz']);
+
+it('rejects legacy modes for a new settlement', function (string $mode): void {
+    $payload = [...$this->payload, 'mode' => $mode];
+    unset($payload['montant_recu']);
+    $this->postJson('/api/v1/encaissements', $payload)->assertUnprocessable()->assertJsonValidationErrors('mode');
+    $this->assertDatabaseCount('encaissements', 0);
+})->with(['mobile_money', 'autre']);

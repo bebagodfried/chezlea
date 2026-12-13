@@ -3284,6 +3284,329 @@
           }
         }
       }
+    },
+    "/printing": {
+      "get": {
+        "summary": "Configuration locale et 50 dernières impressions ; admin voit toutes les demandes, opérateurs les leurs.",
+        "operationId": "getNetworkPrinting",
+        "responses": {
+          "200": {
+            "description": "État enregistré ; sent signifie transmis, pas papier confirmé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "mode",
+                    "can_configure",
+                    "printers",
+                    "jobs"
+                  ],
+                  "properties": {
+                    "mode": {
+                      "enum": [
+                        "browser",
+                        "network"
+                      ]
+                    },
+                    "can_configure": {
+                      "type": "boolean"
+                    },
+                    "printers": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "additionalProperties": {
+                        "$ref": "#/components/schemas/PrintEndpoint"
+                      }
+                    },
+                    "jobs": {
+                      "type": "array",
+                      "maxItems": 50,
+                      "items": {
+                        "$ref": "#/components/schemas/NetworkPrintJob"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "403": {
+            "description": "Rôle, propriétaire, caisse ou mode replica interdit"
+          },
+          "422": {
+            "description": "Document, configuration ou état incompatible"
+          }
+        },
+        "description": "États : pending, processing, sending, sent (transmis seulement), failed (avant envoi), uncertain (aucun réessai automatique), obsolete (commande annulée pendant l’attente), paused (reprise manuelle après désactivation). Dernières 50 demandes. Configuration et file strictement locales, jamais répliquées."
+      }
+    },
+    "/printing/configuration": {
+      "put": {
+        "summary": "Configurer le mode navigateur/réseau et les destinations Caisse et Cuisine ; administrateur uniquement.",
+        "operationId": "configureNetworkPrinting",
+        "responses": {
+          "200": {
+            "description": "État enregistré ; sent signifie transmis, pas papier confirmé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintConfiguration"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "403": {
+            "description": "Rôle, propriétaire, caisse ou mode replica interdit"
+          },
+          "422": {
+            "description": "Document, configuration ou état incompatible"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintConfiguration"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/printing/documents": {
+      "post": {
+        "summary": "Mettre un document autorisé en file ; références métier uniquement, reprise sans nouvel envoi.",
+        "operationId": "enqueueNetworkDocument",
+        "responses": {
+          "200": {
+            "description": "État enregistré ; sent signifie transmis, pas papier confirmé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "jobs"
+                  ],
+                  "properties": {
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NetworkPrintJob"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "403": {
+            "description": "Rôle, propriétaire, caisse ou mode replica interdit"
+          },
+          "422": {
+            "description": "Document, configuration ou état incompatible"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkPrintRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/printing/jobs/{job}/retry": {
+      "post": {
+        "summary": "Reprendre explicitement une demande en échec avant envoi ou suspendue ; jamais un résultat incertain.",
+        "operationId": "retryNetworkPrint",
+        "responses": {
+          "200": {
+            "description": "État enregistré ; sent signifie transmis, pas papier confirmé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/NetworkPrintJob"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "403": {
+            "description": "Rôle, propriétaire, caisse ou mode replica interdit"
+          },
+          "422": {
+            "description": "Document, configuration ou état incompatible"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyPrintRequest"
+              }
+            }
+          }
+        },
+        "description": "Après confirmation utilisateur, utilise la destination actuellement configurée ; aucune reprise automatique."
+      }
+    },
+    "/printing/jobs/{job}/duplicates": {
+      "post": {
+        "summary": "Créer un duplicata motivé avec une clé UUID de reprise ; auteur uniquement.",
+        "operationId": "duplicateNetworkPrint",
+        "responses": {
+          "200": {
+            "description": "État enregistré ; sent signifie transmis, pas papier confirmé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/NetworkPrintJob"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "403": {
+            "description": "Rôle, propriétaire, caisse ou mode replica interdit"
+          },
+          "422": {
+            "description": "Document, configuration ou état incompatible"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintDuplicate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/printing/test/{destination}": {
+      "post": {
+        "operationId": "testNetworkPrinter",
+        "summary": "Ticket de test administrateur, sans commande ni paiement. Reprise par clé UUID.",
+        "parameters": [
+          {
+            "name": "destination",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "caisse",
+                "cuisine"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "cle_idempotence"
+                ],
+                "properties": {
+                  "cle_idempotence": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Demande de test en file, jamais une confirmation du papier.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/NetworkPrintJob"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrateur requis"
+          },
+          "422": {
+            "description": "Mode réseau désactivé ou clé réutilisée autrement"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4109,6 +4432,273 @@
           "cancellations": {
             "type": "object",
             "description": "Liste paginée ; totaux de période dans summary."
+          }
+        }
+      },
+      "NetworkPrintRequest": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "preparation",
+              "receipt",
+              "table"
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "description": "preparation : id et key ; receipt : id ; table : order_ids du serveur. Aucune adresse ni contenu libre accepté. Destinations et instantanés déterminés par le serveur.",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "preparation"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "id",
+                "key"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "receipt"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "id"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "table"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "order_ids"
+              ]
+            }
+          }
+        ]
+      },
+      "PrintEndpoint": {
+        "type": "object",
+        "required": [
+          "host",
+          "port",
+          "dots",
+          "cut"
+        ],
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "IPv4 privée RFC1918 uniquement"
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "dots": {
+            "enum": [
+              416,
+              576
+            ]
+          },
+          "cut": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PrintConfiguration": {
+        "type": "object",
+        "required": [
+          "mode",
+          "printers"
+        ],
+        "properties": {
+          "mode": {
+            "enum": [
+              "browser",
+              "network"
+            ]
+          },
+          "printers": {
+            "type": "object",
+            "properties": {
+              "caisse": {
+                "$ref": "#/components/schemas/PrintEndpoint"
+              },
+              "cuisine": {
+                "$ref": "#/components/schemas/PrintEndpoint"
+              }
+            }
+          }
+        },
+        "description": "En mode réseau les deux destinations sont obligatoires. Les demandes mémorisent leur destination ; changer une adresse ne redirige pas une ancienne demande.",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "const": "network"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "printers": {
+                  "required": [
+                    "caisse",
+                    "cuisine"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "PrintDuplicate": {
+        "type": "object",
+        "required": [
+          "cle_idempotence",
+          "motif"
+        ],
+        "properties": {
+          "cle_idempotence": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "motif": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        }
+      },
+      "EmptyPrintRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "NetworkPrintJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "uuid",
+          "reference",
+          "user_id",
+          "destination",
+          "document_type",
+          "status",
+          "attempts",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "integer"
+          },
+          "destination": {
+            "enum": [
+              "caisse",
+              "cuisine"
+            ]
+          },
+          "document_type": {
+            "enum": [
+              "bon_cuisine",
+              "ticket_client",
+              "reglement_client",
+              "ticket_table",
+              "test"
+            ]
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "processing",
+              "sending",
+              "sent",
+              "failed",
+              "uncertain",
+              "obsolete",
+              "paused"
+            ]
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "original_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "motif": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sent_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       }

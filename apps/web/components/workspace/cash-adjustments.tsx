@@ -19,6 +19,7 @@ import {
   type CashBalance,
   type CashData,
   money,
+  paymentModeLabels,
   paymentModes,
 } from "@/lib/operations";
 
@@ -65,7 +66,7 @@ export function CashReconciliation({ balance }: { balance: CashBalance }) {
         <div className="mt-3 grid gap-2">
           {Object.entries(balance.modes).map(([mode, row]) => (
             <p key={mode}>
-              {paymentModes[mode] ?? mode} : {money(row.encaissements)}{" "}
+              {paymentModeLabels[mode] ?? mode} : {money(row.encaissements)}{" "}
               encaissés − {money(row.remboursements)} remboursés ={" "}
               {money(row.net)}
             </p>
@@ -134,6 +135,7 @@ export function CashOutflow({
               Catégorie
               <NativeSelect id="outflow-category" name="categorie">
                 <option value="achat">Achat / dépense</option>
+                <option value="transport">Transport</option>
                 <option value="retrait">Retrait / dépôt au coffre</option>
                 <option value="autre">Autre</option>
               </NativeSelect>
@@ -244,7 +246,7 @@ export function CashCorrectionsHistory({ cash }: { cash: CashData }) {
             <div key={row.id} className="rounded-lg border p-3 text-sm">
               <p className="font-medium">
                 #{row.id} · Commande #{row.order_id} · {money(row.montant)} ·{" "}
-                {paymentModes[row.mode] ?? row.mode}
+                {paymentModeLabels[row.mode] ?? row.mode}
               </p>
               <p className="my-1 whitespace-pre-wrap break-words">
                 {row.motif}
