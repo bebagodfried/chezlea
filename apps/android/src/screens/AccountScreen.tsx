@@ -117,8 +117,7 @@ export function AccountScreen({ navigation }: ScreenProps<'Account'>) {
         />
 
         <Text style={styles.footer}>
-          Chez Léa Serveur 1.0 · L’encaissement, les remboursements et les
-          annulations restent gérés depuis l’interface web.
+          Chez Léa Serveur 1.0
         </Text>
       </ScrollView>
     </AppScaffold>

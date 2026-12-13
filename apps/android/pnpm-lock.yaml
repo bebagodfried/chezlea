@@ -69,9 +69,15 @@ importers:
       '@react-native/babel-preset':
         specifier: 0.88.2
         version: 0.88.2(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1)
+      '@react-native/codegen':
+        specifier: 0.88.2
+        version: 0.88.2(@babel/core@7.29.17(supports-color@8.1.1))
       '@react-native/eslint-config':
         specifier: 0.88.2
         version: 0.88.2(eslint@8.57.1(supports-color@8.1.1))(jest@29.7.0(@types/node@22.20.7)(supports-color@8.1.1))(prettier@2.8.8)(supports-color@8.1.1)(typescript@6.0.3)
+      '@react-native/gradle-plugin':
+        specifier: 0.88.2
+        version: 0.88.2
       '@react-native/jest-preset':
         specifier: 0.88.2
         version: 0.88.2(@babel/core@7.29.17(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)

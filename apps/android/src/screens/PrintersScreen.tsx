@@ -350,10 +350,6 @@ export function PrintersScreen(_props: ScreenProps<'Printers'>) {
           title="Imprimantes"
           subtitle="Deux Epson TM-T20III en réseau local"
         />
-        <Banner
-          tone="info"
-          message="Envoi direct depuis la tablette vers l’imprimante (TCP 9100), sans navigateur ni relais Windows. Android peut demander l’accès aux appareils du réseau local : autorisez-le, sinon les impressions échoueront."
-        />
         {error ? <Banner tone="danger" message={error} /> : null}
 
         <PrinterForm

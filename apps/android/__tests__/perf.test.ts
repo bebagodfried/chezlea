@@ -53,7 +53,7 @@ function measure(label: string, iterations: number, work: () => void): number {
   const start = now();
   for (let index = 0; index < iterations; index += 1) work();
   const elapsed = now() - start;
-  // eslint-disable-next-line no-console
+   
   console.info(
     `[perf-bench] ${label}: ${(elapsed / iterations).toFixed(3)} ms/op (${iterations} ops)`,
   );

@@ -321,10 +321,6 @@ export function OrderDetailScreen({
                      Consigne : {order.commentaire}
                   </Text>
                ) : null}
-               <Text style={styles.warning}>
-                  L’espace serveur ne gère ni encaissement, ni remboursement, ni
-                  annulation.
-               </Text>
             </Card>
 
             <View style={styles.actions}>

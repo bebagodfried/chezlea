@@ -128,7 +128,7 @@ export function CartScreen({ navigation }: ScreenProps<'Cart'>) {
           isComplement ? 'Complément confirmé' : 'Commande confirmée',
           isComplement
             ? `Les articles ont été ajoutés à la commande #${outcome.orderId}. Les tickets d’impression sont traités séparément ; contrôlez le papier.`
-            : `Le serveur a confirmé la commande #${outcome.orderId}. Les tickets d’impression sont traités séparément ; contrôlez le papier.`,
+            : `Les articles ont été ajoutés à la commande #${outcome.orderId}. Les tickets d’impression sont traités séparément ; contrôlez le papier.`,
           [{ text: 'Compris' }],
         );
         return;
@@ -175,7 +175,7 @@ export function CartScreen({ navigation }: ScreenProps<'Cart'>) {
       .join('\n');
     Alert.alert(
       isComplement ? 'Envoyer le complément' : 'Valider la commande',
-      `${label}\n\n${lines}\n\nTotal : ${formatMoney(totalCentimes)}\n\nLe serveur vérifiera les prix et le stock.`,
+      `${label}\n\n${lines}\n\n---\n\nTotal : ${formatMoney(totalCentimes)}`,
       [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Envoyer', onPress: () => void submit() },
@@ -338,10 +338,6 @@ export function CartScreen({ navigation }: ScreenProps<'Cart'>) {
               <Text style={styles.totalValue}>{formatMoney(totalCentimes)}</Text>
             </View>
             <Divider />
-            <Text style={styles.legal}>
-              Le serveur vérifie les prix, le stock et le rôle avant de
-              confirmer. Le paiement se fait en caisse, jamais depuis cet écran.
-            </Text>
           </Card>
 
           <Button

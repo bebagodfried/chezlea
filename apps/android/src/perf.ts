@@ -29,6 +29,6 @@ export function markPerf(
         .map(([key, value]) => `${key}=${value}`)
         .join(' ')}`
     : '';
-  // eslint-disable-next-line no-console
+   
   console.info(`[perf] ${name} ${perfNow().toFixed(1)}ms${suffix}`);
 }

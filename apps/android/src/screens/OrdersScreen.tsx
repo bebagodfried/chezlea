@@ -320,8 +320,7 @@ export function OrdersScreen({ navigation }: ScreenProps<'Orders'>) {
               onPress={() => void syncNow()}
             />
             <Text style={styles.footerText}>
-              Les prix, le stock et les rôles sont vérifiés par le serveur. En
-              cas de doute, synchronisez avant de valider une commande.
+              Synchronisez avant de valider une commande.
             </Text>
           </View>
         }
