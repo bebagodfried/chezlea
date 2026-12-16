@@ -63,7 +63,6 @@
                             <tr>
                                 <td class="reference">{{ $item['article_id'] ?? (isset($item['order_item_id']) ? 'L'.$item['order_item_id'] : '—') }}</td>
                                 <td class="designation"><strong>{{ $item['quantity'] }} × {{ $item['designation'] }}</strong>
-                                    @if(!empty($item['description']))<br>{{ $item['description'] }}@endif
                                     @if(!empty($item['commentaire']))<br>{{ $item['commentaire'] }}@endif
                                 </td>
                                 <td>{{ $item['price'] }}</td><td>{{ $item['total'] }}</td>

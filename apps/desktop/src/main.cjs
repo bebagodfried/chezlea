@@ -9,6 +9,7 @@ const {
 	Menu,
 	dialog,
 	ipcMain,
+	net,
 	session,
 } = require("electron");
 const {
@@ -22,6 +23,8 @@ const { createTicketPrinter } = require("./printing.cjs");
 
 const settingsPage = path.join(__dirname, "settings.html");
 const settingsPageUrl = pathToFileURL(settingsPage).href;
+const loadingPage = path.join(__dirname, "loading.html");
+const loadingPageUrl = pathToFileURL(loadingPage).href;
 const icon = path.join(__dirname, "../assets/brand-logo.png");
 const contentsIds = new Set();
 const popupWindows = new Set();
@@ -31,6 +34,45 @@ let settingsWindow = null;
 let applicationSession = null;
 let connecting = false;
 let quitting = false;
+let connectToken = 0;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function isServerReachable(url, sessionInstance, timeoutMs = 5000) {
+	return new Promise((resolve) => {
+		let settled = false;
+		const finish = (value) => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(timer);
+			resolve(value);
+		};
+		const request = net.request({
+			method: "GET",
+			url,
+			session: sessionInstance,
+			useSessionCookies: false,
+		});
+		const timer = setTimeout(() => {
+			try {
+				request.abort();
+			} catch {}
+			finish(false);
+		}, timeoutMs);
+		request.on("response", (response) => {
+			response.on("data", () => {});
+			response.on("end", () => finish(true));
+			response.on("error", () => finish(true));
+		});
+		request.on("error", () => finish(false));
+		request.on("abort", () => finish(false));
+		try {
+			request.end();
+		} catch {
+			finish(false);
+		}
+	});
+}
 
 function webPreferences(partition, preload = "preload.cjs") {
 	return {
@@ -51,6 +93,7 @@ function configureContents(window, allowBlank = false) {
 	contentsIds.add(contents.id);
 	contents.once("destroyed", () => contentsIds.delete(contents.id));
 	const navigationAllowed = (url) =>
+		url === loadingPageUrl ||
 		(allowBlank && url === "about:blank") ||
 		isServerUrl(url, settings.serverUrl);
 	for (const eventName of [
@@ -153,11 +196,36 @@ function serverSession(serverUrl) {
 	return { partition, instance };
 }
 
+async function showLoading(window, status, detail) {
+	if (!window || window.isDestroyed()) return;
+	try {
+		if (window.webContents.getURL() !== loadingPageUrl) {
+			await window.loadFile(loadingPage);
+		}
+		if (window.isDestroyed()) return;
+		await window.webContents.executeJavaScript(
+			`window.chezleaLoading && window.chezleaLoading.setStatus(${JSON.stringify(status || "")}, ${JSON.stringify(detail || "")});`,
+			true,
+		);
+	} catch {
+		// Best-effort: retries continue even if the loader cannot be updated.
+	}
+}
+
+async function ensureLoading(window, status, detail) {
+	if (!window || window.isDestroyed()) return;
+	if (window.webContents.getURL() !== loadingPageUrl) {
+		await showLoading(window, status, detail);
+	}
+}
+
 async function connect() {
-	if (connecting || quitting || !settings.serverUrl) return;
+	if (quitting || !settings.serverUrl) return;
+	const token = ++connectToken;
+	const targetUrl = settings.serverUrl;
 	connecting = true;
 	try {
-		applicationSession = serverSession(settings.serverUrl);
+		applicationSession = serverSession(targetUrl);
 		if (!mainWindow || mainWindow.isDestroyed()) {
 			mainWindow = new BrowserWindow({
 				title: "Chez Léa",
@@ -167,31 +235,63 @@ async function connect() {
 				minWidth: 800,
 				minHeight: 600,
 				backgroundColor: "#f9f9fb",
+				show: false,
 				webPreferences: webPreferences(applicationSession.partition),
 			});
 			configureContents(mainWindow);
+			mainWindow.once("ready-to-show", () => {
+				if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
+			});
 			mainWindow.once("closed", () => {
 				mainWindow = null;
 				for (const popup of popupWindows) popup.close();
 			});
 		}
-		await mainWindow.loadURL(settings.serverUrl);
+
 		mainWindow.show();
-	} catch {
-		if (!mainWindow || mainWindow.isDestroyed() || quitting) return;
-		const { response } = await dialog.showMessageBox(mainWindow, {
-			type: "warning",
-			title: "Serveur indisponible",
-			message: "Impossible de joindre le serveur du restaurant.",
-			detail:
-				"Vérifiez le réseau, le démarrage du serveur et son certificat HTTPS. Vous pouvez modifier l’adresse dans les paramètres.",
-			buttons: ["Configurer", "Fermer"],
-			defaultId: 0,
-			cancelId: 1,
-		});
-		if (response === 0) openSettings();
+		await showLoading(
+			mainWindow,
+			"Vérification de la connexion",
+			"",
+		);
+
+		let attempt = 0;
+		while (!quitting && token === connectToken && settings.serverUrl === targetUrl) {
+			attempt += 1;
+			const reachable = await isServerReachable(targetUrl, applicationSession.instance);
+			if (quitting || token !== connectToken || settings.serverUrl !== targetUrl) return;
+			if (!mainWindow || mainWindow.isDestroyed()) return;
+			if (reachable) {
+				try {
+					await mainWindow.loadURL(targetUrl);
+					if (token !== connectToken || settings.serverUrl !== targetUrl || quitting) return;
+					mainWindow.show();
+					return;
+				} catch {
+					// Server responded to probe but page load failed; fall through to retry.
+				}
+			}
+			if (quitting || token !== connectToken || settings.serverUrl !== targetUrl) return;
+			if (!mainWindow || mainWindow.isDestroyed()) return;
+			const waitMs = Math.min(10000, 2000 + attempt * 500);
+			const seconds = Math.ceil(waitMs / 1000);
+			const message = `Serveur indisponible. Nouvelle tentative dans ${seconds} s… (essai ${attempt})`;
+			if (mainWindow.webContents.getURL() === loadingPageUrl) {
+				try {
+					await mainWindow.webContents.executeJavaScript(
+						`window.chezleaLoading && window.chezleaLoading.setStatus(${JSON.stringify(message)}, "");`,
+						true,
+					);
+				} catch {
+					await showLoading(mainWindow, message, "");
+				}
+			} else {
+				await showLoading(mainWindow, message, "");
+			}
+			await sleep(waitMs);
+		}
 	} finally {
-		connecting = false;
+		if (token === connectToken) connecting = false;
 	}
 }
 
@@ -238,6 +338,11 @@ function installMenu() {
 }
 
 app.setName("Chez Léa");
+// Avoid GPU driver crashes observed on some Windows workstations when resizing/maximizing.
+// Set CHEZLEA_DISABLE_GPU=0 to re-enable hardware acceleration if needed.
+if (process.env.CHEZLEA_DISABLE_GPU !== "0") {
+	app.disableHardwareAcceleration();
+}
 if (!app.requestSingleInstanceLock()) {
 	app.quit();
 } else {
@@ -295,8 +400,6 @@ if (!app.requestSingleInstanceLock()) {
 							);
 						}
 					}
-					if (connecting)
-						throw new Error("Connexion en cours. Réessayez dans un instant.");
 					// Never change a session underneath an open transaction or a pending print.
 					if (next.serverUrl !== settings.serverUrl && mainWindow) {
 						const { response } = await dialog.showMessageBox(settingsWindow, {
@@ -320,19 +423,15 @@ if (!app.requestSingleInstanceLock()) {
 						for (const popup of popupWindows) popup.destroy();
 						mainWindow.destroy();
 					}
-					// Keep the settings window open until a main window exists.
-					if (
+					// Start (or restart) connection. The loader retries until the server is ready.
+					const needsConnect =
 						!mainWindow ||
-						!isServerUrl(mainWindow.webContents.getURL(), settings.serverUrl)
-					)
-						await connect();
-					if (
-						mainWindow &&
-						!mainWindow.isDestroyed() &&
-						isServerUrl(mainWindow.webContents.getURL(), settings.serverUrl)
-					) {
-						settingsWindow?.close();
+						mainWindow.isDestroyed() ||
+						!isServerUrl(mainWindow.webContents.getURL(), settings.serverUrl);
+					if (needsConnect) {
+						void connect();
 					}
+					settingsWindow?.close();
 					return { ok: true };
 				} catch (error) {
 					return {
@@ -346,10 +445,14 @@ if (!app.requestSingleInstanceLock()) {
 			if (settings.serverUrl) await connect();
 			else openSettings();
 		})
-		.catch(() => {
+		.catch((error) => {
+			const detail =
+				error && typeof error.message === "string" && error.message
+					? `\n\nDétail : ${error.message}`
+					: "";
 			dialog.showErrorBox(
 				"Chez Léa",
-				"Impossible de démarrer l’application. Relancez Chez Léa.",
+				`Impossible de démarrer l’application. Relancez Chez Léa.${detail}`,
 			);
 			app.quit();
 		});

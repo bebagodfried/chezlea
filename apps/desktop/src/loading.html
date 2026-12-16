@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self';">
+  <title>Chez Léa — Connexion</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: #000;
+      color: #f5f5f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow: hidden;
+    }
+    .wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 28px;
+      width: min(460px, 100%);
+    }
+    .logo {
+      width: min(160px, 38vw);
+      height: auto;
+      display: block;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .pulse {
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.985); }
+    }
+    .meta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      min-height: 56px;
+    }
+    .label {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .status {
+      margin: 0;
+      min-height: 20px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.48);
+      max-width: 360px;
+    }
+    .dots::after {
+      content: "";
+      display: inline-block;
+      width: 1.2em;
+      text-align: left;
+      animation: dots 1.4s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0%   { content: ""; }
+      25%  { content: "."; }
+      50%  { content: ".."; }
+      75%  { content: "..."; }
+      100% { content: ""; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pulse { animation: none; opacity: 0.85; }
+      .dots::after { animation: none; content: "..."; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap" role="status" aria-live="polite" aria-label="Connexion au serveur">
+    <img class="logo pulse" src="../assets/brand-logo.png" alt="Chez Léa" width="160" height="160">
+    <div class="meta">
+      <p class="label"><span id="label">Connexion au serveur</span><span class="dots" aria-hidden="true"></span></p>
+      <p class="status" id="status">Vérification de la connexion</p>
+    </div>
+  </main>
+  <script>
+    window.chezleaLoading = {
+      setStatus: function (message, detail) {
+        var status = document.getElementById('status');
+        var label = document.getElementById('label');
+        if (typeof message === 'string' && message) {
+          var lower = message.toLowerCase();
+          if (lower.indexOf('indisponible') !== -1 || lower.indexOf('nouvelle tentative') !== -1) {
+            if (label) label.textContent = 'En attente du serveur';
+            if (status) status.textContent = message;
+            return;
+          }
+          if (status) status.textContent = message;
+        }
+        if (typeof detail === 'string' && detail && status && status.textContent === '') {
+          status.textContent = detail;
+        }
+      }
+    };
+  </script>
+</body>
+</html>

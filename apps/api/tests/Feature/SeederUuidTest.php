@@ -54,6 +54,41 @@ it('seeds the printed menu with its prices and updates matching articles idempot
         ->and($fish->fresh()->price)->toBe(10000);
 });
 
+it('keeps Hall and VIP prices as separate articles and migrates legacy drink families', function (): void {
+    $this->seed([Database\Seeders\FamilySeeder::class, Database\Seeders\ArticleSeeder::class]);
+
+    $softDrinkFamily = Familly::query()->where('name', 'sodas en canette')->firstOrFail();
+    expect(Article::query()->where('name', 'Coca')->where('familly_id', $softDrinkFamily->id)->value('price'))->toBe(500)
+        ->and(Article::query()->where('name', 'Coca - VIP')->where('familly_id', $softDrinkFamily->id)->value('price'))->toBe(1000);
+
+    $beerFamily = Familly::query()->where('name', 'bières en canette')->firstOrFail();
+    expect(Article::query()->where('name', 'Pils')->where('familly_id', $beerFamily->id)->value('price'))->toBe(700)
+        ->and(Article::query()->where('name', 'Pils - VIP')->where('familly_id', $beerFamily->id)->value('price'))->toBe(1000);
+
+    $pizzaFamily = Familly::query()->where('name', 'pizza')->firstOrFail();
+    expect(Article::query()->where('name', 'MARGUERITA')->where('familly_id', $pizzaFamily->id)->value('price'))->toBe(3500)
+        ->and(Article::query()->where('name', 'MARGUERITA - VIP')->where('familly_id', $pizzaFamily->id)->value('price'))->toBe(4500);
+
+    $liquorFamily = Familly::query()->where('name', 'liqueurs')->firstOrFail();
+    expect(Article::query()->where('name', 'Aperol - VIP')->where('familly_id', $liquorFamily->id)->value('price'))->toBe(4000)
+        ->and(Article::query()->where('name', 'Aperol')->where('familly_id', $liquorFamily->id)->exists())->toBeFalse();
+
+    $legacyFamily = Familly::query()->create(['name' => 'sucreries cannette', 'description' => 'Ancienne famille']);
+    $legacyDrink  = Article::query()->create([
+        'name'       => 'Coktail',
+        'price'      => 1,
+        'familly_id' => $legacyFamily->id,
+    ]);
+
+    $this->seed(Database\Seeders\FamilySeeder::class);
+    $this->seed(Database\Seeders\ArticleSeeder::class);
+
+    expect(Familly::query()->where('name', 'sucreries cannette')->exists())->toBeFalse()
+        ->and($legacyDrink->fresh()->active)->toBeFalse()
+        ->and(Article::query()->where('name', 'Cocktail')->where('familly_id', $softDrinkFamily->id)->value('price'))->toBe(500)
+        ->and($legacyDrink->fresh()->familly->name)->toBe('sodas en canette');
+});
+
 it('seeds PostgreSQL with model events disabled and required UUID columns populated', function (): void {
     $database      = 'chezlea_seed_test_' . str_replace('-', '', (string) Str::uuid());
     $configuration = [...config('database.connections.pgsql'), 'url' => null, 'database' => 'postgres'];
