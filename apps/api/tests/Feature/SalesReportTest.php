@@ -93,6 +93,46 @@ it('denies ordinary users and allows cashiers', function (): void {
     $this->getJson('/api/v1/reports/sales')->assertOk();
 });
 
+it('scopes cashiers to their own operations and lets admins view each cashier', function (): void {
+    Role::findOrCreate('caissier', 'web');
+    $cashier = User::factory()->create(['username' => 'cashier-a']);
+    $cashier->assignRole('caissier');
+    $otherCashier = User::factory()->create(['username' => 'cashier-b']);
+    $otherCashier->assignRole('caissier');
+    app(App\Services\CaisseService::class)->ouvrir($cashier->id, '0.00', now()->toDateString());
+    app(App\Services\CaisseService::class)->ouvrir($otherCashier->id, '0.00', now()->toDateString());
+
+    $orderByCashier = reportOrder($this->server, $this->article, quantity: 1, price: 1000, date: '2026-12-02 12:00:00');
+    $orderByOther   = reportOrder($this->server, $this->article, quantity: 1, price: 2000, date: '2026-12-02 12:00:00');
+    $sessionA = SessionCaisse::query()->where('user_id', $cashier->id)->whereNull('cloturee_le')->latest('id')->firstOrFail();
+    $sessionB = SessionCaisse::query()->where('user_id', $otherCashier->id)->whereNull('cloturee_le')->latest('id')->firstOrFail();
+    Paiement::query()->create(['order_id' => $orderByCashier->id, 'session_caisse_id' => $sessionA->id, 'user_id' => $cashier->id, 'montant' => '1000.00', 'mode' => 'especes', 'nature' => 'encaissement', 'encaisse_le' => '2026-12-02 12:00:00']);
+    Paiement::query()->create(['order_id' => $orderByOther->id, 'session_caisse_id' => $sessionB->id, 'user_id' => $otherCashier->id, 'montant' => '2000.00', 'mode' => 'especes', 'nature' => 'encaissement', 'encaisse_le' => '2026-12-02 12:00:00']);
+
+    Sanctum::actingAs($cashier, ['api:access']);
+    $this->getJson('/api/v1/reports/sales?start_date=2026-12-01&end_date=2026-12-05')
+        ->assertOk()
+        ->assertJsonPath('filters.cashier_id', $cashier->id)
+        ->assertJsonPath('filters.server_id', null)
+        ->assertJsonPath('summary.collected', '1000.00')
+        ->assertJsonPath('summary.net_collected', '1000.00');
+
+    $this->getJson('/api/v1/reports/sales?start_date=2026-12-01&end_date=2026-12-05&cashier_id=' . $otherCashier->id)
+        ->assertOk()
+        ->assertJsonPath('filters.cashier_id', $cashier->id)
+        ->assertJsonPath('summary.collected', '1000.00');
+
+    Sanctum::actingAs($this->admin, ['api:access']);
+    $this->getJson('/api/v1/reports/sales?start_date=2026-12-01&end_date=2026-12-05&cashier_id=' . $cashier->id)
+        ->assertOk()
+        ->assertJsonPath('filters.cashier_id', $cashier->id)
+        ->assertJsonPath('summary.collected', '1000.00');
+    $this->getJson('/api/v1/reports/sales?start_date=2026-12-01&end_date=2026-12-05&cashier_id=' . $otherCashier->id)
+        ->assertOk()
+        ->assertJsonPath('filters.cashier_id', $otherCashier->id)
+        ->assertJsonPath('summary.collected', '2000.00');
+});
+
 it('requires an authenticated access token', function (): void {
     Sanctum::actingAs($this->admin, ['api:refresh']);
     $this->getJson('/api/v1/reports/sales')->assertForbidden();

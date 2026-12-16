@@ -53,6 +53,7 @@ export function CashClient({
   const printRequest = useRef<ReturnType<typeof prepareReceiptPrint> | null>(
     null,
   );
+  const closeReportWindow = useRef<Window | null>(null);
   const [printUnavailable, setPrintUnavailable] = useState(false);
   const [change, setChange] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
@@ -156,7 +157,24 @@ export function CashClient({
                 <OperationForm
                   kind="close"
                   label="Confirmer la clôture"
-                  onSuccess={() => setClosing(false)}
+                  onStart={() => {
+                    closeReportWindow.current = window.open("", "_blank");
+                  }}
+                  onFailure={() => {
+                    try { closeReportWindow.current?.close(); } catch {}
+                    closeReportWindow.current = null;
+                  }}
+                  onSuccess={() => {
+                    const target = closeReportWindow.current;
+                    closeReportWindow.current = null;
+                    const url = `/caisse/rapport/${current.id}`;
+                    if (target && !target.closed) {
+                      try { target.opener = null; target.location.assign(url); } catch { window.open(url, "_blank", "noopener,noreferrer"); }
+                    } else {
+                      window.open(url, "_blank", "noopener,noreferrer");
+                    }
+                    setClosing(false);
+                  }}
                 >
                   <input type="hidden" name="id" value={current.id} />
                   <label htmlFor="montant_compte" className="grid gap-2">
@@ -421,6 +439,18 @@ export function CashClient({
                   </td>
                   <td className="p-3">
                     {s.cloturee_le ? "Clôturée" : "Ouverte"}
+                    {s.cloturee_le && (
+                      <div className="pt-1">
+                        <a
+                          href={`/caisse/rapport/${s.id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block rounded-md border px-2 py-1 text-xs font-medium hover:bg-muted"
+                        >
+                          Rapport
+                        </a>
+                      </div>
+                    )}
                     {s.bilan_cloture && (
                       <details className="mt-2">
                         <summary className="cursor-pointer underline">

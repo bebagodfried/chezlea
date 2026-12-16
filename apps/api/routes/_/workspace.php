@@ -64,6 +64,7 @@ Route::middleware(['auth:sanctum', 'abilities:api:access', App\Http\Middleware\E
     Route::get('caisse', [CaisseController::class, 'index'])->middleware('can:cash.view');
     Route::post('caisse/ouvrir', [CaisseController::class, 'open'])->middleware([App\Http\Middleware\EnsureCashOperator::class, 'can:cash.manage']);
     Route::post('caisse/{session}/cloturer', [CaisseController::class, 'close'])->middleware([App\Http\Middleware\EnsureCashOperator::class, 'can:cash.manage']);
+    Route::get('caisse/{session}/rapport', [CaisseController::class, 'report'])->middleware('can:cash.view');
     Route::post('encaissements', [CaisseController::class, 'store'])->middleware([App\Http\Middleware\EnsureCashOperator::class, 'can:cash.manage']);
     Route::get('encaissements/{encaissement}/recu', [CaisseController::class, 'receipt'])->middleware([App\Http\Middleware\EnsureCashOperator::class, 'can:cash.manage']);
 });

@@ -87,10 +87,12 @@ export function SalesClient({
   report,
   query,
   error,
+  lockedServerName,
 }: {
   report: SalesReport | null;
   query: Record<string, string>;
   error?: string;
+  lockedServerName?: string | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -110,6 +112,7 @@ export function SalesClient({
   );
   const [orderType, setOrderType] = useState(query.order_type || "");
   const [server, setServer] = useState(query.server_id || "");
+  const [cashier, setCashier] = useState(query.cashier_id || "");
   function navigate(next: Record<string, string>) {
     startTransition(() =>
       router.push(`/sales?${new URLSearchParams(next)}`, { scroll: false }),
@@ -162,6 +165,8 @@ export function SalesClient({
       });
       if (report.filters.server_id)
         params.set("server_id", String(report.filters.server_id));
+      if (report.filters.cashier_id)
+        params.set("cashier_id", String(report.filters.cashier_id));
       if (report.filters.order_type)
         params.set("order_type", report.filters.order_type);
       const response = await fetch(`/sales/export?${params}`);
@@ -234,6 +239,7 @@ export function SalesClient({
               event.preventDefault();
               const next: Record<string, string> = { view, period };
               if (server) next.server_id = server;
+              if (cashier) next.cashier_id = cashier;
               if (orderType) next.order_type = orderType;
               if (period === "custom") {
                 next.start_date = start;
@@ -286,6 +292,7 @@ export function SalesClient({
                 id="sales-server"
                 value={server}
                 onChange={(event) => setServer(event.target.value)}
+                disabled={!!lockedServerName}
               >
                 <option value="">Tous les serveurs</option>
                 {report?.server_options.map((option) => (
@@ -294,6 +301,28 @@ export function SalesClient({
                   </option>
                 ))}
               </NativeSelect>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="sales-cashier">Caissier</Label>
+              {lockedServerName ? (
+                <>
+                  <Input id="sales-cashier" className="h-10" value={lockedServerName} disabled readOnly />
+                  <p className="text-xs text-muted-foreground">Rapport limité à vos opérations.</p>
+                </>
+              ) : (
+                <NativeSelect
+                  id="sales-cashier"
+                  value={cashier}
+                  onChange={(event) => setCashier(event.target.value)}
+                >
+                  <option value="">Tous les caissiers</option>
+                  {(report?.cashier_options ?? []).map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.name}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
             </div>
             <div className="grid gap-2">
               <Label htmlFor="sales-order-type">Type de commande</Label>

@@ -116,6 +116,63 @@ class NetworkPrintDocument
 
             return [['key' => 'receipt:' . $payment->id, 'type' => 'reglement_client', 'destination' => 'caisse', 'content' => $this->content($lines), 'layout' => $layout->snapshot(), 'guard' => []]];
         }
+        if ($data['type'] === 'cash_report') {
+            $session = \App\Models\SessionCaisse::findOrFail($data['id']);
+            abort_unless($actor->hasRole('admin') || $actor->hasRole('superviseur') || ((int) $session->user_id === (int) $actor->id && $actor->canOperateCash()), 403);
+            $cashier = \App\Models\User::find($session->user_id);
+            $motif = \App\Models\EvenementAudit::query()->where('action', 'caisse.cloturee')->where('objet_type', 'session_caisse')->where('objet_uuid', $session->uuid)->latest('id')->value('motif');
+            $encaissements = \App\Models\Encaissement::query()->where('session_caisse_id', $session->id)->orderBy('encaisse_le')->orderBy('id')->get();
+            $decaissements = \App\Models\Decaissement::query()->where('session_caisse_id', $session->id)->orderBy('survenu_le')->orderBy('id')->get();
+            $remboursements = \App\Models\Remboursement::query()->where('session_caisse_id', $session->id)->orderBy('encaisse_le')->orderBy('id')->get();
+            $bilan = $session->bilan_cloture ?: app(CaisseService::class)->bilan($session);
+            $layout = new ThermalTicketLayout('RAPPORT DE CAISSE');
+            $lines = ['CHEZ LÉA', 'RAPPORT DE CAISSE', 'Session #' . $session->id, 'Caissier : ' . ($cashier?->username ?? '-')];
+            $layout->text('Session #' . $session->id, 'normal', true)
+                ->text('Caissier : ' . ($cashier?->username ?? '-'), 'small')
+                ->text('Date op. : ' . ($session->date_operationnelle?->format('d/m/Y') ?? '-'), 'small')
+                ->text('Ouverture : ' . ($session->ouverte_le?->format('d/m/Y H:i') ?? '-'), 'small')
+                ->text('Clôture : ' . ($session->cloturee_le?->format('d/m/Y H:i') ?? 'EN COURS'), 'small')
+                ->rule()->columns('Fond initial', ThermalTicketLayout::money((string) $session->fond_initial), false, 'small');
+            $lines[] = 'Ouverture : ' . ($session->ouverte_le?->format('d/m/Y H:i') ?? '-');
+            $lines[] = 'Clôture : ' . ($session->cloturee_le?->format('d/m/Y H:i') ?? 'EN COURS');
+            $lines[] = 'Fond initial : ' . $session->fond_initial . ' FCFA';
+            $layout->text('ENCAISSEMENTS', 'heading', true, 'left')->rule();
+            $lines[] = '--- ENCAISSEMENTS ---';
+            foreach ($encaissements as $e) {
+                $lines[] = $e->encaisse_le?->format('H:i') . ' #' . $e->id . ' ' . \App\Support\PaymentMode::label($e->mode) . ' ' . $e->montant . ' FCFA';
+                $layout->text(($e->encaisse_le?->format('H:i') ?? '') . ' #' . $e->id . ' ' . \App\Support\PaymentMode::label((string) $e->mode), 'small')
+                    ->columns('Montant', ThermalTicketLayout::money((string) $e->montant), false, 'small');
+            }
+            if ($encaissements->isEmpty()) { $layout->text('Aucun encaissement', 'small'); $lines[] = 'Aucun encaissement'; }
+            $layout->rule()->text('DÉCAISSEMENTS', 'heading', true, 'left')->rule();
+            $lines[] = '--- DÉCAISSEMENTS ---';
+            foreach ($decaissements as $d) {
+                $lines[] = $d->survenu_le?->format('H:i') . ' ' . ($d->motif ?? '-') . ' ' . $d->montant . ' FCFA';
+                $layout->text(($d->survenu_le?->format('H:i') ?? '') . ' ' . ($d->motif ?? '-'), 'small')
+                    ->columns('Montant', ThermalTicketLayout::money((string) $d->montant), false, 'small');
+            }
+            if ($decaissements->isEmpty()) { $layout->text('Aucun décaissement', 'small'); $lines[] = 'Aucun décaissement'; }
+            $layout->rule()->text('REMBOURSEMENTS', 'heading', true, 'left')->rule();
+            $lines[] = '--- REMBOURSEMENTS ---';
+            foreach ($remboursements as $r) {
+                $lines[] = $r->encaisse_le?->format('H:i') . ' ' . ($r->motif ?? '-') . ' ' . $r->montant . ' FCFA';
+                $layout->text(($r->encaisse_le?->format('H:i') ?? '') . ' ' . ($r->motif ?? '-'), 'small')
+                    ->columns('Montant', ThermalTicketLayout::money((string) $r->montant), false, 'small');
+            }
+            if ($remboursements->isEmpty()) { $layout->text('Aucun remboursement', 'small'); $lines[] = 'Aucun remboursement'; }
+            $layout->rule()->text('BILAN', 'heading', true, 'left');
+            foreach (['encaissements_especes' => 'Encaissements espèces', 'remboursements_especes' => 'Remboursements espèces', 'decaissements' => 'Décaissements', 'attendu' => 'Espèces attendues'] as $key => $label) {
+                $value = (string) ($bilan[$key] ?? '0.00');
+                $lines[] = $label . ' : ' . $value . ' FCFA';
+                $layout->columns($label, ThermalTicketLayout::money($value), $key === 'attendu', 'small');
+            }
+            $layout->columns('Montant compté', ThermalTicketLayout::money((string) ($session->montant_compte ?? '0.00')), false, 'small')
+                ->columns('Écart', ThermalTicketLayout::money((string) ($session->ecart ?? '0.00')), true, 'small');
+            $lines[] = 'Compté : ' . ($session->montant_compte ?? '-') . ' — Écart : ' . ($session->ecart ?? '-');
+            if ($motif) { $layout->text('Motif écart : ' . $motif, 'small'); $lines[] = 'Motif écart : ' . $motif; }
+            $layout->rule()->text('Fin de rapport', 'small', false, 'center');
+            return [['key' => 'cash-report:' . $session->id, 'type' => 'rapport_caisse', 'destination' => 'caisse', 'content' => $this->content($lines), 'layout' => $layout->snapshot(), 'guard' => []]];
+        }
         abort_unless($actor->canTakeOrders(), 403);
         $orders = Order::with(['orderItems.article', 'table', 'server'])->whereIn('id', $data['order_ids'])->orderBy('id')->get();
         abort_unless($orders->count() === count($data['order_ids']), 404);
