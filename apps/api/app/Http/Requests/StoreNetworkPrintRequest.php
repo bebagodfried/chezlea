@@ -10,13 +10,18 @@ class StoreNetworkPrintRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->canTakeOrders() || $this->user()?->canOperateCash();
+        $user = $this->user();
+        if ($this->input('type') === 'cash_report') {
+            return (bool) ($user?->hasAnyRole(['admin', 'superviseur']) || $user?->canOperateCash());
+        }
+
+        return (bool) ($user?->canTakeOrders() || $user?->canOperateCash());
     }
 
     public function rules(): array
     {
         return [
-            'type'        => ['required', 'in:preparation,receipt,table'],
+            'type'        => ['required', 'in:preparation,receipt,table,cash_report'],
             'id'          => ['required_unless:type,table', 'integer', 'min:1'],
             'key'         => ['required_if:type,preparation', 'uuid'],
             'order_ids'   => ['required_if:type,table', 'array', 'min:1', 'max:50'],
