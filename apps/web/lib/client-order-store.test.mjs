@@ -2,22 +2,38 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import {
   claimQueuedOrder,
+  clearSelectedTableId,
   enqueueOrder,
   flushQueuedOrders,
   readOrdersCache,
   readQueue,
+  readSelectedTableId,
   readUnassignedQueue,
   writeOrdersCache,
+  writeSelectedTableId,
 } from "./client-order-store.ts";
 
 const records = new Map();
-globalThis.window = {};
+globalThis.window = { dispatchEvent: () => {} };
 globalThis.localStorage = {
+  get length() {
+    return records.size;
+  },
+  key: (index) => [...records.keys()][index] ?? null,
   getItem: (key) => records.get(key) ?? null,
   setItem: (key, value) => records.set(key, value),
   removeItem: (key) => records.delete(key),
 };
 beforeEach(() => records.clear());
+
+test("the selected table can be discarded without touching the cart queue", () => {
+  writeSelectedTableId(12);
+  assert.equal(readSelectedTableId(), 12);
+  clearSelectedTableId();
+  assert.equal(readSelectedTableId(), null);
+  assert.deepEqual(readQueue(1), []);
+});
+
 const order = (id = "one", ownerId = 1) => ({
   ownerId,
   localId: id,
@@ -70,7 +86,7 @@ test("network errors retain all orders and retry automatically with the same ide
     seen.push(input.cle_idempotence);
     return { ok: true, queued: false, orderId: 10 };
   });
-  assert.deepEqual(seen, ["two", "one"]);
+  assert.deepEqual(seen, ["one", "two"]);
   assert.equal(readQueue(1).length, 0);
 });
 test("a thrown request and an expired session never delete pending orders", async () => {

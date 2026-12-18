@@ -26,6 +26,7 @@ export type Article = {
 
 export type Table = {
   active: boolean;
+  available: boolean;
   id: number;
   label: string;
   description: string | null;
@@ -123,7 +124,9 @@ export async function getCatalog(sellableOnly = false): Promise<CatalogData> {
   ]);
 
   return {
-    tables: (tables ?? []).filter((t) => !sellableOnly || t.active),
+    tables: (tables ?? []).filter(
+      (t) => !sellableOnly || (t.active && t.available !== false),
+    ),
     families: (families ?? []).filter((f) => !sellableOnly || f.active),
     articles: articles ?? [],
   };

@@ -119,6 +119,28 @@ test("business rejections remain visible and are not automatically retried", asy
   await syncPending(store, 7, send, true);
   assert.equal(calls, 2);
 });
+test("an occupied table drops its queued request instead of keeping it for retry", async () => {
+  const store = createOfflineStore(memory());
+  store.enqueue(order());
+  let calls = 0;
+  const result = await syncPending(store, 7, async () => {
+    calls++;
+    return {
+      ok: false,
+      reason: "table_unavailable",
+      message: "Cette table est déjà occupée.",
+    };
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.offline, false);
+  assert.deepEqual(store.pending(7), []);
+  await syncPending(store, 7, async () => {
+    calls++;
+    return { ok: true, queued: false, orderId: 43 };
+  });
+  assert.equal(calls, 1);
+});
+
 test("authentication failures stop a flush and never touch another owner's queue", async () => {
   const store = createOfflineStore(memory());
   store.enqueue(order());

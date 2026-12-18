@@ -13,6 +13,7 @@ import type { ScreenProps } from '../navigation/types';
 import { useCart } from '../cart/CartProvider';
 import { useCatalogData } from '../data/remote';
 import type { RestaurantTable } from '../types';
+import { isTableAvailableForOrder } from '../utils';
 import { AppScaffold, PageHeading } from '../components/AppChrome';
 import { AddTableModal } from '../components/AddTableModal';
 import { Button, EmptyState, LoadingBlock } from '../components/ui';
@@ -102,32 +103,44 @@ export function TablesScreen({ navigation, route }: ScreenProps<'Tables'>) {
             }
           />
         }
-        renderItem={({ item: table }) => (
-          <Pressable
-            onPress={() => void startOrder(table)}
-            accessibilityRole="button"
-            accessibilityLabel={`Passer commande pour ${table.label}`}
-            style={({ pressed }) => [
-              styles.tableCard,
-              pressed ? styles.pressed : null,
-            ]}
-          >
-            <View style={styles.tableIcon}>
-              <Utensils size={20} color={colors.brand} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.tableLabel}>{table.label}</Text>
-              {table.description ? (
-                <Text style={styles.tableDescription} numberOfLines={2}>
-                  {table.description}
-                </Text>
-              ) : (
-                <Text style={styles.tableMeta}>Disponible</Text>
-              )}
-            </View>
-            <ArrowRight size={18} color={colors.muted} />
-          </Pressable>
-        )}
+        renderItem={({ item: table }) => {
+          const available = isTableAvailableForOrder(table);
+          return (
+            <Pressable
+              onPress={() => {
+                if (available) void startOrder(table);
+              }}
+              disabled={!available}
+              accessibilityRole="button"
+              accessibilityLabel={`Passer commande pour ${table.label}`}
+              accessibilityState={{ disabled: !available }}
+              style={({ pressed }) => [
+                styles.tableCard,
+                pressed && available ? styles.pressed : null,
+                !available ? styles.unavailable : null,
+              ]}
+            >
+              <View style={styles.tableIcon}>
+                <Utensils size={20} color={colors.brand} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.tableLabel}>{table.label}</Text>
+                {!available ? (
+                  <Text style={styles.unavailableLabel}>
+                    {table.active === false ? 'Désactivée' : 'Occupée'}
+                  </Text>
+                ) : table.description ? (
+                  <Text style={styles.tableDescription} numberOfLines={2}>
+                    {table.description}
+                  </Text>
+                ) : (
+                  <Text style={styles.tableMeta}>Disponible</Text>
+                )}
+              </View>
+              <ArrowRight size={18} color={colors.muted} />
+            </Pressable>
+          );
+        }}
       />
       <AddTableModal
         visible={addVisible}
@@ -189,6 +202,12 @@ const styles = StyleSheet.create({
   },
   tableMeta: {
     color: colors.muted,
+    fontSize: fontSize.xs,
+    marginTop: 2,
+  },
+  unavailable: { opacity: 0.55 },
+  unavailableLabel: {
+    color: colors.danger,
     fontSize: fontSize.xs,
     marginTop: 2,
   },

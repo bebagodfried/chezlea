@@ -50,7 +50,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
         message="Cette commande est terminée. Créez une nouvelle commande."
       />
     );
-  const catalog = await getCatalog(true);
+  const catalog = await getCatalog();
   return (
     <CreateOrderClient
       key={`${session.user.id}-${id}`}

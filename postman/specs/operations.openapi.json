@@ -4253,6 +4253,11 @@
           "active": {
             "type": "boolean",
             "default": true
+          },
+          "available": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Disponible pour une nouvelle commande : active et aucune commande en attente de règlement."
           }
         }
       },

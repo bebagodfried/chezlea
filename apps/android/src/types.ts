@@ -70,6 +70,7 @@ export type RestaurantTable = {
   label: string;
   description: string | null;
   active: boolean;
+  available: boolean;
 };
 
 export type OrderItem = {

@@ -44,7 +44,8 @@ it('blocks new lines in inactive families but preserves accepted retries and his
     $this->putJson('/api/v1/families/' . $this->family->id, ['name' => 'boisson', 'active' => false])->assertOk();
     $this->getJson('/api/v1/articles?active=1')->assertOk()->assertJsonCount(0);
     $this->getJson('/api/v1/articles')->assertOk()->assertJsonCount(1);
-    postOrderAsServer('/api/v1/orders', [...$this->orderPayload, 'cle_idempotence' => (string) Str::uuid()], $this->orderServer)->assertUnprocessable()->assertJsonValidationErrors('items');
+    $otherTable = Table::query()->create(['label' => 'Comptoir']);
+    postOrderAsServer('/api/v1/orders', [...$this->orderPayload, 'table_id' => $otherTable->id, 'cle_idempotence' => (string) Str::uuid()], $this->orderServer)->assertUnprocessable()->assertJsonValidationErrors('items');
     postOrderAsServer('/api/v1/orders/' . $id . '/complements', ['cle_idempotence' => (string) Str::uuid(), 'items' => $this->orderPayload['items']], $this->orderServer)->assertUnprocessable();
     postOrderAsServer('/api/v1/orders', $this->orderPayload, $this->orderServer)->assertSuccessful()->assertJsonPath('id', $id);
     $this->getJson('/api/v1/orders/' . $id)->assertOk();
@@ -64,7 +65,9 @@ it('renames and disables tables while retaining their identity and existing orde
     postOrderAsServer('/api/v1/orders/' . $id . '/complements', ['cle_idempotence' => (string) Str::uuid(), 'items' => $this->orderPayload['items']], $this->orderServer)->assertSuccessful();
     $this->getJson('/api/v1/tables')->assertOk()->assertJsonCount(1);
     $this->assertDatabaseHas('evenements_audit', ['action' => 'table.modifiee', 'objet_uuid' => $uuid]);
-    $this->putJson('/api/v1/tables/' . $this->table->id, ['label' => 'Terrasse 1', 'active' => true])->assertOk();
+    $this->putJson('/api/v1/tables/' . $this->table->id, ['label' => 'Terrasse 1', 'active' => true])->assertOk()->assertJsonPath('available', false);
+    postOrderAsServer('/api/v1/orders', [...$this->orderPayload, 'cle_idempotence' => (string) Str::uuid()], $this->orderServer)->assertUnprocessable()->assertJsonValidationErrors('table_id');
+    Order::query()->findOrFail($id)->update(['status' => 'paid']);
     postOrderAsServer('/api/v1/orders', [...$this->orderPayload, 'cle_idempotence' => (string) Str::uuid()], $this->orderServer)->assertCreated();
 });
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -10,6 +10,7 @@ import {
 import { useActiveAuth } from '../auth/AuthProvider';
 import { addTable } from '../api/endpoints';
 import type { RestaurantTable } from '../types';
+import { isTableAvailableForOrder } from '../utils';
 import { Badge, Button, Divider, Field } from './ui';
 import { colors, fontSize, radius, spacing } from '../theme';
 
@@ -40,6 +41,17 @@ export function TablePicker({
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const selectableTables = allowEdit
+    ? tables.filter(isTableAvailableForOrder)
+    : tables.filter((table) => table.id === selectedTableId);
+
+  useEffect(() => {
+    if (!allowEdit || selectedTableId === null) return;
+    const selected = tables.find((table) => table.id === selectedTableId);
+    if (selected && !isTableAvailableForOrder(selected)) {
+      onSelectTable(null);
+    }
+  }, [allowEdit, onSelectTable, selectedTableId, tables]);
 
   const createTable = async () => {
     setError(null);
@@ -121,8 +133,8 @@ export function TablePicker({
 
           <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
             {type === 'sur_place' ? (
-              tables.length ? (
-                tables.map((table) => {
+              selectableTables.length ? (
+                selectableTables.map((table) => {
                   const selected = table.id === selectedTableId;
                   return (
                     <Pressable
@@ -152,8 +164,8 @@ export function TablePicker({
                 })
               ) : (
                 <Text style={styles.meta}>
-                  Aucune table active. Ajoutez-la ci-dessous ou synchronisez la
-                  carte.
+                  Aucune table disponible. Ajoutez-la ci-dessous ou
+                  synchronisez la carte.
                 </Text>
               )
             ) : (

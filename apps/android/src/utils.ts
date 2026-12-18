@@ -130,6 +130,15 @@ export function todayLabel(value: string | null | undefined): string {
   });
 }
 
+type TableAvailability = {
+  active?: boolean;
+  available?: boolean;
+};
+
+export function isTableAvailableForOrder(table: TableAvailability): boolean {
+  return table.active !== false && table.available !== false;
+}
+
 export function groupOrdersByTable<T extends OrderLike>(orders: T[]): {
   key: string;
   label: string;

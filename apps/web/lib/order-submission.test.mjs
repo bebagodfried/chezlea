@@ -74,6 +74,26 @@ test("complement returns only its new batch documents", async () => {
   assert.equal(action.calls[0].path, "/orders/10/complements");
 });
 
+test("an occupied table is reported as unavailable without a print link", async () => {
+  const action = orderAction({
+    ok: false,
+    status: 422,
+    errors: {
+      table_id: ["Cette table est déjà occupée. Sélectionnez une autre table."],
+    },
+    message: "Contenu non traitable",
+  });
+  const result = await action.submit(payload);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "table_unavailable");
+  assert.equal(
+    result.message,
+    "Cette table est déjà occupée. Sélectionnez une autre table.",
+  );
+  assert.equal(result.printHref, undefined);
+  assert.deepEqual(action.invalidated, []);
+});
+
 test("unconfirmed and refused orders never receive a print link", async () => {
   for (const response of [
     { ok: false, status: 503 },

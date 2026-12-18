@@ -65,6 +65,9 @@ class OrderService
                     if (! $table->active) {
                         throw ValidationException::withMessages(['table_id' => 'Cette table est désactivée. Sélectionnez une table active.']);
                     }
+                    if ($table->openOrders()->exists()) {
+                        throw ValidationException::withMessages(['table_id' => 'Cette table est déjà occupée. Sélectionnez une autre table.']);
+                    }
                 }
                 $order = Order::query()->create([
                     'server_id'   => $server->id, 'cle_idempotence' => $key, 'empreinte_requete' => $fingerprint,

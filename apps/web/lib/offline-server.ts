@@ -32,7 +32,7 @@ export const offlineApi = createOfflineApi({
         (a) => a.active && activeFamilies.some((f) => f.id === a.familly_id),
       ),
       families: activeFamilies,
-      tables: tables.data.filter((t) => t.active),
+      tables: tables.data.filter((t) => t.active && t.available !== false),
     };
   },
 });

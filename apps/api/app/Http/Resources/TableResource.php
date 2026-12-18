@@ -18,6 +18,7 @@ class TableResource extends JsonResource
             'uuid'        => $this->uuid,
             'id'          => $this->id,
             'active'      => $this->active,
+            'available'   => (bool) $this->active && (int) ($this->open_orders_count ?? 0) === 0,
             'label'       => $this->label,
             'description' => $this->description,
         ];

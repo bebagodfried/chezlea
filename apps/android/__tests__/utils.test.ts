@@ -1,6 +1,7 @@
 import {
   formatMoney,
   groupOrdersByTable,
+  isTableAvailableForOrder,
   priceToFcfa,
   normalizeBaseUrl,
 } from '../src/utils';
@@ -44,6 +45,24 @@ describe('normalizeBaseUrl', () => {
     expect(() => normalizeBaseUrl('https://user:pass@example.fr')).toThrow();
     expect(() => normalizeBaseUrl('https://example.fr/api')).toThrow();
     expect(() => normalizeBaseUrl('https://example.fr?x=1')).toThrow();
+  });
+});
+
+describe('isTableAvailableForOrder', () => {
+  it('accepts active tables without an open order', () => {
+    expect(isTableAvailableForOrder({ active: true, available: true })).toBe(
+      true,
+    );
+    expect(isTableAvailableForOrder({ active: true })).toBe(true);
+  });
+
+  it('rejects inactive or occupied tables', () => {
+    expect(isTableAvailableForOrder({ active: false, available: true })).toBe(
+      false,
+    );
+    expect(isTableAvailableForOrder({ active: true, available: false })).toBe(
+      false,
+    );
   });
 });
 
