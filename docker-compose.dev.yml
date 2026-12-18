@@ -147,8 +147,9 @@ services:
     restart: unless-stopped
     environment:
       API_URL: http://nginx
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
-      - "127.0.0.1:${WEB_PORT:-8080}:3000"
+      - "${WEB_PORT:-8080}:3000"
     depends_on:
       nginx:
         condition: service_healthy

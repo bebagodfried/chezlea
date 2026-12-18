@@ -13,293 +13,411 @@ class ArticleSeeder extends Seeder
     public function run(): void
     {
         $families = Familly::query()->pluck('id', 'name')->all();
-        $articles = [];
 
-        $addArticle = static function (
-            string $name,
-            int $price,
-            string $family,
-            ?string $description = null,
-            ?string $legacyName = null,
-        ) use (&$articles): void {
-            $article = ['name' => $name, 'price' => $price, 'family' => $family];
-
-            if ($description !== null) {
-                $article['description'] = $description;
-            }
-
-            if ($legacyName !== null) {
-                $article['legacy_name'] = $legacyName;
-            }
-
-            $articles[] = $article;
-        };
-
-        $addAreaPrices = static function (array $item) use ($addArticle): void {
-            $addArticle(
-                $item['name'],
-                $item['hall'],
-                $item['family'],
-                $item['description'] ?? null,
-                $item['legacy_hall_name'] ?? null,
-            );
-            $addArticle(
-                $item['name'] . ' - VIP',
-                $item['vip'],
-                $item['family'],
-                $item['description'] ?? null,
-                $item['legacy_vip_name'] ?? ($item['name'] . ' - VIP Rooftop'),
-            );
-        };
-
-        $areaPricedArticles = [
-            // Pizzas: prix Hall de la carte illustrée, prix VIP du menu Rooftop.
-            ['name' => 'LEA', 'family' => 'pizza', 'hall' => 5000, 'vip' => 6000, 'description' => 'Crème fraîche, tomate fraîche, oignons, fromage, poivron, jambon, œuf et olives.'],
-            ['name' => 'SAHELIENNE', 'family' => 'pizza', 'hall' => 5500, 'vip' => 6500, 'description' => 'Crème fraîche, bœuf épicé, oignon blanc, poivron, fromage et olives.'],
-            ['name' => '4 FROMAGES', 'family' => 'pizza', 'hall' => 6000, 'vip' => 7000, 'description' => "Tomate, mozzarella, emmental, bleu d'Auvergne, chèvre frais et ail."],
-            ['name' => 'PAYSANNE', 'family' => 'pizza', 'hall' => 6000, 'vip' => 7000, 'description' => 'Crème fraîche, fromage, champignons, lardons poêlés, oignons blancs, œuf et olives.'],
-            ['name' => 'PARADIS', 'family' => 'pizza', 'hall' => 6000, 'vip' => 7000, 'description' => 'Sauce tomate, champignons, oignons blancs et verts, poivrons, ail, jambon, merguez, chorizo, fromage, œuf et olives.'],
-            ['name' => 'PARADIS PECHEUR', 'family' => 'pizza', 'hall' => 6000, 'vip' => 7000, 'description' => 'Sauce tomate, champignons, oignons blancs et verts, crevettes, calamars persillés, poivrons verts, ail, fromage et olives.'],
-            ['name' => 'CHICKEN', 'family' => 'pizza', 'hall' => 4000, 'vip' => 5000, 'description' => 'Sauce tomate, poulet, fromage et olives.', 'legacy_hall_name' => 'CHIKEN'],
-            ['name' => 'DESIR', 'family' => 'pizza', 'hall' => 4500, 'vip' => 5500, 'description' => 'Sauce tomate, fromage, poulet, oignon vert, olives et poivrons.'],
-            ['name' => 'GOLDEN AFRICA', 'family' => 'pizza', 'hall' => 5000, 'vip' => 6000, 'description' => 'Sauce tomate, fromage, poulet, olives et crème fraîche.'],
-            ['name' => 'FERMIERE', 'family' => 'pizza', 'hall' => 5500, 'vip' => 6500, 'description' => 'Sauce tomate, champignons, blanc de poulet, chèvre, ail, poivron vert, fromage et olives.'],
-            ['name' => 'PIC DAGOU', 'family' => 'pizza', 'hall' => 7000, 'vip' => 8000, 'description' => 'Sauce tomate, viande, blanc de poulet, jambon, saucisse, fromages, crème fraîche et olives.'],
-
-            // Pizzas de la carte Hall et leurs tarifs Rooftop indiqués dans le PDF.
-            ['name' => 'MARGUERITA', 'family' => 'pizza', 'hall' => 3500, 'vip' => 4500, 'description' => 'Sauce tomate, fromage et olives.'],
-            ['name' => 'CABANA', 'family' => 'pizza', 'hall' => 3700, 'vip' => 4700, 'description' => 'Sauce tomate, saucisse, fromage et olives.'],
-            ['name' => 'FORESTIERE', 'family' => 'pizza', 'hall' => 3800, 'vip' => 4800, 'description' => 'Sauce tomate, fromage, champignons et olives.'],
-            ['name' => 'AMERICAINE', 'family' => 'pizza', 'hall' => 3800, 'vip' => 4800, 'description' => 'Sauce tomate, fromage, jambon et olives.'],
-            ['name' => 'PEPERONI', 'family' => 'pizza', 'hall' => 4000, 'vip' => 5000, 'description' => 'Sauce tomate, fromage, chorizo et olives.'],
-            ['name' => 'PRINCE', 'family' => 'pizza', 'hall' => 4000, 'vip' => 5000, 'description' => 'Crème fraîche, jambon, fromage et olives.'],
-            ['name' => 'ALEDJO', 'family' => 'pizza', 'hall' => 4000, 'vip' => 5000, 'description' => 'Crème fraîche, oignons, poivron, tomate, fromage et olives.'],
-            ['name' => 'PAZINI', 'family' => 'pizza', 'hall' => 4000, 'vip' => 5000, 'description' => 'Sauce tomate, oignon, poivron, tomate fraîche, fromage et olives.'],
-            ['name' => 'VEGETARIENNE (4 SEASONS)', 'family' => 'pizza', 'hall' => 4500, 'vip' => 5500, 'description' => 'Sauce tomate, fromage, champignons, oignons blancs et verts, poivron vert, ail et olives.'],
-            ['name' => 'MASSANE', 'family' => 'pizza', 'hall' => 4500, 'vip' => 5500, 'description' => 'Sauce tomate, viande de bœuf, jambon, fromage et olives.'],
-            ['name' => 'HAWAIENNE (FRUITEE)', 'family' => 'pizza', 'hall' => 4500, 'vip' => 5500, 'description' => 'Sauce tomate, fromage, champignons, ananas, crème, oignon vert et olives.'],
-            ['name' => 'THONON', 'family' => 'pizza', 'hall' => 4500, 'vip' => 5500, 'description' => 'Sauce tomate, fromage, oignon, thon et olives.'],
-            ['name' => 'OCEANE', 'family' => 'pizza', 'hall' => 4500, 'vip' => 5500, 'description' => 'Sauce tomate, fromage, champignons, thon, oignon vert et olives.'],
-            ['name' => 'REINE', 'family' => 'pizza', 'hall' => 4400, 'vip' => 5500, 'description' => 'Sauce tomate, fromage, champignons, jambon et olives.'],
-            ['name' => 'PRINCESSE', 'family' => 'pizza', 'hall' => 4500, 'vip' => 5500, 'description' => 'Sauce tomate, jambon, oignon blanc, poivron, fromage et olives.'],
-            ['name' => 'RICHARD', 'family' => 'pizza', 'hall' => 4500, 'vip' => 5500, 'description' => 'Sauce tomate, champignons, oignon, œuf, piment vert, poivron, ail, fromage et olives.'],
-            ['name' => 'BOLOGNAISE (SICILIENNE)', 'family' => 'pizza', 'hall' => 4500, 'vip' => 5500, 'description' => 'Sauce tomate, fromage, bœuf épicé, oignon blanc, poivron et olives.'],
-            ['name' => 'TROPICALE', 'family' => 'pizza', 'hall' => 4500, 'vip' => 5500, 'description' => 'Sauce tomate, fromage, champignons, jambon, ananas, oignon vert et olives.'],
-            ['name' => 'ORIENTALE', 'family' => 'pizza', 'hall' => 5000, 'vip' => 6000, 'description' => 'Sauce tomate, champignons, oignon blanc, merguez, poivron vert, fromage et olives.'],
-            ['name' => '3 FROMAGES', 'family' => 'pizza', 'hall' => 5000, 'vip' => 6000, 'description' => "Sauce tomate, mozzarella, emmental, bleu d'Auvergne, ail et olives."],
-            ['name' => 'BENJA', 'family' => 'pizza', 'hall' => 5000, 'vip' => 6000, 'description' => 'Sauce tomate, fromage, champignons, thon, oignon vert, olives et merguez.'],
-            ['name' => 'ROYALE', 'family' => 'pizza', 'hall' => 5000, 'vip' => 6000, 'description' => 'Sauce tomate, fromage, champignons, jambon, crème fraîche, œuf et olives.'],
-            ['name' => 'FRUITS DE MER', 'family' => 'pizza', 'hall' => 5000, 'vip' => 6000, 'description' => 'Sauce tomate, fromage, crevettes, calamars persillés, ail et olives.'],
-            ['name' => 'ESPAGNOLE', 'family' => 'pizza', 'hall' => 5500, 'vip' => 6500, 'description' => 'Sauce tomate, fromage, champignons, jambon, chorizo et olives.'],
-            ['name' => 'CAZANOVA', 'family' => 'pizza', 'hall' => 5500, 'vip' => 6500, 'description' => 'Sauce tomate, fromage, champignons, jambon, merguez et olives.'],
-            ['name' => 'MEXICAINE', 'family' => 'pizza', 'hall' => 5500, 'vip' => 6500, 'description' => 'Sauce tomate, fromage, haricots rouges, maïs, bœuf épicé, oignon blanc, poivron vert et olives.'],
-
-            // Tarifs Hall et VIP des chawarmas, burgers et portions.
-            ['name' => 'Chawarma viande', 'family' => 'chawarma', 'hall' => 1500, 'vip' => 2500, 'legacy_hall_name' => 'CHAWARMA POUR 1000F'],
-            ['name' => 'Chawarma poulet', 'family' => 'chawarma', 'hall' => 2200, 'vip' => 3000],
-            ['name' => 'Chawarma végétarien', 'family' => 'chawarma', 'hall' => 2000, 'vip' => 3000],
-            ['name' => 'Chawarma fromage', 'family' => 'chawarma', 'hall' => 2000, 'vip' => 3000],
-            ['name' => 'Chawarma viande & jambon', 'family' => 'chawarma', 'hall' => 2200, 'vip' => 3200, 'legacy_hall_name' => 'CHAWARMA (VIANDE & JAMBON)'],
-            ['name' => 'Burger', 'family' => 'hamburger', 'hall' => 1500, 'vip' => 2500, 'legacy_hall_name' => 'HAMBURGER'],
-            ['name' => 'Cheese burger', 'family' => 'hamburger', 'hall' => 2000, 'vip' => 3000, 'legacy_hall_name' => 'CHEESBURGER'],
-            ['name' => 'Double burger', 'family' => 'hamburger', 'hall' => 2200, 'vip' => 3200, 'legacy_hall_name' => 'DOUBLE HAMBURGER'],
-            ['name' => 'Double cheese burger', 'family' => 'hamburger', 'hall' => 3000, 'vip' => 4000, 'legacy_hall_name' => 'DOUBLE CHEESBURGER'],
-            ['name' => 'Portion de viande', 'family' => 'portions', 'hall' => 1000, 'vip' => 2000],
-            ['name' => 'Portion de frites', 'family' => 'portions', 'hall' => 1000, 'vip' => 2000],
-
-            // Boissons vendues aux deux tarifs indiqués sur la carte.
-            ['name' => 'Coca', 'family' => 'sodas en canette', 'hall' => 500, 'vip' => 1000, 'legacy_vip_name' => 'Coca - VIP'],
-            ['name' => 'Sprite', 'family' => 'sodas en canette', 'hall' => 500, 'vip' => 1000, 'legacy_vip_name' => 'Sprite - VIP'],
-            ['name' => 'Fanta Orange', 'family' => 'sodas en canette', 'hall' => 500, 'vip' => 1000, 'legacy_vip_name' => 'Fanta Orange - VIP'],
-            ['name' => 'Malta', 'family' => 'sodas en canette', 'hall' => 500, 'vip' => 1000, 'legacy_vip_name' => 'Malta - VIP'],
-            ['name' => 'Cocktail', 'family' => 'sodas en canette', 'hall' => 500, 'vip' => 1000, 'legacy_hall_name' => 'Coktail', 'legacy_vip_name' => 'Coktail - VIP'],
-            ['name' => 'Malta Guinness', 'family' => 'sodas en canette', 'hall' => 500, 'vip' => 1000, 'legacy_vip_name' => 'Malta Guinness - VIP'],
-            ['name' => 'Ira', 'family' => 'sodas en canette', 'hall' => 500, 'vip' => 1000, 'legacy_vip_name' => 'Ira - VIP'],
-            ['name' => 'Schweppes', 'family' => 'sodas en canette', 'hall' => 500, 'vip' => 1000, 'legacy_vip_name' => 'Schweppes - VIP'],
-            ['name' => 'Chap', 'family' => 'sodas en canette', 'hall' => 500, 'vip' => 1000, 'legacy_vip_name' => 'Chap - VIP'],
-            ['name' => 'Pils', 'family' => 'bières en canette', 'hall' => 700, 'vip' => 1000],
-            ['name' => 'Beaufort', 'family' => 'bières en canette', 'hall' => 700, 'vip' => 1000],
-            ['name' => 'Castel', 'family' => 'bières en canette', 'hall' => 700, 'vip' => 1000],
-            ['name' => 'Djama Pilsner', 'family' => 'bières en canette', 'hall' => 700, 'vip' => 1000],
-            ['name' => 'Djama Lager', 'family' => 'bières en canette', 'hall' => 700, 'vip' => 1000],
-            ['name' => 'Beckers', 'family' => 'bières en canette', 'hall' => 700, 'vip' => 1000],
-            ['name' => 'Guinness', 'family' => 'bières en canette', 'hall' => 1000, 'vip' => 1500],
-            ['name' => 'Coca', 'family' => 'sodas en bouteille', 'hall' => 500, 'vip' => 1000],
-            ['name' => 'Sprite', 'family' => 'sodas en bouteille', 'hall' => 500, 'vip' => 1000],
-            ['name' => 'Cocktail', 'family' => 'sodas en bouteille', 'hall' => 500, 'vip' => 1000, 'legacy_hall_name' => 'Coktail'],
-            ['name' => 'Chao Cola', 'family' => 'sodas en bouteille', 'hall' => 500, 'vip' => 1000, 'legacy_hall_name' => 'Chap Cola'],
-            ['name' => 'Chap Cocktail', 'family' => 'sodas en bouteille', 'hall' => 500, 'vip' => 1000, 'legacy_hall_name' => 'Chap Coktail'],
-            ['name' => 'XXL', 'family' => 'sodas en bouteille', 'hall' => 1000, 'vip' => 1500],
-            ['name' => 'Pils', 'family' => 'bières en bouteille', 'hall' => 700, 'vip' => 1000],
-            ['name' => 'Beaufort', 'family' => 'bières en bouteille', 'hall' => 700, 'vip' => 1000],
-            ['name' => 'Castel', 'family' => 'bières en bouteille', 'hall' => 700, 'vip' => 1000],
-            ['name' => 'Djama Pilsner', 'family' => 'bières en bouteille', 'hall' => 700, 'vip' => 1000],
-            ['name' => 'Djama Lager', 'family' => 'bières en bouteille', 'hall' => 700, 'vip' => 1000],
-            ['name' => 'Beckers', 'family' => 'bières en bouteille', 'hall' => 700, 'vip' => 1000],
-            ['name' => 'Guinness', 'family' => 'bières en bouteille', 'hall' => 1000, 'vip' => 1500],
-            ['name' => 'Awooyo', 'family' => 'bières en bouteille', 'hall' => 1500, 'vip' => 2000, 'legacy_hall_name' => 'AWOUYO BOUTEILLE'],
-            ['name' => 'Petit modèle', 'family' => 'eaux minérales', 'hall' => 1000, 'vip' => 1500],
-            ['name' => 'Grand modèle / gazeuse', 'family' => 'eaux minérales', 'hall' => 1000, 'vip' => 1500],
-            ['name' => 'Ananas', 'family' => 'jus naturels', 'hall' => 1000, 'vip' => 1500],
-            ['name' => 'Orange', 'family' => 'jus naturels', 'hall' => 1000, 'vip' => 1500],
-            ['name' => 'Mangue', 'family' => 'jus naturels', 'hall' => 1000, 'vip' => 1500],
-            ['name' => 'Pastèque', 'family' => 'jus naturels', 'hall' => 1000, 'vip' => 1500],
-            ['name' => 'Corossol', 'family' => 'jus naturels', 'hall' => 1000, 'vip' => 1500],
-            ['name' => 'Alangba', 'family' => 'jus naturels', 'hall' => 500, 'vip' => 1000],
-            ['name' => 'Gingembre', 'family' => 'jus naturels', 'hall' => 1000, 'vip' => 1500],
-            ['name' => 'Heineken', 'family' => 'boissons importées', 'hall' => 1500, 'vip' => 2000],
-            ['name' => 'Red Bull', 'family' => 'boissons importées', 'hall' => 1500, 'vip' => 2000],
-            ['name' => 'Desperados', 'family' => 'boissons importées', 'hall' => 1500, 'vip' => 2000],
-            ['name' => 'Smirnoff', 'family' => 'boissons importées', 'hall' => 1500, 'vip' => 2000],
-            ['name' => 'Jus 1 Litre', 'family' => 'boissons importées', 'hall' => 1500, 'vip' => 2000],
-            ['name' => 'Hollandia', 'family' => 'boissons importées', 'hall' => 1500, 'vip' => 2000],
-            ['name' => 'Vita Milk', 'family' => 'boissons importées', 'hall' => 800, 'vip' => 1000],
-            ['name' => 'Vin de Palme', 'family' => 'boissons importées', 'hall' => 600, 'vip' => 1000],
-            ['name' => 'Jus extra', 'family' => 'boissons importées', 'hall' => 800, 'vip' => 1000],
-            ['name' => 'Vin Rouge', 'family' => 'vins', 'hall' => 7000, 'vip' => 8000],
-            ['name' => 'Vin Blanc', 'family' => 'vins', 'hall' => 7000, 'vip' => 8000],
-            ['name' => 'Vin Rosé', 'family' => 'vins', 'hall' => 5000, 'vip' => 6000],
-            ['name' => 'Vin Mousseux', 'family' => 'vins', 'hall' => 7000, 'vip' => 8000],
-
-            // Plats de la carte Chez Léa précédente, conservés et mis à jour.
-            ['name' => 'Salade Togolaise', 'family' => 'salades', 'hall' => 3000, 'vip' => 4000, 'description' => 'Pomme de terre, tomate, laitue, carotte, concombre, poivron, oignon, viande, thon, sardine et œuf.', 'legacy_vip_name' => 'Salade Togolaise - VIP'],
-            ['name' => 'Salade Niçoise', 'family' => 'salades', 'hall' => 3000, 'vip' => 4000, 'description' => 'Pomme de terre, tomate, laitue, thon, poivron, oignon, œuf dur et olives noires.', 'legacy_vip_name' => 'Salade Niçoise - VIP'],
-            ['name' => 'Salade du Chef', 'family' => 'salades', 'hall' => 2500, 'vip' => 3500, 'description' => 'Laitue, tomate, concombre, poivron, oignon, œuf et carotte râpée.', 'legacy_vip_name' => 'Salade du Chef - VIP'],
-            ['name' => 'Soupe de poisson', 'family' => 'potages', 'hall' => 5000, 'vip' => 6000, 'legacy_vip_name' => 'Soupe de poisson - VIP'],
-            ['name' => 'Soupe de poulet aux herbes aromatiques', 'family' => 'potages', 'hall' => 5000, 'vip' => 6000, 'legacy_vip_name' => 'Soupe de poulet aux herbes aromatiques - VIP'],
-            ['name' => 'Soupe de carotte au gingembre', 'family' => 'potages', 'hall' => 4000, 'vip' => 5000, 'legacy_vip_name' => 'Soupe de carotte au gingembre - VIP'],
-            ['name' => 'Spaghetti Riche', 'family' => 'pâtes alimentaires', 'hall' => 2500, 'vip' => 3500, 'description' => 'Viande de bœuf, saucisse, omelette et légumes.', 'legacy_vip_name' => 'Spaghetti Riche - VIP'],
-            ['name' => 'Spaghetti aux Légumes (Végétarien)', 'family' => 'pâtes alimentaires', 'hall' => 2500, 'vip' => 3500, 'legacy_vip_name' => 'Spaghetti aux Légumes (Végétarien) - VIP'],
-            ['name' => 'Spaghetti Bolognaise', 'family' => 'pâtes alimentaires', 'hall' => 3500, 'vip' => 4500, 'legacy_vip_name' => 'Spaghetti Bolognaise - VIP'],
-            ['name' => 'Penne Pesto', 'family' => 'pâtes alimentaires', 'hall' => 3500, 'vip' => 4500, 'description' => 'Au choix : viande de bœuf ou poulet.', 'legacy_vip_name' => 'Penne Pesto - VIP'],
-            ['name' => 'Spaghetti à la Crème Fraîche & Viande', 'family' => 'pâtes alimentaires', 'hall' => 4000, 'vip' => 5000, 'legacy_vip_name' => 'Spaghetti à la Crème Fraîche & Viande - VIP'],
-            ['name' => 'Poisson braisé', 'family' => 'grillades', 'hall' => 10000, 'vip' => 11000, 'legacy_vip_name' => 'Poisson braisé - VIP'],
-            ['name' => 'Poulet braisé (1/4)', 'family' => 'grillades', 'hall' => 5000, 'vip' => 6000, 'legacy_vip_name' => 'Poulet braisé (1/4) - VIP'],
-            ['name' => 'Brochette de bœuf aux légumes', 'family' => 'grillades', 'hall' => 5000, 'vip' => 6000, 'legacy_vip_name' => 'Brochette de bœuf aux légumes - VIP'],
-            ['name' => 'Sauté de bœuf aux légumes', 'family' => 'grillades', 'hall' => 5000, 'vip' => 6000, 'legacy_vip_name' => 'Sauté de bœuf aux légumes - VIP'],
-            ['name' => 'Akoumé sauce adémé', 'family' => 'plats locaux', 'hall' => 5000, 'vip' => 6000, 'legacy_vip_name' => 'Akoumé sauce adémé - VIP'],
-            ['name' => 'Sauce gboma goussi', 'family' => 'plats locaux', 'hall' => 5000, 'vip' => 6000, 'legacy_vip_name' => 'Sauce gboma goussi - VIP'],
-            ['name' => 'Fufu / sauce claire', 'family' => 'plats locaux', 'hall' => 5000, 'vip' => 6000, 'description' => 'Au poulet bicyclette ou poisson fumé.', 'legacy_vip_name' => 'Fufu / sauce claire - VIP'],
-            ['name' => "Fufu / sauce d'arachide au poulet", 'family' => 'plats locaux', 'hall' => 5000, 'vip' => 6000, 'legacy_vip_name' => "Fufu / sauce d'arachide au poulet - VIP"],
-            ['name' => 'Moyo (yébessessi) au poisson', 'family' => 'plats locaux', 'hall' => 5000, 'vip' => 6000, 'description' => "Accompagné d'Akoumé ou d'Akpan.", 'legacy_vip_name' => 'Moyo (yébessessi) au poisson - VIP'],
-            ['name' => 'Frites Gigottin', 'family' => 'assiette gourmande', 'hall' => 3500, 'vip' => 4500, 'description' => 'Chips au fromage, frites et ailerons. Servi chaud et croustillant à partager.', 'legacy_vip_name' => 'Frites Gigottin - VIP'],
-            ['name' => 'Ananas en pirogue & salade de fruits', 'family' => 'desserts', 'hall' => 2000, 'vip' => 3000, 'description' => 'Fruits tropicaux frais préparés minute.', 'legacy_vip_name' => 'Ananas en pirogue & salade de fruits - VIP'],
-
-            // Petit-déjeuner et pause matinale.
-            ['name' => 'Thé', 'family' => 'boissons chaudes', 'hall' => 500],
-            ['name' => 'Café Noir', 'family' => 'boissons chaudes', 'hall' => 500],
-            ['name' => 'Café au Lait', 'family' => 'boissons chaudes', 'hall' => 1000],
-            ['name' => 'Espresso', 'family' => 'boissons chaudes', 'hall' => 1500],
-            ['name' => 'Chocolat Chaud', 'family' => 'boissons chaudes', 'hall' => 1000],
-            ['name' => 'Petit-déjeuner composé', 'family' => 'petit-déjeuner', 'hall' => 2500, 'description' => 'Boisson chaude, omelette nature, crudités, pain et jus naturel.'],
-            ['name' => 'Omelette nature + pain', 'family' => 'petit-déjeuner', 'hall' => 500],
-            ['name' => 'Omelette aux légumes + jambon + fromage + pain', 'family' => 'petit-déjeuner', 'hall' => 1500],
-            ['name' => 'Sandwich', 'family' => 'gourmandises', 'hall' => 1000],
-            ['name' => 'Gaufres nature', 'family' => 'gourmandises', 'hall' => 1500],
-            ['name' => 'Crêpes nature', 'family' => 'gourmandises', 'hall' => 1500],
-            ['name' => 'Gaufres au chocolat ou confiture', 'family' => 'gourmandises', 'hall' => 2500],
-            ['name' => 'Crêpes au chocolat ou confiture', 'family' => 'gourmandises', 'hall' => 2500],
-
-            // Liqueurs et cocktails de la carte Lounge & VIP Rooftop.
-            ['name' => 'Aperol', 'family' => 'liqueurs', 'hall' => 4000],
-            ['name' => 'Rhum Blanc', 'family' => 'liqueurs', 'hall' => 4000],
-            ['name' => 'Rhum Brun', 'family' => 'liqueurs', 'hall' => 4000],
-            ['name' => 'Martini Blanc', 'family' => 'liqueurs', 'hall' => 4000],
-            ['name' => 'Martini Rouge', 'family' => 'liqueurs', 'hall' => 4000],
-            ['name' => 'Pastis', 'family' => 'liqueurs', 'hall' => 4000],
-            ['name' => 'Red Label', 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => 'Tequila', 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => 'Baileys', 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => "Ballantine's", 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => 'Glenmorangie', 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => "Grant's", 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => 'Campari', 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => "Jack Daniel's", 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => 'Jägermeister', 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => 'Jameson', 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => 'J&B', 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => 'Malibu', 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => 'Vodka Absolut', 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => "Graham's", 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => 'Gin', 'family' => 'liqueurs', 'hall' => 4500],
-            ['name' => 'Hennessy', 'family' => 'liqueurs', 'hall' => 5000],
-            ['name' => 'Monkey Shoulder', 'family' => 'liqueurs', 'hall' => 5000],
-            ['name' => 'Tomatin', 'family' => 'liqueurs', 'hall' => 5000],
-            ['name' => 'Caol Ila', 'family' => 'liqueurs', 'hall' => 5000],
-            ['name' => 'Carlos', 'family' => 'liqueurs', 'hall' => 5000],
-            ['name' => 'Cointreau', 'family' => 'liqueurs', 'hall' => 5000],
-            ['name' => 'Black Label', 'family' => 'liqueurs', 'hall' => 6000],
-            ['name' => 'Chivas', 'family' => 'liqueurs', 'hall' => 6000],
-            ['name' => 'Dimple', 'family' => 'liqueurs', 'hall' => 6000],
-            ['name' => 'Glenfiddich', 'family' => 'liqueurs', 'hall' => 8000],
-            ['name' => 'Mojito', 'family' => 'cocktails alcoolisés', 'hall' => 3000],
-            ['name' => 'Tropical Menthe', 'family' => 'cocktails alcoolisés', 'hall' => 3000],
-            ['name' => 'Bora Bora', 'family' => 'cocktails alcoolisés', 'hall' => 3000],
-            ['name' => 'Tropical Menthe', 'family' => 'cocktails sans alcool', 'hall' => 2500],
-            ['name' => 'Bora Bora', 'family' => 'cocktails sans alcool', 'hall' => 2500],
-            ['name' => 'Perroquet', 'family' => 'cocktails sans alcool', 'hall' => 2500],
-
-            ['name' => 'CAPRICCIOSA - VIP', 'family' => 'pizza', 'hall' => 9000, 'description' => 'Sauce tomate, fromage, viande, champignons, chorizo, œuf, crème fraîche et olives.'],
-            ['name' => 'ACCOMPAGNEMENT', 'family' => 'accompagnement', 'hall' => 0, 'description' => 'Garniture au choix : riz blanc, riz gras, pommes sautées aux légumes, spaghetti, attiéké ou aloko.'],
-            // Champagne is shown without prices on the menu, so it is not seeded yet.
+        $legacyRenames = [
+            // old name => [new name, family]
+            ['old' => 'CHIKEN', 'new' => 'CHICKEN', 'family' => 'pizza'],
+            ['old' => 'Coktail', 'new' => 'Cocktail', 'family' => 'sodas en canette'],
+            ['old' => 'Coktail - VIP', 'new' => 'Cocktail - VIP', 'family' => 'sodas en canette'],
+            ['old' => 'Coktail', 'new' => 'Cocktail', 'family' => 'sodas en bouteille'],
+            ['old' => 'Coktail - VIP', 'new' => 'Cocktail - VIP', 'family' => 'sodas en bouteille'],
+            ['old' => 'Chap Coktail', 'new' => 'Chap Cocktail', 'family' => 'sodas en bouteille'],
+            ['old' => 'Chap Coktail - VIP', 'new' => 'Chap Cocktail - VIP', 'family' => 'sodas en bouteille'],
+            ['old' => 'AWOUYO BOUTEILLE', 'new' => 'Awooyo', 'family' => 'bières en bouteille'],
+            ['old' => 'CHAWARMA POUR 1000F', 'new' => 'Chawarma viande', 'family' => 'chawarma'],
+            ['old' => 'CHAWARMA (VIANDE & JAMBON)', 'new' => 'Chawarma viande & jambon', 'family' => 'chawarma'],
+            ['old' => 'HAMBURGER', 'new' => 'Burger', 'family' => 'hamburger'],
+            ['old' => 'CHEESBURGER', 'new' => 'Cheese burger', 'family' => 'hamburger'],
+            ['old' => 'DOUBLE HAMBURGER', 'new' => 'Double burger', 'family' => 'hamburger'],
+            ['old' => 'DOUBLE CHEESBURGER', 'new' => 'Double cheese burger', 'family' => 'hamburger'],
         ];
 
-        foreach ($areaPricedArticles as &$article) {
-            if (in_array($article['family'], ['liqueurs', 'cocktails alcoolisés', 'cocktails sans alcool'], true)) {
-                $article['legacy_name'] = $article['name'];
-                $article['name'] .= ' - VIP';
-            }
-        }
-        unset($article);
-
-        foreach ($areaPricedArticles as $article) {
-            if (isset($article['vip'])) {
-                $addAreaPrices($article);
-            } else {
-                $addArticle(
-                    $article['name'],
-                    $article['hall'],
-                    $article['family'],
-                    $article['description'] ?? null,
-                    $article['legacy_name'] ?? $article['legacy_hall_name'] ?? null,
-                );
-            }
-        }
-
-        foreach ($articles as $article) {
-            $familyId = $families[$article['family']] ?? null;
+        foreach ($legacyRenames as $rename) {
+            $familyId = $families[$rename['family']] ?? null;
             if ($familyId === null) {
                 continue;
             }
 
-            $legacyName = $article['legacy_name'] ?? null;
-            if ($legacyName !== null && $legacyName !== $article['name']) {
-                $legacyArticle = Article::query()
-                    ->where('name', $legacyName)
-                    ->where('familly_id', $familyId)
-                    ->first();
+            $legacy = Article::query()
+                ->where('name', $rename['old'])
+                ->where('familly_id', $familyId)
+                ->first();
 
-                if ($legacyArticle !== null) {
-                    $currentArticle = Article::query()
-                        ->where('name', $article['name'])
-                        ->where('familly_id', $familyId)
-                        ->first();
+            if ($legacy === null) {
+                continue;
+            }
 
-                    if ($currentArticle !== null && $currentArticle->id !== $legacyArticle->id) {
-                        $legacyArticle->update(['active' => false]);
-                    } else {
-                        $legacyArticle->update(['name' => $article['name']]);
-                    }
-                }
+            $current = Article::query()
+                ->where('name', $rename['new'])
+                ->where('familly_id', $familyId)
+                ->first();
+
+            if ($current !== null && $current->id !== $legacy->id) {
+                $legacy->update(['active' => false]);
+            } else {
+                $legacy->update(['name' => $rename['new']]);
+            }
+        }
+
+        $articles = [
+            // boissons chaudes
+            ['name' => 'Thé', 'price' => 500, 'family' => 'boissons chaudes', 'stock' => null],
+            ['name' => 'Café Noir', 'price' => 500, 'family' => 'boissons chaudes', 'stock' => null],
+            ['name' => 'Café au Lait', 'price' => 1000, 'family' => 'boissons chaudes', 'stock' => null],
+            ['name' => 'Espresso', 'price' => 1500, 'family' => 'boissons chaudes', 'stock' => null],
+            ['name' => 'Chocolat Chaud', 'price' => 1000, 'family' => 'boissons chaudes', 'stock' => null],
+            // boissons importées
+            ['name' => 'Heineken', 'price' => 1500, 'family' => 'boissons importées', 'stock' => null],
+            ['name' => 'Heineken - VIP', 'price' => 2000, 'family' => 'boissons importées', 'stock' => null],
+            ['name' => 'Red Bull', 'price' => 1500, 'family' => 'boissons importées', 'stock' => 16],
+            ['name' => 'Red Bull - VIP', 'price' => 2000, 'family' => 'boissons importées', 'stock' => 16],
+            ['name' => 'Desperados', 'price' => 1500, 'family' => 'boissons importées', 'stock' => 2],
+            ['name' => 'Desperados - VIP', 'price' => 2000, 'family' => 'boissons importées', 'stock' => 2],
+            ['name' => 'Smirnoff', 'price' => 1500, 'family' => 'boissons importées', 'stock' => null],
+            ['name' => 'Smirnoff - VIP', 'price' => 2000, 'family' => 'boissons importées', 'stock' => null],
+            ['name' => 'Jus 1 Litre', 'price' => 1500, 'family' => 'boissons importées', 'stock' => 75],
+            ['name' => 'Jus 1 Litre - VIP', 'price' => 2000, 'family' => 'boissons importées', 'stock' => 75],
+            ['name' => 'Hollandia', 'price' => 1500, 'family' => 'boissons importées', 'stock' => 30],
+            ['name' => 'Hollandia - VIP', 'price' => 2000, 'family' => 'boissons importées', 'stock' => 30],
+            ['name' => 'Vita Milk', 'price' => 800, 'family' => 'boissons importées', 'stock' => 12],
+            ['name' => 'Vita Milk - VIP', 'price' => 1000, 'family' => 'boissons importées', 'stock' => 12],
+            ['name' => 'Vin de Palme', 'price' => 600, 'family' => 'boissons importées', 'stock' => 48],
+            ['name' => 'Vin de Palme - VIP', 'price' => 1000, 'family' => 'boissons importées', 'stock' => 48],
+            ['name' => 'Jus extra', 'price' => 800, 'family' => 'boissons importées', 'stock' => 13],
+            ['name' => 'Jus extra - VIP', 'price' => 1000, 'family' => 'boissons importées', 'stock' => 13],
+            ['name' => 'DESPERADO CANNETTE', 'price' => 1500, 'family' => 'boissons importées', 'stock' => 21],
+            ['name' => 'DESPERADO CANNETTE-VIP', 'price' => 2000, 'family' => 'boissons importées', 'stock' => 21],
+            ['name' => 'PANACHE PETIT', 'price' => 500, 'family' => 'boissons importées', 'stock' => 50],
+            ['name' => 'PANACHE PETIT-VIP', 'price' => 700, 'family' => 'boissons importées', 'stock' => 50],
+            // sodas en canette
+            ['name' => 'Coca', 'price' => 500, 'family' => 'sodas en canette', 'stock' => 240],
+            ['name' => 'Coca - VIP', 'price' => 1000, 'family' => 'sodas en canette', 'stock' => 240],
+            ['name' => 'Sprite', 'price' => 500, 'family' => 'sodas en canette', 'stock' => 72],
+            ['name' => 'Sprite - VIP', 'price' => 1000, 'family' => 'sodas en canette', 'stock' => 72],
+            ['name' => 'Fanta Orange', 'price' => 500, 'family' => 'sodas en canette', 'stock' => 302],
+            ['name' => 'Fanta Orange - VIP', 'price' => 1000, 'family' => 'sodas en canette', 'stock' => null],
+            ['name' => 'Malta', 'price' => 500, 'family' => 'sodas en canette', 'stock' => 25],
+            ['name' => 'Malta - VIP', 'price' => 1000, 'family' => 'sodas en canette', 'stock' => 25],
+            ['name' => 'Cocktail', 'price' => 500, 'family' => 'sodas en canette', 'stock' => 18],
+            ['name' => 'Cocktail - VIP', 'price' => 1000, 'family' => 'sodas en canette', 'stock' => 18],
+            ['name' => 'Malta Guinness', 'price' => 500, 'family' => 'sodas en canette', 'stock' => null],
+            ['name' => 'Malta Guinness - VIP', 'price' => 1000, 'family' => 'sodas en canette', 'stock' => null],
+            ['name' => 'Ira', 'price' => 500, 'family' => 'sodas en canette', 'stock' => null],
+            ['name' => 'Ira - VIP', 'price' => 1000, 'family' => 'sodas en canette', 'stock' => null],
+            ['name' => 'Schweppes', 'price' => 500, 'family' => 'sodas en canette', 'stock' => 396],
+            ['name' => 'Schweppes - VIP', 'price' => 1000, 'family' => 'sodas en canette', 'stock' => 396],
+            ['name' => 'Chap cola', 'price' => 500, 'family' => 'sodas en canette', 'stock' => 66],
+            ['name' => 'Chap - VIP', 'price' => 1000, 'family' => 'sodas en canette', 'stock' => null],
+            ['name' => 'CHAP COCKTAIL', 'price' => 500, 'family' => 'sodas en canette', 'stock' => 66],
+            ['name' => 'CHAP COCKTAIL-VIP', 'price' => 1000, 'family' => 'sodas en canette', 'stock' => 66],
+            ['name' => 'CHAP LIMONADE', 'price' => 500, 'family' => 'sodas en canette', 'stock' => 65],
+            ['name' => 'CHAP LIMONADE-VIP', 'price' => 1000, 'family' => 'sodas en canette', 'stock' => 65],
+            ['name' => 'CHAP COLA-VIP', 'price' => 1000, 'family' => 'sodas en canette', 'stock' => 66],
+            // sodas en bouteille
+            ['name' => 'Coca', 'price' => 500, 'family' => 'sodas en bouteille', 'stock' => 4],
+            ['name' => 'Coca - VIP', 'price' => 1000, 'family' => 'sodas en bouteille', 'stock' => 4],
+            ['name' => 'Sprite', 'price' => 500, 'family' => 'sodas en bouteille', 'stock' => null],
+            ['name' => 'Sprite - VIP', 'price' => 1000, 'family' => 'sodas en bouteille', 'stock' => null],
+            ['name' => 'Cocktail', 'price' => 500, 'family' => 'sodas en bouteille', 'stock' => 18],
+            ['name' => 'Cocktail - VIP', 'price' => 1000, 'family' => 'sodas en bouteille', 'stock' => 18],
+            ['name' => 'Chap Cola', 'price' => 500, 'family' => 'sodas en bouteille', 'stock' => 66],
+            ['name' => 'Chap Cola - VIP', 'price' => 1000, 'family' => 'sodas en bouteille', 'stock' => 66],
+            ['name' => 'Chap Cocktail', 'price' => 500, 'family' => 'sodas en bouteille', 'stock' => 13],
+            ['name' => 'Chap Cocktail - VIP', 'price' => 1000, 'family' => 'sodas en bouteille', 'stock' => 13],
+            ['name' => 'XXL', 'price' => 1000, 'family' => 'sodas en bouteille', 'stock' => 6],
+            ['name' => 'XXL - VIP', 'price' => 1500, 'family' => 'sodas en bouteille', 'stock' => 6],
+            // bières en canette
+            ['name' => 'Pils', 'price' => 700, 'family' => 'bières en canette', 'stock' => null],
+            ['name' => 'Pils - VIP', 'price' => 1000, 'family' => 'bières en canette', 'stock' => null],
+            ['name' => 'Beaufort', 'price' => 700, 'family' => 'bières en canette', 'stock' => 24],
+            ['name' => 'Beaufort - VIP', 'price' => 1000, 'family' => 'bières en canette', 'stock' => 24],
+            ['name' => 'Castel', 'price' => 700, 'family' => 'bières en canette', 'stock' => 8],
+            ['name' => 'Castel - VIP', 'price' => 1000, 'family' => 'bières en canette', 'stock' => 8],
+            ['name' => 'Djama Pilsner', 'price' => 700, 'family' => 'bières en canette', 'stock' => 73],
+            ['name' => 'Djama Pilsner - VIP', 'price' => 1000, 'family' => 'bières en canette', 'stock' => 73],
+            ['name' => 'Djama Lager', 'price' => 700, 'family' => 'bières en canette', 'stock' => 28],
+            ['name' => 'Djama Lager - VIP', 'price' => 1000, 'family' => 'bières en canette', 'stock' => 28],
+            ['name' => 'Beckers', 'price' => 700, 'family' => 'bières en canette', 'stock' => 31],
+            ['name' => 'Beckers - VIP', 'price' => 1000, 'family' => 'bières en canette', 'stock' => 31],
+            ['name' => 'Guinness', 'price' => 1000, 'family' => 'bières en canette', 'stock' => null],
+            ['name' => 'Guinness - VIP', 'price' => 1500, 'family' => 'bières en canette', 'stock' => null],
+            ['name' => 'DJAMA PANACHE', 'price' => 700, 'family' => 'bières en canette', 'stock' => 71],
+            // bières en bouteille
+            ['name' => 'Pils', 'price' => 700, 'family' => 'bières en bouteille', 'stock' => 15],
+            ['name' => 'Pils - VIP', 'price' => 1000, 'family' => 'bières en bouteille', 'stock' => 15],
+            ['name' => 'Beaufort', 'price' => 700, 'family' => 'bières en bouteille', 'stock' => 13],
+            ['name' => 'Beaufort - VIP', 'price' => 1000, 'family' => 'bières en bouteille', 'stock' => 13],
+            ['name' => 'Castel', 'price' => 700, 'family' => 'bières en bouteille', 'stock' => null],
+            ['name' => 'Castel - VIP', 'price' => 1000, 'family' => 'bières en bouteille', 'stock' => null],
+            ['name' => 'Djama Pilsner', 'price' => 700, 'family' => 'bières en bouteille', 'stock' => 9],
+            ['name' => 'Djama Pilsner - VIP', 'price' => 1000, 'family' => 'bières en bouteille', 'stock' => 9],
+            ['name' => 'Djama Lager', 'price' => 700, 'family' => 'bières en bouteille', 'stock' => null],
+            ['name' => 'Djama Lager - VIP', 'price' => 1000, 'family' => 'bières en bouteille', 'stock' => null],
+            ['name' => 'Beckers', 'price' => 700, 'family' => 'bières en bouteille', 'stock' => null],
+            ['name' => 'Beckers - VIP', 'price' => 1000, 'family' => 'bières en bouteille', 'stock' => null],
+            ['name' => 'Guinness', 'price' => 1000, 'family' => 'bières en bouteille', 'stock' => 15],
+            ['name' => 'Guinness - VIP', 'price' => 1500, 'family' => 'bières en bouteille', 'stock' => 15],
+            ['name' => 'Awooyo', 'price' => 1500, 'family' => 'bières en bouteille', 'stock' => 23],
+            ['name' => 'Awooyo - VIP', 'price' => 2000, 'family' => 'bières en bouteille', 'stock' => 23],
+            ['name' => 'LAGER', 'price' => 700, 'family' => 'bières en bouteille', 'stock' => 20],
+            ['name' => 'LAGER-VIP', 'price' => 1000, 'family' => 'bières en bouteille', 'stock' => 20],
+            ['name' => 'CHILL', 'price' => 1000, 'family' => 'bières en bouteille', 'stock' => 6],
+            // eaux minérales
+            ['name' => 'EAU PM', 'price' => 500, 'family' => 'eaux minérales', 'stock' => 31],
+            ['name' => 'Petit modèle - VIP', 'price' => 700, 'family' => 'eaux minérales', 'stock' => 31],
+            ['name' => 'EAU GM', 'price' => 1000, 'family' => 'eaux minérales', 'stock' => null],
+            ['name' => 'EAU GM- VIP', 'price' => 1500, 'family' => 'eaux minérales', 'stock' => null],
+            ['name' => 'EAU GAZEUSE', 'price' => 1000, 'family' => 'eaux minérales', 'stock' => 57],
+            ['name' => 'EAU GAZEUSE -VIP', 'price' => 1500, 'family' => 'eaux minérales', 'stock' => 57],
+            ['name' => 'EAU CRISTALINE -VIP', 'price' => 1000, 'family' => 'eaux minérales', 'stock' => 45],
+            ['name' => 'EAU CRISTALINE', 'price' => 800, 'family' => 'eaux minérales', 'stock' => 45],
+            // jus naturels
+            ['name' => 'Ananas', 'price' => 1000, 'family' => 'jus naturels', 'stock' => null],
+            ['name' => 'Ananas - VIP', 'price' => 1500, 'family' => 'jus naturels', 'stock' => null],
+            ['name' => 'Orange', 'price' => 1000, 'family' => 'jus naturels', 'stock' => null],
+            ['name' => 'Orange - VIP', 'price' => 1500, 'family' => 'jus naturels', 'stock' => null],
+            ['name' => 'Mangue', 'price' => 1000, 'family' => 'jus naturels', 'stock' => null],
+            ['name' => 'Mangue - VIP', 'price' => 1500, 'family' => 'jus naturels', 'stock' => null],
+            ['name' => 'Pastèque', 'price' => 1000, 'family' => 'jus naturels', 'stock' => null],
+            ['name' => 'Pastèque - VIP', 'price' => 1500, 'family' => 'jus naturels', 'stock' => null],
+            ['name' => 'Corossol', 'price' => 1000, 'family' => 'jus naturels', 'stock' => null],
+            ['name' => 'Corossol - VIP', 'price' => 1500, 'family' => 'jus naturels', 'stock' => null],
+            ['name' => 'Alangba', 'price' => 500, 'family' => 'jus naturels', 'stock' => 14],
+            ['name' => 'Alangba - VIP', 'price' => 1000, 'family' => 'jus naturels', 'stock' => 14],
+            ['name' => 'Gingembre', 'price' => 1000, 'family' => 'jus naturels', 'stock' => 1],
+            ['name' => 'Gingembre - VIP', 'price' => 1500, 'family' => 'jus naturels', 'stock' => 1],
+            // vins
+            ['name' => 'Vin Rouge', 'price' => 7000, 'family' => 'vins', 'stock' => null],
+            ['name' => 'Vin Rouge - VIP', 'price' => 8000, 'family' => 'vins', 'stock' => null],
+            ['name' => 'Vin Blanc', 'price' => 7000, 'family' => 'vins', 'stock' => 4],
+            ['name' => 'Vin Blanc - VIP', 'price' => 8000, 'family' => 'vins', 'stock' => 4],
+            ['name' => 'Vin Rosé', 'price' => 5000, 'family' => 'vins', 'stock' => 6],
+            ['name' => 'Vin Rosé - VIP', 'price' => 6000, 'family' => 'vins', 'stock' => 6],
+            ['name' => 'Vin Mousseux', 'price' => 7000, 'family' => 'vins', 'stock' => 39],
+            ['name' => 'Vin Mousseux - VIP', 'price' => 8000, 'family' => 'vins', 'stock' => 39],
+            // liqueurs
+            ['name' => 'Aperol - VIP', 'price' => 4000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Rhum Blanc - VIP', 'price' => 4000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Rhum Brun - VIP', 'price' => 4000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Martini Blanc - VIP', 'price' => 4000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Martini Rouge - VIP', 'price' => 4000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Pastis - VIP', 'price' => 4000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Red Label - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Tequila - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Baileys - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Ballantine\'s - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Glenmorangie - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Grant\'s - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Campari - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Jack Daniel\'s - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Jägermeister - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Jameson - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'J&B - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Malibu - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Vodka Absolut - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Graham\'s - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Gin - VIP', 'price' => 4500, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Hennessy - VIP', 'price' => 5000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Monkey Shoulder - VIP', 'price' => 5000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Tomatin - VIP', 'price' => 5000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Caol Ila - VIP', 'price' => 5000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Carlos - VIP', 'price' => 5000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Cointreau - VIP', 'price' => 5000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Black Label - VIP', 'price' => 6000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Chivas - VIP', 'price' => 6000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Dimple - VIP', 'price' => 6000, 'family' => 'liqueurs', 'stock' => null],
+            ['name' => 'Glenfiddich - VIP', 'price' => 8000, 'family' => 'liqueurs', 'stock' => null],
+            // cocktails alcoolisés
+            ['name' => 'Mojito - VIP', 'price' => 3000, 'family' => 'cocktails alcoolisés', 'stock' => null],
+            ['name' => 'Tropical Menthe - VIP', 'price' => 3000, 'family' => 'cocktails alcoolisés', 'stock' => null],
+            ['name' => 'Bora Bora - VIP', 'price' => 3000, 'family' => 'cocktails alcoolisés', 'stock' => null],
+            // cocktails sans alcool
+            ['name' => 'Tropical Menthe - VIP', 'price' => 2500, 'family' => 'cocktails sans alcool', 'stock' => null],
+            ['name' => 'Bora Bora - VIP', 'price' => 2500, 'family' => 'cocktails sans alcool', 'stock' => null],
+            ['name' => 'Perroquet - VIP', 'price' => 2500, 'family' => 'cocktails sans alcool', 'stock' => null],
+            // petit-déjeuner
+            ['name' => 'Petit-déjeuner composé', 'price' => 2500, 'family' => 'petit-déjeuner', 'description' => 'Boisson chaude, omelette nature, crudités, pain et jus naturel.', 'stock' => null],
+            ['name' => 'Omelette nature + pain', 'price' => 500, 'family' => 'petit-déjeuner', 'stock' => null],
+            ['name' => 'Omelette aux légumes + jambon + fromage + pain', 'price' => 1500, 'family' => 'petit-déjeuner', 'stock' => null],
+            // gourmandises
+            ['name' => 'Sandwich', 'price' => 1000, 'family' => 'gourmandises', 'stock' => null],
+            ['name' => 'Gaufres nature', 'price' => 1500, 'family' => 'gourmandises', 'stock' => null],
+            ['name' => 'Crêpes nature', 'price' => 1500, 'family' => 'gourmandises', 'stock' => null],
+            ['name' => 'Gaufres au chocolat ou confiture', 'price' => 2500, 'family' => 'gourmandises', 'stock' => null],
+            ['name' => 'Crêpes au chocolat ou confiture', 'price' => 2500, 'family' => 'gourmandises', 'stock' => null],
+            // pizza
+            ['name' => 'LEA', 'price' => 5000, 'family' => 'pizza', 'description' => 'Crème fraîche, tomate fraîche, oignons, fromage, poivron, jambon, œuf et olives.', 'stock' => null],
+            ['name' => 'LEA - VIP', 'price' => 6000, 'family' => 'pizza', 'description' => 'Crème fraîche, tomate fraîche, oignons, fromage, poivron, jambon, œuf et olives.', 'stock' => null],
+            ['name' => 'SAHELIENNE', 'price' => 5500, 'family' => 'pizza', 'description' => 'Crème fraîche, bœuf épicé, oignon blanc, poivron, fromage et olives.', 'stock' => null],
+            ['name' => 'SAHELIENNE - VIP', 'price' => 6500, 'family' => 'pizza', 'description' => 'Crème fraîche, bœuf épicé, oignon blanc, poivron, fromage et olives.', 'stock' => null],
+            ['name' => '4 FROMAGES', 'price' => 6000, 'family' => 'pizza', 'description' => 'Tomate, mozzarella, emmental, bleu d\'Auvergne, chèvre frais et ail.', 'stock' => null],
+            ['name' => '4 FROMAGES - VIP', 'price' => 7000, 'family' => 'pizza', 'description' => 'Tomate, mozzarella, emmental, bleu d\'Auvergne, chèvre frais et ail.', 'stock' => null],
+            ['name' => 'PAYSANNE', 'price' => 6000, 'family' => 'pizza', 'description' => 'Crème fraîche, fromage, champignons, lardons poêlés, oignons blancs, œuf et olives.', 'stock' => null],
+            ['name' => 'PAYSANNE - VIP', 'price' => 7000, 'family' => 'pizza', 'description' => 'Crème fraîche, fromage, champignons, lardons poêlés, oignons blancs, œuf et olives.', 'stock' => null],
+            ['name' => 'PARADIS', 'price' => 6000, 'family' => 'pizza', 'description' => 'Sauce tomate, champignons, oignons blancs et verts, poivrons, ail, jambon, merguez, chorizo, fromage, œuf et olives.', 'stock' => null],
+            ['name' => 'PARADIS - VIP', 'price' => 7000, 'family' => 'pizza', 'description' => 'Sauce tomate, champignons, oignons blancs et verts, poivrons, ail, jambon, merguez, chorizo, fromage, œuf et olives.', 'stock' => null],
+            ['name' => 'PARADIS PECHEUR', 'price' => 6000, 'family' => 'pizza', 'description' => 'Sauce tomate, champignons, oignons blancs et verts, crevettes, calamars persillés, poivrons verts, ail, fromage et olives.', 'stock' => null],
+            ['name' => 'PARADIS PECHEUR - VIP', 'price' => 7000, 'family' => 'pizza', 'description' => 'Sauce tomate, champignons, oignons blancs et verts, crevettes, calamars persillés, poivrons verts, ail, fromage et olives.', 'stock' => null],
+            ['name' => 'CHICKEN', 'price' => 4000, 'family' => 'pizza', 'description' => 'Sauce tomate, poulet, fromage et olives.', 'stock' => null],
+            ['name' => 'CHICKEN - VIP', 'price' => 5000, 'family' => 'pizza', 'description' => 'Sauce tomate, poulet, fromage et olives.', 'stock' => null],
+            ['name' => 'DESIR', 'price' => 4500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, poulet, oignon vert, olives et poivrons.', 'stock' => null],
+            ['name' => 'DESIR - VIP', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, poulet, oignon vert, olives et poivrons.', 'stock' => null],
+            ['name' => 'GOLDEN AFRICA', 'price' => 5000, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, poulet, olives et crème fraîche.', 'stock' => null],
+            ['name' => 'GOLDEN AFRICA - VIP', 'price' => 6000, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, poulet, olives et crème fraîche.', 'stock' => null],
+            ['name' => 'FERMIERE', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, champignons, blanc de poulet, chèvre, ail, poivron vert, fromage et olives.', 'stock' => null],
+            ['name' => 'FERMIERE - VIP', 'price' => 6500, 'family' => 'pizza', 'description' => 'Sauce tomate, champignons, blanc de poulet, chèvre, ail, poivron vert, fromage et olives.', 'stock' => null],
+            ['name' => 'PIC DAGOU', 'price' => 7000, 'family' => 'pizza', 'description' => 'Sauce tomate, viande, blanc de poulet, jambon, saucisse, fromages, crème fraîche et olives.', 'stock' => null],
+            ['name' => 'PIC DAGOU - VIP', 'price' => 8000, 'family' => 'pizza', 'description' => 'Sauce tomate, viande, blanc de poulet, jambon, saucisse, fromages, crème fraîche et olives.', 'stock' => null],
+            ['name' => 'MARGUERITA', 'price' => 3500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage et olives.', 'stock' => null],
+            ['name' => 'MARGUERITA - VIP', 'price' => 4500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage et olives.', 'stock' => null],
+            ['name' => 'CABANA', 'price' => 3700, 'family' => 'pizza', 'description' => 'Sauce tomate, saucisse, fromage et olives.', 'stock' => null],
+            ['name' => 'CABANA - VIP', 'price' => 4700, 'family' => 'pizza', 'description' => 'Sauce tomate, saucisse, fromage et olives.', 'stock' => null],
+            ['name' => 'FORESTIERE', 'price' => 3800, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons et olives.', 'stock' => null],
+            ['name' => 'FORESTIERE - VIP', 'price' => 4800, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons et olives.', 'stock' => null],
+            ['name' => 'AMERICAINE', 'price' => 3800, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, jambon et olives.', 'stock' => null],
+            ['name' => 'AMERICAINE - VIP', 'price' => 4800, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, jambon et olives.', 'stock' => null],
+            ['name' => 'PEPERONI', 'price' => 4000, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, chorizo et olives.', 'stock' => null],
+            ['name' => 'PEPERONI - VIP', 'price' => 5000, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, chorizo et olives.', 'stock' => null],
+            ['name' => 'PRINCE', 'price' => 4000, 'family' => 'pizza', 'description' => 'Crème fraîche, jambon, fromage et olives.', 'stock' => null],
+            ['name' => 'PRINCE - VIP', 'price' => 5000, 'family' => 'pizza', 'description' => 'Crème fraîche, jambon, fromage et olives.', 'stock' => null],
+            ['name' => 'ALEDJO', 'price' => 4000, 'family' => 'pizza', 'description' => 'Crème fraîche, oignons, poivron, tomate, fromage et olives.', 'stock' => null],
+            ['name' => 'ALEDJO - VIP', 'price' => 5000, 'family' => 'pizza', 'description' => 'Crème fraîche, oignons, poivron, tomate, fromage et olives.', 'stock' => null],
+            ['name' => 'PAZINI', 'price' => 4000, 'family' => 'pizza', 'description' => 'Sauce tomate, oignon, poivron, tomate fraîche, fromage et olives.', 'stock' => null],
+            ['name' => 'PAZINI - VIP', 'price' => 5000, 'family' => 'pizza', 'description' => 'Sauce tomate, oignon, poivron, tomate fraîche, fromage et olives.', 'stock' => null],
+            ['name' => 'VEGETARIENNE (4 SEASONS)', 'price' => 4500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, oignons blancs et verts, poivron vert, ail et olives.', 'stock' => null],
+            ['name' => 'VEGETARIENNE (4 SEASONS) - VIP', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, oignons blancs et verts, poivron vert, ail et olives.', 'stock' => null],
+            ['name' => 'MASSANE', 'price' => 4500, 'family' => 'pizza', 'description' => 'Sauce tomate, viande de bœuf, jambon, fromage et olives.', 'stock' => null],
+            ['name' => 'MASSANE - VIP', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, viande de bœuf, jambon, fromage et olives.', 'stock' => null],
+            ['name' => 'HAWAIENNE (FRUITEE)', 'price' => 4500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, ananas, crème, oignon vert et olives.', 'stock' => null],
+            ['name' => 'HAWAIENNE (FRUITEE) - VIP', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, ananas, crème, oignon vert et olives.', 'stock' => null],
+            ['name' => 'THONON', 'price' => 4500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, oignon, thon et olives.', 'stock' => null],
+            ['name' => 'THONON - VIP', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, oignon, thon et olives.', 'stock' => null],
+            ['name' => 'OCEANE', 'price' => 4500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, thon, oignon vert et olives.', 'stock' => null],
+            ['name' => 'OCEANE - VIP', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, thon, oignon vert et olives.', 'stock' => null],
+            ['name' => 'REINE', 'price' => 4400, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, jambon et olives.', 'stock' => null],
+            ['name' => 'REINE - VIP', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, jambon et olives.', 'stock' => null],
+            ['name' => 'PRINCESSE', 'price' => 4500, 'family' => 'pizza', 'description' => 'Sauce tomate, jambon, oignon blanc, poivron, fromage et olives.', 'stock' => null],
+            ['name' => 'PRINCESSE - VIP', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, jambon, oignon blanc, poivron, fromage et olives.', 'stock' => null],
+            ['name' => 'RICHARD', 'price' => 4500, 'family' => 'pizza', 'description' => 'Sauce tomate, champignons, oignon, œuf, piment vert, poivron, ail, fromage et olives.', 'stock' => null],
+            ['name' => 'RICHARD - VIP', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, champignons, oignon, œuf, piment vert, poivron, ail, fromage et olives.', 'stock' => null],
+            ['name' => 'BOLOGNAISE (SICILIENNE)', 'price' => 4500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, bœuf épicé, oignon blanc, poivron et olives.', 'stock' => null],
+            ['name' => 'BOLOGNAISE (SICILIENNE) - VIP', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, bœuf épicé, oignon blanc, poivron et olives.', 'stock' => null],
+            ['name' => 'TROPICALE', 'price' => 4500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, jambon, ananas, oignon vert et olives.', 'stock' => null],
+            ['name' => 'TROPICALE - VIP', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, jambon, ananas, oignon vert et olives.', 'stock' => null],
+            ['name' => 'ORIENTALE', 'price' => 5000, 'family' => 'pizza', 'description' => 'Sauce tomate, champignons, oignon blanc, merguez, poivron vert, fromage et olives.', 'stock' => null],
+            ['name' => 'ORIENTALE - VIP', 'price' => 6000, 'family' => 'pizza', 'description' => 'Sauce tomate, champignons, oignon blanc, merguez, poivron vert, fromage et olives.', 'stock' => null],
+            ['name' => '3 FROMAGES', 'price' => 5000, 'family' => 'pizza', 'description' => 'Sauce tomate, mozzarella, emmental, bleu d\'Auvergne, ail et olives.', 'stock' => null],
+            ['name' => '3 FROMAGES - VIP', 'price' => 6000, 'family' => 'pizza', 'description' => 'Sauce tomate, mozzarella, emmental, bleu d\'Auvergne, ail et olives.', 'stock' => null],
+            ['name' => 'BENJA', 'price' => 5000, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, thon, oignon vert, olives et merguez.', 'stock' => null],
+            ['name' => 'BENJA - VIP', 'price' => 6000, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, thon, oignon vert, olives et merguez.', 'stock' => null],
+            ['name' => 'ROYALE', 'price' => 5000, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, jambon, crème fraîche, œuf et olives.', 'stock' => null],
+            ['name' => 'ROYALE - VIP', 'price' => 6000, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, jambon, crème fraîche, œuf et olives.', 'stock' => null],
+            ['name' => 'FRUITS DE MER', 'price' => 5000, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, crevettes, calamars persillés, ail et olives.', 'stock' => null],
+            ['name' => 'FRUITS DE MER - VIP', 'price' => 6000, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, crevettes, calamars persillés, ail et olives.', 'stock' => null],
+            ['name' => 'ESPAGNOLE', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, jambon, chorizo et olives.', 'stock' => null],
+            ['name' => 'ESPAGNOLE - VIP', 'price' => 6500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, jambon, chorizo et olives.', 'stock' => null],
+            ['name' => 'CAZANOVA', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, jambon, merguez et olives.', 'stock' => null],
+            ['name' => 'CAZANOVA - VIP', 'price' => 6500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, champignons, jambon, merguez et olives.', 'stock' => null],
+            ['name' => 'MEXICAINE', 'price' => 5500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, haricots rouges, maïs, bœuf épicé, oignon blanc, poivron vert et olives.', 'stock' => null],
+            ['name' => 'MEXICAINE - VIP', 'price' => 6500, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, haricots rouges, maïs, bœuf épicé, oignon blanc, poivron vert et olives.', 'stock' => null],
+            ['name' => 'CAPRICCIOSA - VIP', 'price' => 9000, 'family' => 'pizza', 'description' => 'Sauce tomate, fromage, viande, champignons, chorizo, œuf, crème fraîche et olives.', 'stock' => null],
+            // hamburger
+            ['name' => 'Burger', 'price' => 1500, 'family' => 'hamburger', 'stock' => null],
+            ['name' => 'Burger - VIP', 'price' => 2500, 'family' => 'hamburger', 'stock' => null],
+            ['name' => 'Cheese burger', 'price' => 2000, 'family' => 'hamburger', 'stock' => null],
+            ['name' => 'Cheese burger - VIP', 'price' => 3000, 'family' => 'hamburger', 'stock' => null],
+            ['name' => 'Double burger', 'price' => 2200, 'family' => 'hamburger', 'stock' => null],
+            ['name' => 'Double burger - VIP', 'price' => 3200, 'family' => 'hamburger', 'stock' => null],
+            ['name' => 'Double cheese burger', 'price' => 3000, 'family' => 'hamburger', 'stock' => null],
+            ['name' => 'Double cheese burger - VIP', 'price' => 4000, 'family' => 'hamburger', 'stock' => null],
+            // chawarma
+            ['name' => 'Chawarma viande', 'price' => 1500, 'family' => 'chawarma', 'stock' => null],
+            ['name' => 'Chawarma viande - VIP', 'price' => 2500, 'family' => 'chawarma', 'stock' => null],
+            ['name' => 'Chawarma poulet', 'price' => 2200, 'family' => 'chawarma', 'stock' => null],
+            ['name' => 'Chawarma poulet - VIP', 'price' => 3000, 'family' => 'chawarma', 'stock' => null],
+            ['name' => 'Chawarma végétarien', 'price' => 2000, 'family' => 'chawarma', 'stock' => null],
+            ['name' => 'Chawarma végétarien - VIP', 'price' => 3000, 'family' => 'chawarma', 'stock' => null],
+            ['name' => 'Chawarma fromage', 'price' => 2000, 'family' => 'chawarma', 'stock' => null],
+            ['name' => 'Chawarma fromage - VIP', 'price' => 3000, 'family' => 'chawarma', 'stock' => null],
+            ['name' => 'Chawarma viande & jambon', 'price' => 2200, 'family' => 'chawarma', 'stock' => null],
+            ['name' => 'Chawarma viande & jambon - VIP', 'price' => 3200, 'family' => 'chawarma', 'stock' => null],
+            // portions
+            ['name' => 'Portion de viande', 'price' => 1000, 'family' => 'portions', 'stock' => null],
+            ['name' => 'Portion de viande - VIP', 'price' => 2000, 'family' => 'portions', 'stock' => null],
+            ['name' => 'Portion de frites', 'price' => 1000, 'family' => 'portions', 'stock' => null],
+            ['name' => 'Portion de frites - VIP', 'price' => 2000, 'family' => 'portions', 'stock' => null],
+            // accompagnement
+            ['name' => 'ACCOMPAGNEMENT', 'price' => 0, 'family' => 'accompagnement', 'description' => 'Garniture au choix : riz blanc, riz gras, pommes sautées aux légumes, spaghetti, attiéké ou aloko.', 'stock' => null],
+            // salades
+            ['name' => 'Salade Togolaise', 'price' => 3000, 'family' => 'salades', 'description' => 'Pomme de terre, tomate, laitue, carotte, concombre, poivron, oignon, viande, thon, sardine et œuf.', 'stock' => null],
+            ['name' => 'Salade Togolaise - VIP', 'price' => 4000, 'family' => 'salades', 'description' => 'Pomme de terre, tomate, laitue, carotte, concombre, poivron, oignon, viande, thon, sardine et œuf.', 'stock' => null],
+            ['name' => 'Salade Niçoise', 'price' => 3000, 'family' => 'salades', 'description' => 'Pomme de terre, tomate, laitue, thon, poivron, oignon, œuf dur et olives noires.', 'stock' => null],
+            ['name' => 'Salade Niçoise - VIP', 'price' => 4000, 'family' => 'salades', 'description' => 'Pomme de terre, tomate, laitue, thon, poivron, oignon, œuf dur et olives noires.', 'stock' => null],
+            ['name' => 'Salade du Chef', 'price' => 2500, 'family' => 'salades', 'description' => 'Laitue, tomate, concombre, poivron, oignon, œuf et carotte râpée.', 'stock' => null],
+            ['name' => 'Salade du Chef - VIP', 'price' => 3500, 'family' => 'salades', 'description' => 'Laitue, tomate, concombre, poivron, oignon, œuf et carotte râpée.', 'stock' => null],
+            // potages
+            ['name' => 'Soupe de poisson', 'price' => 5000, 'family' => 'potages', 'stock' => null],
+            ['name' => 'Soupe de poisson - VIP', 'price' => 6000, 'family' => 'potages', 'stock' => null],
+            ['name' => 'Soupe de poulet aux herbes aromatiques', 'price' => 5000, 'family' => 'potages', 'stock' => null],
+            ['name' => 'Soupe de poulet aux herbes aromatiques - VIP', 'price' => 6000, 'family' => 'potages', 'stock' => null],
+            ['name' => 'Soupe de carotte au gingembre', 'price' => 4000, 'family' => 'potages', 'stock' => null],
+            ['name' => 'Soupe de carotte au gingembre - VIP', 'price' => 5000, 'family' => 'potages', 'stock' => null],
+            // pâtes alimentaires
+            ['name' => 'Spaghetti Riche', 'price' => 2500, 'family' => 'pâtes alimentaires', 'description' => 'Viande de bœuf, saucisse, omelette et légumes.', 'stock' => null],
+            ['name' => 'Spaghetti Riche - VIP', 'price' => 3500, 'family' => 'pâtes alimentaires', 'description' => 'Viande de bœuf, saucisse, omelette et légumes.', 'stock' => null],
+            ['name' => 'Spaghetti aux Légumes (Végétarien)', 'price' => 2500, 'family' => 'pâtes alimentaires', 'stock' => null],
+            ['name' => 'Spaghetti aux Légumes (Végétarien) - VIP', 'price' => 3500, 'family' => 'pâtes alimentaires', 'stock' => null],
+            ['name' => 'Spaghetti Bolognaise', 'price' => 3500, 'family' => 'pâtes alimentaires', 'stock' => null],
+            ['name' => 'Spaghetti Bolognaise - VIP', 'price' => 4500, 'family' => 'pâtes alimentaires', 'stock' => null],
+            ['name' => 'Penne Pesto', 'price' => 3500, 'family' => 'pâtes alimentaires', 'description' => 'Au choix : viande de bœuf ou poulet.', 'stock' => null],
+            ['name' => 'Penne Pesto - VIP', 'price' => 4500, 'family' => 'pâtes alimentaires', 'description' => 'Au choix : viande de bœuf ou poulet.', 'stock' => null],
+            ['name' => 'Spaghetti à la Crème Fraîche & Viande', 'price' => 4000, 'family' => 'pâtes alimentaires', 'stock' => null],
+            ['name' => 'Spaghetti à la Crème Fraîche & Viande - VIP', 'price' => 5000, 'family' => 'pâtes alimentaires', 'stock' => null],
+            // grillades
+            ['name' => 'Poisson braisé', 'price' => 10000, 'family' => 'grillades', 'stock' => null],
+            ['name' => 'Poisson braisé - VIP', 'price' => 11000, 'family' => 'grillades', 'stock' => null],
+            ['name' => 'Poulet braisé (1/4)', 'price' => 5000, 'family' => 'grillades', 'stock' => null],
+            ['name' => 'Poulet braisé (1/4) - VIP', 'price' => 6000, 'family' => 'grillades', 'stock' => null],
+            ['name' => 'Brochette de bœuf aux légumes', 'price' => 5000, 'family' => 'grillades', 'stock' => null],
+            ['name' => 'Brochette de bœuf aux légumes - VIP', 'price' => 6000, 'family' => 'grillades', 'stock' => null],
+            ['name' => 'Sauté de bœuf aux légumes', 'price' => 5000, 'family' => 'grillades', 'stock' => null],
+            ['name' => 'Sauté de bœuf aux légumes - VIP', 'price' => 6000, 'family' => 'grillades', 'stock' => null],
+            // plats locaux
+            ['name' => 'Akoumé sauce adémé', 'price' => 5000, 'family' => 'plats locaux', 'stock' => null],
+            ['name' => 'Akoumé sauce adémé - VIP', 'price' => 6000, 'family' => 'plats locaux', 'stock' => null],
+            ['name' => 'Sauce gboma goussi', 'price' => 5000, 'family' => 'plats locaux', 'stock' => null],
+            ['name' => 'Sauce gboma goussi - VIP', 'price' => 6000, 'family' => 'plats locaux', 'stock' => null],
+            ['name' => 'Fufu / sauce claire', 'price' => 5000, 'family' => 'plats locaux', 'description' => 'Au poulet bicyclette ou poisson fumé.', 'stock' => null],
+            ['name' => 'Fufu / sauce claire - VIP', 'price' => 6000, 'family' => 'plats locaux', 'description' => 'Au poulet bicyclette ou poisson fumé.', 'stock' => null],
+            ['name' => 'Fufu / sauce d\'arachide au poulet', 'price' => 5000, 'family' => 'plats locaux', 'stock' => null],
+            ['name' => 'Fufu / sauce d\'arachide au poulet - VIP', 'price' => 6000, 'family' => 'plats locaux', 'stock' => null],
+            ['name' => 'Moyo (yébessessi) au poisson', 'price' => 5000, 'family' => 'plats locaux', 'description' => 'Accompagné d\'Akoumé ou d\'Akpan.', 'stock' => null],
+            ['name' => 'Moyo (yébessessi) au poisson - VIP', 'price' => 6000, 'family' => 'plats locaux', 'description' => 'Accompagné d\'Akoumé ou d\'Akpan.', 'stock' => null],
+            // assiette gourmande
+            ['name' => 'Frites Gigottin', 'price' => 3500, 'family' => 'assiette gourmande', 'description' => 'Chips au fromage, frites et ailerons. Servi chaud et croustillant à partager.', 'stock' => null],
+            ['name' => 'Frites Gigottin - VIP', 'price' => 4500, 'family' => 'assiette gourmande', 'description' => 'Chips au fromage, frites et ailerons. Servi chaud et croustillant à partager.', 'stock' => null],
+            // desserts
+            ['name' => 'Ananas en pirogue & salade de fruits', 'price' => 2000, 'family' => 'desserts', 'description' => 'Fruits tropicaux frais préparés minute.', 'stock' => null],
+            ['name' => 'Ananas en pirogue & salade de fruits - VIP', 'price' => 3000, 'family' => 'desserts', 'description' => 'Fruits tropicaux frais préparés minute.', 'stock' => null],
+        ];
+
+        foreach ($articles as $article) {
+            $familyId = $families[$article['family']] ?? null;
+
+            if ($familyId === null) {
+                continue;
             }
 
             Article::query()->updateOrCreate(
                 ['name' => $article['name'], 'familly_id' => $familyId],
-                array_filter([
-                    'price'       => $article['price'],
-                    'familly_id'  => $familyId,
-                    'description' => $article['description'] ?? null,
-                ], static fn (mixed $value): bool => $value !== null),
+                [
+                    'price'           => $article['price'],
+                    'description'     => $article['description'] ?? null,
+                    'stock'           => $article['stock'] ?? null,
+                    'active'          => true,
+                    'unit'            => 'pièce',
+                    'stock_threshold' => 5,
+                ],
             );
         }
     }

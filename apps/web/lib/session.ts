@@ -1,15 +1,16 @@
 import { cookies } from "next/headers";
 
 import { apiFetch } from "./api";
-import { ACCESS_COOKIE, EMAIL_OTP_COOKIE, REFRESH_COOKIE } from "./cookies";
+import {
+  ACCESS_COOKIE,
+  cookiesUseSecureFlag,
+  EMAIL_OTP_COOKIE,
+  REFRESH_COOKIE,
+} from "./cookies";
 import type { AuthTokens, User } from "./types";
 
 const REFRESH_MAX_AGE = 60 * 60 * 24 * 7;
 const EMAIL_OTP_MAX_AGE = 60 * 5;
-
-function isProduction() {
-  return process.env.NODE_ENV === "production";
-}
 
 export async function setSession(tokens: AuthTokens) {
   const store = await cookies();
@@ -19,7 +20,7 @@ export async function setSession(tokens: AuthTokens) {
     value: tokens.access_token,
     httpOnly: true,
     sameSite: "lax",
-    secure: isProduction(),
+    secure: cookiesUseSecureFlag(),
     path: "/",
     maxAge: Math.max(tokens.expires_in, 60),
     priority: "high",
@@ -30,7 +31,7 @@ export async function setSession(tokens: AuthTokens) {
     value: tokens.refresh_token,
     httpOnly: true,
     sameSite: "lax",
-    secure: isProduction(),
+    secure: cookiesUseSecureFlag(),
     path: "/",
     maxAge: REFRESH_MAX_AGE,
     priority: "high",
@@ -65,7 +66,7 @@ export async function setEmailOtpToken(token: string) {
     value: token,
     httpOnly: true,
     sameSite: "lax",
-    secure: isProduction(),
+    secure: cookiesUseSecureFlag(),
     path: "/",
     maxAge: EMAIL_OTP_MAX_AGE,
   });
