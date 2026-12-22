@@ -26,7 +26,7 @@ class NetworkPrinterTransport
         }
         $socket = @stream_socket_client('tcp://' . $endpoint['host'] . ':' . $endpoint['port'], $code, $message, 5);
         if ($socket === false) {
-            throw new NetworkPrintTransferException(false);
+            throw new NetworkPrintTransferException(false, sprintf('code %d : %s', $code, trim($message)));
         }
         $writing = false;
         try {

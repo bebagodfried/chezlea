@@ -50,13 +50,13 @@ services:
     pids_limit: 100
     networks: [ backend, default ]
 
-  printing-caisse: &printing-worker
+  notifications:
     image: ${APP_NAME:-gravel}:api
-    container_name: ${APP_NAME:-gravel}_printing_caisse
+    container_name: ${APP_NAME:-gravel}_notifications
     working_dir: /var/www
     restart: unless-stopped
-    command: ["php", "artisan", "printing:work", "caisse"]
-    stop_grace_period: 30s
+    command: ["php", "artisan", "queue:work", "--queue=stock-alerts", "--sleep=3", "--tries=5", "--timeout=60", "--max-time=3600"]
+    stop_grace_period: 90s
     environment:
       - APP_ENV=production
       - APP_DEBUG=false
@@ -67,27 +67,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     security_opt:
       - no-new-privileges:true
     mem_limit: 256m
     pids_limit: 50
     networks: [ backend, default ]
-
-  printing-cuisine:
-    <<: *printing-worker
-    container_name: ${APP_NAME:-gravel}_printing_cuisine
-    command: ["php", "artisan", "printing:work", "cuisine"]
-
-  notifications:
-    <<: *printing-worker
-    container_name: ${APP_NAME:-gravel}_notifications
-    command: ["php", "artisan", "queue:work", "--queue=stock-alerts", "--sleep=3", "--tries=5", "--timeout=60", "--max-time=3600"]
-    stop_grace_period: 90s
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
 
   composer:
     profiles: [ "tools" ]
@@ -123,7 +109,7 @@ services:
       TRAEFIK_PROXY_IP: ${TRAEFIK_PROXY_IP:-172.30.250.2}
       NGINX_ENVSUBST_FILTER: ^TRAEFIK_PROXY_IP$
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
       interval: 10s
       timeout: 5s
       retries: 5

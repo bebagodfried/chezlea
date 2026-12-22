@@ -34,6 +34,7 @@ it('classifies a refused connection as a failure before any bytes were sent', fu
         $this->fail('La connexion devait échouer.');
     } catch (NetworkPrintTransferException $error) {
         expect($error->uncertain)->toBeFalse();
+        expect($error->getMessage())->toContain('Détail TCP : code ');
     }
 });
 

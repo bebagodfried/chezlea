@@ -141,16 +141,16 @@ class EscPosRenderer
                     $hasTotal      = isset($block['total']);
                     $amountWidth   = $hasTotal ? (int) floor($available * .32) : 0;
                     $nameWidth     = $available - $quantityWidth - ($hasTotal ? $amountWidth + 12 : 0);
-                    $names         = $this->wrap((string) ($block['name'] ?? ''), $nameWidth, 13, true);
-                    $amounts       = $hasTotal ? $this->wrap((string) $block['total'], $amountWidth, 12, true) : [];
-                    $quantities    = $this->wrap($quantity, $quantityWidth - 4, 13, true);
+                    $names         = $this->wrap((string) ($block['name'] ?? ''), $nameWidth, 16, true);
+                    $amounts       = $hasTotal ? $this->wrap((string) $block['total'], $amountWidth, 14, true) : [];
+                    $quantities    = $this->wrap($quantity, $quantityWidth - 4, 16, true);
                     for ($i = 0; $i < max(count($names), count($amounts), count($quantities)); $i++) {
-                        $this->place($commands, $quantities[$i] ?? '', $margin, $y, $quantityWidth - 4, 13, true);
-                        $this->place($commands, $names[$i] ?? '', $margin + $quantityWidth, $y, $nameWidth, 13, true);
+                        $this->place($commands, $quantities[$i] ?? '', $margin, $y, $quantityWidth - 4, 16, true);
+                        $this->place($commands, $names[$i] ?? '', $margin + $quantityWidth, $y, $nameWidth, 16, true);
                         if ($hasTotal) {
-                            $this->place($commands, $amounts[$i] ?? '', $width - $margin - $amountWidth, $y + 1, $amountWidth, 12, true, 'right');
+                            $this->place($commands, $amounts[$i] ?? '', $width - $margin - $amountWidth, $y + 1, $amountWidth, 14, true, 'right');
                         }
-                        $y += 23;
+                        $y += 28;
                     }
                     $y += 6;
                     break;

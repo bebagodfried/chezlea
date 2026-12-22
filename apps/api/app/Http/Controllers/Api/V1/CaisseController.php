@@ -18,7 +18,8 @@ use App\Models\User;
 use App\Services\CaisseService;
 use App\Services\CashPolicyService;
 use App\Services\EncaissementService;
-use App\Services\OrderTicketDetails;
+use App\Services\NetworkPrintDocument;
+use App\Services\PrintLayoutPreview;
 use App\Services\SyncOutbox;
 use App\Support\Montant;
 use Illuminate\Http\JsonResponse;
@@ -162,12 +163,10 @@ class CaisseController extends Controller
         ], Response::HTTP_CREATED);
     }
 
-    public function receipt(Request $request, Encaissement $encaissement): Response
+    public function receipt(Request $request, Encaissement $encaissement, NetworkPrintDocument $documents, PrintLayoutPreview $preview): Response
     {
         abort_unless((int) $encaissement->user_id === (int) $request->user()->id, 403);
         $encaissement = Encaissement::query()->findOrFail($encaissement->getKey());
-        $cashier      = User::query()->find($encaissement->getAttribute('user_id'));
-        $details      = OrderTicketDetails::forReceipt($encaissement);
         $copies       = [
             ['type' => 'client', 'code' => 'reglement_client'],
         ];
@@ -188,18 +187,8 @@ class CaisseController extends Controller
             }
         });
 
-        $printNonce = bin2hex(random_bytes(16));
-        $html       = view('print.recu-caisse', [
-            'printNonce'      => $printNonce,
-            'encaissement'    => $encaissement,
-            'details'         => $details,
-            'cashier'         => $cashier,
-            'date'            => now()->format('d/m/Y H:i'),
-            'copies'          => $copies,
-            'networkPrinting' => \App\Models\PrintConfiguration::current()->mode === 'network',
-            'networkDocument' => ['type' => 'receipt', 'id' => $encaissement->id],
-        ])->render();
+        $data = ['type' => 'receipt', 'id' => (int) $encaissement->id];
 
-        return response($html)->header('Content-Security-Policy', "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; script-src 'nonce-{$printNonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
+        return $preview->response($documents->resolve($request->user(), $data), $data);
     }
 }

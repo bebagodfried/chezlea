@@ -16,7 +16,7 @@
         .fiscal { flex: 1; text-align: right; font-size: 9px; line-height: 1.45; }
         .order { border-top: 1px dashed #888; padding: 10px 0; }
         table { width: 100%; border-collapse: collapse; margin: 8px 0; table-layout: fixed; }
-        th, td { text-align: right; vertical-align: top; padding: 4px 2px; font-size: 10px; }
+        th, td { text-align: right; vertical-align: top; padding: 3px 2px; font-size: 11px; }
         th, td { border: 1px solid #aaa; }
         .reference { width: 12%; text-align: left; }
         .designation { width: 42%; text-align: left; }
@@ -47,17 +47,23 @@
                 </div>
                 <h2>TICKET CLIENT</h2>
             </header>
+            
             <p class="muted">N° {{ $encaissement->uuid }}<br>Date : {{ $encaissement->encaisse_le?->format('d/m/Y H:i') ?? $date }}</p>
             <p>Caissier : {{ $cashier?->username ?? '-' }}</p>
+            
             @foreach ($details as $line)
                 @php($items = collect($line['items'] ?? []))
+                
                 <section class="order">
                     <p><strong>Commande #{{ $line['order_id'] ?? '-' }}</strong></p>
+                    <p class="muted">Commande du {{ $line['created_at'] ?? '-' }}</p>
                     <p>{{ ($line['type'] ?? '') === 'a_emporter' ? 'À EMPORTER' : ($line['table'] ?? 'Sur place') }}<br>Serveur : {{ $line['server_name'] ?? '-' }} @if(isset($line['server_id'])) · #{{ $line['server_id'] }} @endif</p>
+                    
                     @if (!empty($line['commentaire']))<p>Consigne : {{ $line['commentaire'] }}</p>@endif
                     <table>
                         <colgroup><col class="reference"><col class="designation"><col class="price"><col class="price"></colgroup>
                         <thead><tr><th class="reference">Réf.</th><th class="designation">Désignation</th><th>P.U.</th><th>P.T.</th></tr></thead>
+                        
                         <tbody>
                         @foreach ($items as $item)
                             <tr>
@@ -70,6 +76,7 @@
                         @endforeach
                         </tbody>
                     </table>
+                    
                     @if ($items->isEmpty())<p>Détails des articles indisponibles.</p>@endif
                     <p class="muted">Total initial : {{ $line['total'] ?? '0.00' }} FCFA<br>Annulé : {{ $line['annule'] ?? '0.00' }} FCFA<br>Remise de ce règlement : {{ $line['remise'] ?? '0.00' }} FCFA<br>Encaissé : {{ $line['montant'] ?? '0.00' }} FCFA<br>Solde restant : {{ $line['solde'] ?? '0.00' }} FCFA</p>
                 </section>

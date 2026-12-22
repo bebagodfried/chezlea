@@ -1,9 +1,8 @@
-import { randomBytes } from "node:crypto";
 import { apiFetch } from "@/lib/api";
 import type { Order } from "@/lib/ordering";
 import { canCreateOrders } from "@/lib/roles";
 import { getSessionUser } from "@/lib/session";
-import { renderTableTicket, selectTableTicketOrders } from "@/lib/table-ticket";
+import { selectTableTicketOrders } from "@/lib/table-ticket";
 
 export async function GET(request: Request) {
   const headers = {
@@ -43,23 +42,39 @@ export async function GET(request: Request) {
   });
   if (!orders.length)
     return new Response("Ticket introuvable", { status: 404, headers });
-  const nonce = randomBytes(18).toString("base64");
-  const printing = await apiFetch<{ mode: string }>("/printing", {
-    token: session.token,
-  });
-  if (!printing.ok)
-    return new Response("Configuration d’impression indisponible", {
-      status: printing.status || 503,
-      headers,
-    });
-  return new Response(
-    renderTableTicket(orders, nonce, printing.data?.mode === "network"),
-    {
+  const apiBase = (process.env.API_URL ?? "http://127.0.0.1:8000").replace(
+    /\/+$/,
+    "",
+  );
+  try {
+    const preview = await fetch(
+      `${apiBase}/api/v1/printing/documents/preview`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "text/html",
+          Authorization: `Bearer ${session.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ type: "table", order_ids: orders.map((item) => item.id) }),
+        cache: "no-store",
+      },
+    );
+    if (!preview.ok)
+      return new Response("Ticket indisponible", {
+        status: preview.status || 503,
+        headers,
+      });
+    return new Response(preview.body, {
       headers: {
         ...headers,
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": `default-src 'none'; connect-src 'self'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+        "Content-Security-Policy":
+          preview.headers.get("Content-Security-Policy") ??
+          "default-src 'none'; frame-ancestors 'none'",
       },
-    },
-  );
+    });
+  } catch {
+    return new Response("Ticket indisponible", { status: 503, headers });
+  }
 }

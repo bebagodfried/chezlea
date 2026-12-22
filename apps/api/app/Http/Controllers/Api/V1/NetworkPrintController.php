@@ -12,9 +12,11 @@ use App\Models\NetworkPrintJob;
 use App\Models\PrintConfiguration;
 use App\Services\NetworkPrintDocument;
 use App\Services\NetworkPrintService;
+use App\Services\PrintLayoutPreview;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
 class NetworkPrintController extends Controller
 {
@@ -62,6 +64,13 @@ class NetworkPrintController extends Controller
     public function resolve(StoreNetworkPrintRequest $request, NetworkPrintDocument $documents): JsonResponse
     {
         return response()->json(['documents' => $documents->resolve($request->user(), $request->validated())]);
+    }
+
+    public function preview(StoreNetworkPrintRequest $request, NetworkPrintDocument $documents, PrintLayoutPreview $preview): Response
+    {
+        $data = $request->validated();
+
+        return $preview->response($documents->resolve($request->user(), $data), $data);
     }
 
     public function retry(Request $request, NetworkPrintJob $job, NetworkPrintService $prints): JsonResponse

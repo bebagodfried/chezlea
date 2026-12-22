@@ -76,10 +76,6 @@ class SettingsService implements SettingsServiceInterface
                     Config::set('otp.ttl_minutes', (int) ceil((int) $value / 60));
                 }
             });
-
-            if ($settings->isNotEmpty()) {
-                Cache::put(self::CACHE_KEY, $settings, self::CACHE_TTL);
-            }
         } catch (Throwable $e) {
             Log::warning('Settings could not be loaded from database: ' . $e->getMessage());
         }

@@ -165,22 +165,7 @@ export function CartScreen({ navigation }: ScreenProps<'Cart'>) {
 
   const confirmSubmit = () => {
     if (submitting) return;
-    if (!isComplement && draft.type === 'sur_place' && !draft.tableId) {
-      setError('Choisissez une table pour une commande sur place.');
-      return;
-    }
-    setError(null);
-    const lines = draft.items
-      .map((item) => `${item.quantity}× ${item.name}`)
-      .join('\n');
-    Alert.alert(
-      isComplement ? 'Envoyer le complément' : 'Valider la commande',
-      `${label}\n\n${lines}\n\n---\n\nTotal : ${formatMoney(totalCentimes)}`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Envoyer', onPress: () => void submit() },
-      ],
-    );
+    void submit();
   };
 
   if (!draft.items.length) {

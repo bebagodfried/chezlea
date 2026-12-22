@@ -108,6 +108,7 @@ function alignByte(align: 'left' | 'center' | 'right' | undefined): number {
 }
 
 function sizeCommand(size: string | undefined): number {
+  if (size === 'item') return 0x01;
   return size === 'brand' || size === 'heading' ? 0x11 : 0x00;
 }
 
@@ -185,7 +186,7 @@ function pushColumns(builder: ByteBuilder, block: Extract<PrintLayoutBlock, { ty
 }
 
 function pushItem(builder: ByteBuilder, block: Extract<PrintLayoutBlock, { type: 'item' }>, width: number): void {
-  builder.size('normal').bold(true).align('left');
+  builder.size('item').bold(true).align('left');
   const quantity = String(block.quantity ?? '');
   const name = String(block.name ?? '');
   const total = block.total ? String(block.total) : '';

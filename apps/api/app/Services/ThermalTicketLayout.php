@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Support\Montant;
+use RuntimeException;
 
 class ThermalTicketLayout
 {
@@ -68,6 +69,56 @@ class ThermalTicketLayout
     public function snapshot(): array
     {
         return ['version' => 1, 'blocks' => $this->blocks];
+    }
+
+    public static function plainText(array $snapshot): string
+    {
+        if (($snapshot['version'] ?? null) !== 1 || ! is_array($snapshot['blocks'] ?? null)) {
+            throw new RuntimeException('Format du ticket invalide.');
+        }
+
+        $lines = [];
+        foreach ($snapshot['blocks'] as $block) {
+            $line = match ($block['type'] ?? '') {
+                'brand_header' => implode("\n", ['CHEZ LÉA', ...($block['lines'] ?? [])]),
+                'text'         => (string) ($block['text'] ?? ''),
+                'columns'      => self::plainColumns($block),
+                'item'         => trim((string) ($block['quantity'] ?? '') . ' × ' . (string) ($block['name'] ?? '') . (empty($block['total']) ? '' : ' — ' . self::plainValue((string) $block['total']))),
+                'table_row'    => implode(' | ', array_map(self::plainValue(...), $block['cells'] ?? [])),
+                'rule'         => str_repeat('-', 32),
+                default        => '',
+            };
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+
+        $text = implode("\n", $lines);
+        if (mb_strlen($text) > 30000) {
+            throw new RuntimeException('Ticket trop volumineux.');
+        }
+
+        return $text;
+    }
+
+    private static function plainColumns(array $block): string
+    {
+        $left  = trim((string) ($block['left'] ?? ''));
+        $right = trim((string) ($block['right'] ?? ''));
+
+        return $right === '' ? $left : $left . ' : ' . self::plainValue($right);
+    }
+
+    private static function plainValue(string $value): string
+    {
+        if (preg_match('/^([−-]?\d[\d ]*)(?:,(\d{1,2}))? FCFA$/u', trim($value), $match)) {
+            $whole    = str_replace(' ', '', $match[1]);
+            $fraction = str_pad($match[2] ?? '00', 2, '0', STR_PAD_LEFT);
+
+            return $whole . '.' . $fraction . ' FCFA';
+        }
+
+        return $value;
     }
 
     public static function money(string|int|float $amount): string

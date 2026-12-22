@@ -1,0 +1,66 @@
+name: ${APP_NAME:-gravel}
+
+services:
+  printing-caisse: &printing-worker
+    build:
+      context: .
+      dockerfile: .docker/php/Dockerfile
+    image: ${APP_NAME:-gravel}:api
+    container_name: ${APP_NAME:-gravel}_printing_caisse
+    working_dir: /var/www
+    restart: unless-stopped
+    command: ["php", "artisan", "printing:work", "caisse"]
+    stop_grace_period: 30s
+    environment:
+      - APP_ENV=production
+      - APP_DEBUG=false
+    volumes:
+      - ./apps/api:/var/www:ro,z
+      - ./apps/api/storage:/var/www/storage:rw,z
+      - ./apps/api/bootstrap/cache:/var/www/bootstrap/cache:rw,z
+    depends_on:
+      postgres:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 50
+    networks: [backend, default, printer_simulator]
+
+  printing-cuisine:
+    <<: *printing-worker
+    container_name: ${APP_NAME:-gravel}_printing_cuisine
+    command: ["php", "artisan", "printing:work", "cuisine"]
+
+  printer-simulator:
+    profiles: ["simulator"]
+    build:
+      context: ./apps/printer-simulator
+      dockerfile: Dockerfile
+    image: ${APP_NAME:-gravel}:printer-simulator
+    container_name: ${APP_NAME:-gravel}_printer_simulator
+    restart: unless-stopped
+    ports:
+      - "${PRINTER_SIMULATOR_TCP_BIND_IP:-127.0.0.1}:${PRINTER_SIMULATOR_TCP_PORT:-9100}:9100"
+      - "127.0.0.1:${PRINTER_SIMULATOR_HTTP_PORT:-9101}:9101"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9101/api/state').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 64
+    networks:
+      default: {}
+      printer_simulator:
+        ipv4_address: ${PRINTER_SIMULATOR_IP:-172.30.251.2}
+
+networks:
+  printer_simulator:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${PRINTER_SIMULATOR_SUBNET:-172.30.251.0/29}
