@@ -25,15 +25,14 @@
         <h1>CHEZ LÉA</h1>
         <h2>{{ $copy->type === 'bon_cuisine' ? 'BON CUISINE' : 'TICKET DE CAISSE — À RÉGLER' }}</h2>
 
-        <p style="font-size: 21px; text-align: center;">Commande #{{ $batch->order_id }} · {{ $batch->numero > 1 ? 'Complément' : 'Bon' }} n° {{ $batch->numero }}</p>
+        @if ($copy->impression_origine_id)<p><strong>DUPLICATA</strong></p>@endif
+        <p style="font-size: 19px; font-weight: bold; text-align: center;">Commande #{{ $batch->order_id }}</p>
+        <p class="order-location">{{ $batch->order->type === 'a_emporter' ? 'À EMPORTER' : ($batch->order->table?->label ?? 'Sur place') }}</p>
+        <p style="font-size: 21px; font-weight: bold; text-align: center;">BON N° {{ $batch->numero }}</p>
+        <p style="text-align: center;">Serveur : {{ trim(($batch->order->server?->firstname ?? '') . ' ' . ($batch->order->server?->lastname ?? '')) ?: $batch->order->server?->username }}</p>
         <p class="order-created-at">Commande du {{ $batch->order->created_at->format('d/m/Y H:i') }}</p>
 
-        @if ($copy->impression_origine_id)<p><strong>DUPLICATA</strong></p>@endif
-
-        <p class="order-location">{{ $batch->order->type === 'a_emporter' ? 'À EMPORTER' : ($batch->order->table?->label ?? 'Sur place') }}</p>
-        <p>Serveur : {{ trim(($batch->order->server?->firstname ?? '') . ' ' . ($batch->order->server?->lastname ?? '')) ?: $batch->order->server?->username }}</p>
-
-        @if ($batch->order->commentaire)<p><strong>Commande :</strong> {{ $batch->order->commentaire }}</p>@endif
+        @if ($batch->order->commentaire)<p><strong>Consigne :</strong> {{ $batch->order->commentaire }}</p>@endif
         @if ($batch->commentaire && $batch->commentaire !== $batch->order->commentaire)<p><strong>Complément :</strong> {{ $batch->commentaire }}</p>@endif
 
         @foreach ($batch->items as $item)
@@ -42,7 +41,7 @@
 
             <div class="line">
                 <strong style="font-size: 21px; ">{{ $item->quantity }} × {{ $item->designation ?? $item->article?->name }}</strong>
-                @if ($item->commentaire)<p>{{ $item->commentaire }}</p>@endif
+                @if ($item->commentaire)<p><strong>Consigne :</strong> {{ $item->commentaire }}</p>@endif
                 @if ($copy->type === 'ticket_client')<p>{{ $item->price }} × {{ $item->quantity }} = {{ $item->price * $item->quantity }} XOF</p>@endif
             </div>
         @endforeach

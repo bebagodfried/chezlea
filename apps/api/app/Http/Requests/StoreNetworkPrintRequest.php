@@ -26,6 +26,9 @@ class StoreNetworkPrintRequest extends FormRequest
             'key'         => ['required_if:type,preparation', 'uuid'],
             'order_ids'   => ['required_if:type,table', 'array', 'min:1', 'max:50'],
             'order_ids.*' => ['integer', 'min:1', 'distinct'],
+            'dots'        => ['sometimes', 'integer', 'in:416,576'],
+            'cut'         => ['sometimes', 'boolean'],
+            'duplicate'   => ['sometimes', 'boolean'],
         ];
     }
 }

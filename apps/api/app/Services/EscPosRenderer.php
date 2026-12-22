@@ -67,7 +67,7 @@ class EscPosRenderer
         $available    = $width - 2 * $margin;
         foreach ($document['blocks'] as $block) {
             $size = match ($block['size'] ?? 'normal') {
-                'brand' => 23, 'heading' => 16, 'small' => 11, default => 13,
+                'brand' => 23, 'heading' => 16, 'large' => 19, 'small' => 11, default => 13,
             };
             $bold       = (bool) ($block['bold'] ?? false);
             $lineHeight = (int) ceil($size * 1.65);
@@ -137,20 +137,20 @@ class EscPosRenderer
                     break;
                 case 'item':
                     $quantity      = (string) ($block['quantity'] ?? '');
-                    $quantityWidth = min(70, max(35, $this->textWidth($quantity, 13, true) + 8));
+                    $quantityWidth = min(88, max(46, $this->textWidth($quantity, 21, true) + 8));
                     $hasTotal      = isset($block['total']);
                     $amountWidth   = $hasTotal ? (int) floor($available * .32) : 0;
                     $nameWidth     = $available - $quantityWidth - ($hasTotal ? $amountWidth + 12 : 0);
-                    $names         = $this->wrap((string) ($block['name'] ?? ''), $nameWidth, 16, true);
-                    $amounts       = $hasTotal ? $this->wrap((string) $block['total'], $amountWidth, 14, true) : [];
-                    $quantities    = $this->wrap($quantity, $quantityWidth - 4, 16, true);
+                    $names         = $this->wrap((string) ($block['name'] ?? ''), $nameWidth, 21, true);
+                    $amounts       = $hasTotal ? $this->wrap((string) $block['total'], $amountWidth, 16, true) : [];
+                    $quantities    = $this->wrap($quantity, $quantityWidth - 4, 21, true);
                     for ($i = 0; $i < max(count($names), count($amounts), count($quantities)); $i++) {
-                        $this->place($commands, $quantities[$i] ?? '', $margin, $y, $quantityWidth - 4, 16, true);
-                        $this->place($commands, $names[$i] ?? '', $margin + $quantityWidth, $y, $nameWidth, 16, true);
+                        $this->place($commands, $quantities[$i] ?? '', $margin, $y, $quantityWidth - 4, 21, true);
+                        $this->place($commands, $names[$i] ?? '', $margin + $quantityWidth, $y, $nameWidth, 21, true);
                         if ($hasTotal) {
-                            $this->place($commands, $amounts[$i] ?? '', $width - $margin - $amountWidth, $y + 1, $amountWidth, 14, true, 'right');
+                            $this->place($commands, $amounts[$i] ?? '', $width - $margin - $amountWidth, $y + 1, $amountWidth, 16, true, 'right');
                         }
-                        $y += 28;
+                        $y += 35;
                     }
                     $y += 6;
                     break;

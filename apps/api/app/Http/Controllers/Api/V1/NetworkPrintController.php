@@ -61,9 +61,24 @@ class NetworkPrintController extends Controller
      * same layout/content/guard that the network worker would print, but never
      * enqueues a server-side job: the tablet is responsible for the TCP write.
      */
-    public function resolve(StoreNetworkPrintRequest $request, NetworkPrintDocument $documents): JsonResponse
+    public function resolve(StoreNetworkPrintRequest $request, NetworkPrintDocument $documents, \App\Services\EscPosRenderer $renderer): JsonResponse
     {
-        return response()->json(['documents' => $documents->resolve($request->user(), $request->validated())]);
+        $data      = $request->validated();
+        $resolved  = $documents->resolve($request->user(), $data);
+        $printData = isset($data['dots'])
+            ? array_map(function (array $document) use ($data, $renderer): array {
+                $layout  = $document['layout'];
+                $content = $document['content'];
+                if ($data['duplicate'] ?? false) {
+                    array_unshift($layout['blocks'], ['type' => 'text', 'text' => 'DUPLICATA', 'size' => 'heading', 'bold' => true, 'align' => 'center']);
+                    $content = "DUPLICATA\n" . $content;
+                }
+
+                return [...$document, 'content' => $content, 'layout' => $layout, 'escpos' => base64_encode($renderer->render($layout, (int) $data['dots'], (bool) ($data['cut'] ?? true)))];
+            }, $resolved)
+            : $resolved;
+
+        return response()->json(['documents' => $printData]);
     }
 
     public function preview(StoreNetworkPrintRequest $request, NetworkPrintDocument $documents, PrintLayoutPreview $preview): Response

@@ -121,7 +121,9 @@ export async function fetchOrdersForTable(
 ): Promise<Order[]> {
    return unwrap(
       await client.request<Order[] | Wrapped<Order[]>>(
-         `/api/v1/orders?include_served=1&table=${encodeURIComponent(String(tableId))}`,
+         `/api/v1/orders?include_served=1&table=${encodeURIComponent(
+            String(tableId),
+         )}`,
       ),
    ) as Order[];
 }
@@ -181,10 +183,17 @@ export async function updatePreparation(
 export async function resolvePrintDocuments(
    client: ApiClient,
    request: PrintDocumentRequest,
+   dots?: 416 | 576,
+   cut?: boolean,
+   duplicate = false,
 ): Promise<PrintDocument[]> {
    const payload = await client.request<{ documents: PrintDocument[] }>(
       '/api/v1/printing/documents/resolve',
-      { method: 'POST', body: request, timeoutMs: 15_000 },
+      {
+         method: 'POST',
+         body: { ...request, ...(dots ? { dots, cut, duplicate } : {}) },
+         timeoutMs: 15_000,
+      },
    );
    return payload.documents ?? [];
 }

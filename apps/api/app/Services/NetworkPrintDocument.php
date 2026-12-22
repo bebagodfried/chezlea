@@ -37,11 +37,12 @@ class NetworkPrintDocument
                 if ($copy->impression_origine_id) {
                     $layout->text('DUPLICATA', 'heading', true, 'center');
                 }
-                $layout->text('Commande #' . $batch->order_id . ' — Bon n° ' . $batch->numero, 'normal', true, 'center')
-                    ->text('Commande du ' . $orderDate, 'normal', true)
+                $layout->text('Commande #' . $batch->order_id, 'large', true, 'center')
                     ->text($batch->order->type === 'a_emporter' ? 'À EMPORTER' : ($batch->order->table?->label ?? 'Sur place'), 'heading', true, 'center')
+                    ->text('BON N° ' . $batch->numero, 'heading', true, 'center')
                     ->text('Serveur : ' . ($batch->order->server?->username ?? '-'), 'small', false, 'center')
-                    ->text($batch->order->commentaire ? 'Commande : ' . $batch->order->commentaire : null, 'normal', true);
+                    ->text('Commande du ' . $orderDate, 'normal', true, 'center')
+                    ->text($batch->order->commentaire ? 'Consigne : ' . $batch->order->commentaire : null, 'normal', true);
                 if ($batch->commentaire !== $batch->order->commentaire) {
                     $layout->text($batch->commentaire ? 'Complément : ' . $batch->commentaire : null, 'normal', true);
                 }
@@ -76,7 +77,7 @@ class NetworkPrintDocument
                 foreach ($order['items'] ?? [] as $item) {
                     $reference = (string) ($item['article_id'] ?? (isset($item['order_item_id']) ? 'L' . $item['order_item_id'] : '—'));
                     $layout->tableRow([$reference, $item['quantity'] . ' × ' . $item['designation'], ThermalTicketLayout::money($item['price']), ThermalTicketLayout::money($item['total'])]);
-                    $layout->text($item['commentaire'] ?? null, 'small');
+                    $layout->text(! empty($item['commentaire']) ? 'Consigne : ' . $item['commentaire'] : null, 'small');
                 }
                 foreach (['annule' => 'Annulé', 'remise' => 'Remise', 'solde' => 'Solde restant'] as $field => $label) {
                     $layout->columns($label, ThermalTicketLayout::money($order[$field] ?? '0'), false, 'small');
@@ -147,21 +148,24 @@ class NetworkPrintDocument
             return [['key' => 'cash-report:' . $session->id, 'type' => 'rapport_caisse', 'destination' => 'caisse', 'content' => ThermalTicketLayout::plainText($layout->snapshot()), 'layout' => $layout->snapshot(), 'guard' => []]];
         }
         abort_unless($actor->canTakeOrders(), 403);
-        $orders = Order::with(['orderItems.article', 'table', 'server'])->whereIn('id', $data['order_ids'])->orderBy('id')->get();
+        $orders = Order::with(['orderItems.article', 'table', 'server', 'preparations'])->whereIn('id', $data['order_ids'])->orderBy('id')->get();
         abort_unless($orders->count() === count($data['order_ids']), 404);
         $layout = new ThermalTicketLayout('TICKET DE TABLE');
         $total  = 0;
         foreach ($orders as $order) {
             abort_unless((int) $order->server_id === (int) $actor->id, 403);
             abort_if(in_array($order->status, ['cancelled', 'canceled'], true), 422, 'Commande annulée.');
-            $snapshot = OrderTicketDetails::snapshot($order);
-            $layout->text('Commande #' . $order->id, 'normal', true, 'center')
+            $snapshot          = OrderTicketDetails::snapshot($order);
+            $preparationNumber = $order->preparations->max('numero');
+            $layout->text('Commande #' . $order->id, 'large', true, 'center')
                 ->text($order->type === 'a_emporter' ? 'À EMPORTER' : ($snapshot['table'] ?? 'Sur place'), 'heading', true, 'center')
-                ->text('Serveur : ' . $snapshot['server_name'], 'small')
+                ->text($preparationNumber === null ? 'BON NON ÉMIS' : 'BON N° ' . $preparationNumber, 'heading', true, 'center')
+                ->text('Serveur : ' . $snapshot['server_name'], 'small', false, 'center')
                 ->text('Commande du ' . ($snapshot['created_at'] ?? '-'), 'normal', true, 'center')
+                ->text(! empty($snapshot['commentaire']) ? 'Consigne : ' . $snapshot['commentaire'] : null, 'normal', true)
                 ->rule()->columns('Qté / Article', 'Montant', false, 'small');
             foreach ($snapshot['items'] as $item) {
-                $layout->item((int) $item['quantity'], $item['designation'], ThermalTicketLayout::money($item['total']));
+                $layout->item((int) $item['quantity'], $item['designation'], ThermalTicketLayout::money($item['total']), comment: $item['commentaire'] ?? null);
             }
             $total += app(EncaissementService::class)->solde($order);
         }
