@@ -59,7 +59,7 @@ p { margin: 4px 0; }
 <p>Règlements : opérations selon leur date d’encaissement, y compris paiements partiels et remboursements. Le filtre serveur désigne le serveur de la commande.</p>
 <p>Annulations : date et motif tracés ; pour les anciennes opérations, date de mise à jour et commentaire disponibles. Les montants annulés sont bruts.</p>
 <p>Stocks et restes à payer : situation actuelle à la génération, et non solde historique de fin de période. Les filtres serveur et type s’appliquent aux restes à payer.</p>
-<p class="muted">Ce document présente les données enregistrées au moment de sa génération. Il ne constitue pas un reçu d’encaissement.</p>
+<p class="muted">Ce document présente les données enregistrées au moment de sa génération.</p>
 @foreach ($sections as $section)
 <div class="section" @if($loop->first) style="page-break-before: always;" @endif>
     <h2>{{ $section['title'] }}</h2>

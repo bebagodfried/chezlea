@@ -6,7 +6,7 @@ import { SalesClient } from "@/components/workspace/sales-client";
 import { apiFetch } from "@/lib/api";
 import { getReplicaOverview } from "@/lib/replica";
 import { type SalesReport, salesQueryKeys } from "@/lib/sales";
-import { getAccessToken } from "@/lib/session";
+import { getAccessToken, getSessionUser } from "@/lib/session";
 export const metadata = { title: "Rapports des ventes" };
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -20,7 +20,10 @@ export default function SalesPage({ searchParams }: Props) {
 }
 async function Content({ searchParams }: Props) {
   const params = await searchParams;
-  const remote = await getReplicaOverview(await getAccessToken());
+  const token = await getAccessToken();
+  const [remote, session] = await Promise.all([getReplicaOverview(token), getSessionUser()]);
+  const user = session.kind === "authenticated" ? session.user : null;
+  const cashierOnly = !!user?.roles?.includes("caissier") && !user?.roles?.includes("admin") && !user?.roles?.includes("superviseur");
   if (remote.ok && remote.data?.mode === "replica")
     return <ReplicaOverviewPanel data={remote.data} section="sales" />;
   const query: Record<string, string> = {};
@@ -28,10 +31,13 @@ async function Content({ searchParams }: Props) {
     const value = params[key];
     if (typeof value === "string" && value) query[key] = value;
   }
+  if (cashierOnly && user) {
+    delete query.server_id;
+    query.cashier_id = String(user.id);
+  }
   const apiQuery = new URLSearchParams();
   for (const key of salesQueryKeys)
     if (query[key]) apiQuery.set(key, query[key]);
-  const token = await getAccessToken();
   const result = await apiFetch<SalesReport>(`/reports/sales?${apiQuery}`, {
     token,
   });
@@ -55,6 +61,7 @@ async function Content({ searchParams }: Props) {
       report={result.ok ? result.data : null}
       query={query}
       error={error}
+      lockedServerName={cashierOnly ? (user?.username ?? "Moi") : null}
     />
   );
 }

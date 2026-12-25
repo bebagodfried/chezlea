@@ -127,3 +127,12 @@
     @apply font-sans;
   }
 }
+
+@keyframes stock-alert-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.stock-alert-dot { animation: stock-alert-pulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce), print {
+  .stock-alert-dot { animation: none; }
+}

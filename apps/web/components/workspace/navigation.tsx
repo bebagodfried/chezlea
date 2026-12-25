@@ -2,12 +2,12 @@
 import {
   BarChart3,
   CalendarDays,
-  ChefHat,
   CircleCheck,
   Coins,
   Ellipsis,
   Package,
   Plus,
+  Printer,
   ScrollText,
   Undo2,
   Users,
@@ -31,6 +31,12 @@ import { CashOutflow } from "./cash-adjustments";
 
 const links = [
   {
+    href: "/printing",
+    label: "Impressions",
+    icon: Printer,
+    roles: ["admin", "serveur", "caissier"],
+  },
+  {
     href: "/audit",
     label: "Journal d’audit",
     icon: ScrollText,
@@ -41,12 +47,6 @@ const links = [
     label: "Annulations et remboursements",
     icon: Undo2,
     roles: ["admin", "caissier"],
-  },
-  {
-    href: "/kitchen",
-    label: "Cuisine",
-    icon: ChefHat,
-    roles: ["admin", "cuisine"],
   },
   {
     href: "/inventory",

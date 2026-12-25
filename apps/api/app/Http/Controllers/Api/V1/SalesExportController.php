@@ -13,6 +13,14 @@ class SalesExportController extends Controller
 {
     public function __invoke(SalesExportRequest $request, SalesExportService $exports): Response
     {
-        return $exports->download($request->validated());
+        $filters = $request->validated();
+        $user    = $request->user();
+        if ($user?->canOperateCash()) {
+            $filters['cashier_id']     = $user->id;
+            $filters['server_id']      = null;
+            $filters['scoped_to_user'] = true;
+        }
+
+        return $exports->download($filters);
     }
 }

@@ -26,7 +26,7 @@ class StoreEncaissementRequest extends FormRequest
             'montant'           => ['required', Montant::REGLE, 'numeric', 'gt:0'],
             'montant_recu'      => ['nullable', 'prohibited_unless:mode,especes', Montant::REGLE, 'numeric', 'gte:montant'],
             'remise'            => ['nullable', Montant::REGLE, 'numeric', 'min:0'],
-            'mode'              => ['required', 'string', Rule::in(['especes', 'mobile_money', 'carte', 'autre'])],
+            'mode'              => ['required', 'string', Rule::in(array_keys(\App\Support\PaymentMode::LABELS))],
         ];
     }
 }

@@ -26,10 +26,21 @@ class SalesReportService
         };
         $end       = isset($filters['end_date']) ? CarbonImmutable::parse($filters['end_date'])->startOfDay() : $today;
         $serverId  = isset($filters['server_id']) ? (int) $filters['server_id'] : null;
+        $cashierId = isset($filters['cashier_id']) ? (int) $filters['cashier_id'] : null;
         $orderType = $filters['order_type'] ?? null;
         $sales     = $this->range(DB::table('orders')->where('orders.status', 'paid'), 'orders.created_at', $start, $end);
         if ($serverId !== null) {
             $sales->where('orders.server_id', $serverId);
+        }
+        if ($cashierId !== null) {
+            $sales->where(function (Builder $query) use ($cashierId): void {
+                $query->where('orders.server_id', $cashierId)
+                    ->orWhereExists(function (Builder $payments) use ($cashierId): void {
+                        $payments->selectRaw('1')->from('paiements')
+                            ->whereColumn('paiements.order_id', 'orders.id')
+                            ->where('paiements.user_id', $cashierId);
+                    });
+            });
         }
 
         if ($orderType !== null) {
@@ -66,6 +77,9 @@ class SalesReportService
         if ($serverId !== null) {
             $paymentsQuery->where('orders.server_id', $serverId);
         }
+        if ($cashierId !== null) {
+            $paymentsQuery->where('paiements.user_id', $cashierId);
+        }
         if ($orderType !== null) {
             $paymentsQuery->where('orders.type', $orderType);
         }
@@ -84,14 +98,15 @@ class SalesReportService
         $sumMoney = static fn (array $rows, string $key): int => array_sum(array_map(static fn (array $row): int => Montant::centimes($row[$key]), $rows));
 
         return [
-            'filters'        => ['start_date' => $start->toDateString(), 'end_date' => $end->toDateString(), 'server_id' => $serverId, 'order_type' => $orderType],
+            'filters'        => ['start_date' => $start->toDateString(), 'end_date' => $end->toDateString(), 'server_id' => $serverId, 'cashier_id' => $cashierId, 'order_type' => $orderType, 'scoped_to_user' => (bool) ($filters['scoped_to_user'] ?? false)],
             'timezone'       => config('app.timezone'),
             'summary'        => ['average_ticket' => $this->average($sumMoney($servers, 'net_revenue'), array_sum(array_column($servers, 'orders_count'))), 'orders_count' => array_sum(array_column($servers, 'orders_count')), 'quantity' => array_sum(array_column($servers, 'quantity')), 'gross_revenue' => Montant::decimal($sumMoney($servers, 'gross_revenue')), 'discounts' => Montant::decimal($sumMoney($servers, 'discounts')), 'net_revenue' => Montant::decimal($sumMoney($servers, 'net_revenue')), 'collected' => Montant::decimal($sumMoney($payments, 'collected')), 'refunded' => Montant::decimal($sumMoney($payments, 'refunded')), 'net_collected' => Montant::decimal($sumMoney($payments, 'net_collected')), 'cancelled_orders' => (int) $cancelTotals->orders_count, 'cancelled_quantity' => (int) $cancelTotals->quantity, 'cancelled_amount' => Montant::decimal((int) $cancelTotals->amount)],
             'types'          => $types,
-            'outstanding'    => $this->outstanding($serverId, $orderType),
+            'outstanding'    => $this->outstanding($serverId, $orderType, $cashierId),
             'articles'       => $articles, 'families' => $families, 'servers' => $servers, 'payments' => $payments,
             'cancellations'  => ['data' => $cancellations, 'current_page' => $page, 'per_page' => $perPage, 'total' => (int) $cancelTotals->line_count, 'last_page' => $lastPage],
             'server_options' => DB::table('users')->whereIn('id', DB::table('orders')->select('server_id'))->orderBy('username')->get(['id', 'username'])->map(fn (object $row): array => ['id' => (int) $row->id, 'name' => $row->username])->all(),
+            'cashier_options' => DB::table('users')->whereIn('id', DB::table('paiements')->select('user_id'))->orderBy('username')->get(['id', 'username'])->map(fn (object $row): array => ['id' => (int) $row->id, 'name' => $row->username])->all(),
         ];
     }
 
@@ -103,7 +118,8 @@ class SalesReportService
     /** @param array<string, mixed> $filters */
     private function cancellationQuery(array $filters, CarbonImmutable $start, CarbonImmutable $end): Builder
     {
-        $serverId           = $filters['server_id'] ?? null;
+        $serverId           = isset($filters['server_id']) ? (int) $filters['server_id'] : null;
+        $cashierId          = isset($filters['cashier_id']) ? (int) $filters['cashier_id'] : null;
         $orderType          = $filters['order_type'] ?? null;
         $cancelDate         = $this->cancellationDate();
         $cancellationsQuery = $this->range(DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')->join('users', 'users.id', '=', 'orders.server_id')->join('articles', 'articles.id', '=', 'order_items.article_id')->leftJoin('annulations', 'annulations.id', '=', 'order_items.annulation_id')
@@ -112,6 +128,16 @@ class SalesReportService
             }), $cancelDate, $start, $end);
         if ($serverId !== null) {
             $cancellationsQuery->where('orders.server_id', $serverId);
+        }
+        if ($cashierId !== null) {
+            $cancellationsQuery->where(function (Builder $query) use ($cashierId): void {
+                $query->where('orders.server_id', $cashierId)
+                    ->orWhereExists(function (Builder $payments) use ($cashierId): void {
+                        $payments->selectRaw('1')->from('paiements')
+                            ->whereColumn('paiements.order_id', 'orders.id')
+                            ->where('paiements.user_id', $cashierId);
+                    });
+            });
         }
         if ($orderType !== null) {
             $cancellationsQuery->where('orders.type', $orderType);
@@ -138,7 +164,7 @@ class SalesReportService
     }
 
     /** @return array{as_of: string, orders_count: int, amount: string} */
-    private function outstanding(?int $serverId, ?string $orderType): array
+    private function outstanding(?int $serverId, ?string $orderType, ?int $cashierId = null): array
     {
         $paid = DB::table('paiements')->whereIn('nature', ['encaissement', 'remboursement'])->select('order_id')
             ->selectRaw("SUM(CASE WHEN nature = 'remboursement' THEN -ROUND(montant * 100) ELSE ROUND(montant * 100) END) as amount")->groupBy('order_id');
@@ -147,6 +173,14 @@ class SalesReportService
             ->leftJoinSub($paid, 'paid', 'paid.order_id', '=', 'orders.id')
             ->leftJoinSub($cancelled, 'cancelled', 'cancelled.order_id', '=', 'orders.id')
             ->when($serverId !== null, fn (Builder $query) => $query->where('orders.server_id', $serverId))
+            ->when($cashierId !== null, fn (Builder $query) => $query->where(function (Builder $q) use ($cashierId): void {
+                $q->where('orders.server_id', $cashierId)
+                    ->orWhereExists(function (Builder $payments) use ($cashierId): void {
+                        $payments->selectRaw('1')->from('paiements')
+                            ->whereColumn('paiements.order_id', 'orders.id')
+                            ->where('paiements.user_id', $cashierId);
+                    });
+            }))
             ->when($orderType !== null, fn (Builder $query) => $query->where('orders.type', $orderType))
             ->selectRaw('ROUND(orders.total * 100) - ROUND(COALESCE(orders.remise, 0) * 100) - COALESCE(cancelled.amount, 0) - COALESCE(paid.amount, 0) as due');
         $totals = DB::query()->fromSub($open, 'balances')->where('due', '>', 0)->selectRaw('COUNT(*) as orders_count, COALESCE(SUM(due), 0) as amount')->first();

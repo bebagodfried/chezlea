@@ -12,7 +12,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { type CashData, money, paymentModes } from "@/lib/operations";
+import {
+  type CashData,
+  money,
+  paymentModeLabels,
+  paymentModes,
+} from "@/lib/operations";
 import type { Order } from "@/lib/ordering";
 import { prepareReceiptPrint } from "@/lib/receipt-printing";
 import {
@@ -37,7 +42,7 @@ export function CashClient({
 }) {
   const [ids, setIds] = useState(selected);
   const modes = Object.entries(cash.policy?.modes ?? paymentModes)
-    .filter(([, enabled]) => Boolean(enabled))
+    .filter(([mode, enabled]) => mode in paymentModes && Boolean(enabled))
     .map(([mode]) => mode);
   const [selectedMode, setPaymentMode] = useState(modes[0] ?? "");
   const paymentMode = modes.includes(selectedMode)
@@ -48,6 +53,7 @@ export function CashClient({
   const printRequest = useRef<ReturnType<typeof prepareReceiptPrint> | null>(
     null,
   );
+  const closeReportWindow = useRef<Window | null>(null);
   const [printUnavailable, setPrintUnavailable] = useState(false);
   const [change, setChange] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
@@ -151,7 +157,24 @@ export function CashClient({
                 <OperationForm
                   kind="close"
                   label="Confirmer la clôture"
-                  onSuccess={() => setClosing(false)}
+                  onStart={() => {
+                    closeReportWindow.current = window.open("", "_blank");
+                  }}
+                  onFailure={() => {
+                    try { closeReportWindow.current?.close(); } catch {}
+                    closeReportWindow.current = null;
+                  }}
+                  onSuccess={() => {
+                    const target = closeReportWindow.current;
+                    closeReportWindow.current = null;
+                    const url = `/caisse/rapport/${current.id}`;
+                    if (target && !target.closed) {
+                      try { target.opener = null; target.location.assign(url); } catch { window.open(url, "_blank", "noopener,noreferrer"); }
+                    } else {
+                      window.open(url, "_blank", "noopener,noreferrer");
+                    }
+                    setClosing(false);
+                  }}
                 >
                   <input type="hidden" name="id" value={current.id} />
                   <label htmlFor="montant_compte" className="grid gap-2">
@@ -327,7 +350,7 @@ export function CashClient({
                   <td className="p-3">
                     {e.order_ids.map((id) => `#${id}`).join(", ")}
                   </td>
-                  <td className="p-3">{paymentModes[e.mode] ?? e.mode}</td>
+                  <td className="p-3">{paymentModeLabels[e.mode] ?? e.mode}</td>
                   <td className="p-3">{money(e.remise)}</td>
                   <td className="p-3 font-medium">{money(e.montant)}</td>
                   <td className="p-3 text-xs">
@@ -416,6 +439,18 @@ export function CashClient({
                   </td>
                   <td className="p-3">
                     {s.cloturee_le ? "Clôturée" : "Ouverte"}
+                    {s.cloturee_le && (
+                      <div className="pt-1">
+                        <a
+                          href={`/caisse/rapport/${s.id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block rounded-md border px-2 py-1 text-xs font-medium hover:bg-muted"
+                        >
+                          Rapport
+                        </a>
+                      </div>
+                    )}
                     {s.bilan_cloture && (
                       <details className="mt-2">
                         <summary className="cursor-pointer underline">

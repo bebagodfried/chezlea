@@ -96,7 +96,11 @@ export function TablesClient({
               <Button
                 variant="ghost"
                 className="h-auto min-w-0 flex-1 justify-start gap-3 p-0 text-left hover:bg-transparent hover:text-primary"
-                disabled={table.active === false || !canCreateOrder}
+                disabled={
+                  table.active === false ||
+                  table.available === false ||
+                  !canCreateOrder
+                }
                 onClick={() => selectTable(table.id)}
                 title={`Passer commande : ${table.label}`}
               >
@@ -108,6 +112,11 @@ export function TablesClient({
                   {table.active === false && (
                     <span className="text-xs text-muted-foreground">
                       Désactivée
+                    </span>
+                  )}
+                  {table.active !== false && table.available === false && (
+                    <span className="text-xs text-muted-foreground">
+                      Occupée
                     </span>
                   )}
                   {table.description && (

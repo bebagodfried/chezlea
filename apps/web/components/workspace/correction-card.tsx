@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { OperationForm } from "@/components/workspace/operation-form";
-import { money, paymentModes } from "@/lib/operations";
+import { money, paymentModeLabels } from "@/lib/operations";
 import type { CorrectionOrder } from "@/lib/ordering";
 
 export function CorrectionCard({
@@ -248,7 +248,7 @@ export function CorrectionCard({
               <div key={`r${event.id}`}>
                 <p className="font-medium">
                   Remboursement #{event.id} · {money(event.montant)} ·{" "}
-                  {paymentModes[event.mode] ?? event.mode}
+                  {paymentModeLabels[event.mode] ?? event.mode}
                 </p>
                 <p>{event.motif}</p>
                 <p className="text-xs text-muted-foreground">
@@ -297,7 +297,7 @@ function RefundForm({
       >
         {payments.map((row) => (
           <option value={row.id} key={row.id}>
-            #{row.id} · {paymentModes[row.mode] ?? row.mode} ·{" "}
+            #{row.id} · {paymentModeLabels[row.mode] ?? row.mode} ·{" "}
             {money(row.disponible)} disponible
           </option>
         ))}

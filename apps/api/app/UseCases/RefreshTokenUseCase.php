@@ -65,7 +65,7 @@ readonly class RefreshTokenUseCase
             );
         }
 
-        if (! $user->active) {
+        if (! $user->active || $user->hasRole('cuisine')) {
             throw new GravelException(
                 message : __('auth.failed'),
                 code    : Response::HTTP_UNAUTHORIZED,

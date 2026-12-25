@@ -166,6 +166,8 @@ export async function syncPending(store, ownerId, send, retryRejected = false) {
         lastError: result.message,
       });
       return { offline: true };
+    } else if (result.reason === "table_unavailable") {
+      store.remove(order.localId, ownerId);
     } else {
       store.update(order.localId, ownerId, {
         errorKind: "rejected",

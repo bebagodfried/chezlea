@@ -3,7 +3,9 @@ export type SalesReport = {
     start_date: string;
     end_date: string;
     server_id: number | null;
+    cashier_id?: number | null;
     order_type: string | null;
+    scoped_to_user?: boolean;
   };
   timezone: string;
   outstanding: { as_of: string; orders_count: number; amount: string };
@@ -80,12 +82,14 @@ export type SalesReport = {
     last_page: number;
   };
   server_options: { id: number; name: string }[];
+  cashier_options?: { id: number; name: string }[];
 };
 export const salesQueryKeys = [
   "period",
   "start_date",
   "end_date",
   "server_id",
+  "cashier_id",
   "order_type",
   "cancellation_page",
   "per_page",

@@ -18,3 +18,5 @@ Schedule::useCache('file')->command('backup:create')
     ->appendOutputTo(storage_path('logs/backups.log'));
 
 Schedule::command('sync:push')->everyMinute()->when(fn (): bool => config('sync.mode') === 'local')->withoutOverlapping(2)->appendOutputTo(storage_path('logs/sync.log'));
+
+Schedule::command('stock:notify')->everyMinute()->when(fn (): bool => config('sync.mode') !== 'replica')->withoutOverlapping(5)->appendOutputTo(storage_path('logs/stock-alerts.log'));

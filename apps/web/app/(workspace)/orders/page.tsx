@@ -45,10 +45,6 @@ async function OrdersContent() {
       userId={session.user.id}
       initialOrders={result.ok ? (result.data ?? []) : null}
       canCollect={canCollect}
-      canServe={
-        !session.user.roles.includes("superviseur") &&
-        session.user.roles.some((role) => ["admin", "serveur"].includes(role))
-      }
       canCreate={canCreate}
     />
   );

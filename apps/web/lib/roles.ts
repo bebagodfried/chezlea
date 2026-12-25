@@ -1,7 +1,7 @@
 const roleLabels: Record<string, string> = {
   caissier: "Caissier",
   serveur: "Serveur",
-  cuisine: "Cuisine",
+  cuisine: "Cuisine (désactivé)",
   admin: "Administrateur",
   superviseur: "Superviseur",
   manager: "Gestionnaire",
@@ -24,7 +24,6 @@ export const canManageCash = (roles: string[]) =>
 export function getHomePath(roles: string[]) {
   if (roles.includes("admin")) return "/dashboard";
   if (roles.includes("superviseur")) return "/inventory";
-  if (roles.includes("cuisine")) return "/kitchen";
   if (roles.includes("serveur")) return "/orders";
   if (roles.includes("caissier")) return "/caisse";
   return "/account";

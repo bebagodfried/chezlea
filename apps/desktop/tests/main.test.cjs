@@ -35,6 +35,7 @@ async function launch(context, configuration) {
 				},
 				getURL: () => this.webContents.mainFrame.url,
 				isDestroyed: () => this.destroyed,
+				executeJavaScript: async () => {},
 				getPrintersAsync: async () => [
 					{ name: "EPSON TM", displayName: "Ticket printer", isDefault: true },
 				],
@@ -70,6 +71,7 @@ async function launch(context, configuration) {
 	const app = new EventEmitter();
 	Object.assign(app, {
 		setName() {},
+		disableHardwareAcceleration() {},
 		requestSingleInstanceLock: () => true,
 		quit() {},
 		whenReady: async () => {},
@@ -86,12 +88,29 @@ async function launch(context, configuration) {
 			},
 		},
 		dialog: {
-			showErrorBox() {
-				assert.fail("Unexpected startup error");
+			showErrorBox(title, message) {
+				const err = new Error(`Unexpected startup error: ${title} :: ${message}`);
+				err.title = title;
+				err.detail = message;
+				throw err;
 			},
 			showMessageBox: async () => ({ response: 1 }),
 		},
 		ipcMain: { handle: (name, handler) => handlers.set(name, handler) },
+		net: {
+			request: () => {
+				const req = new EventEmitter();
+				req.end = () => {
+					const response = new EventEmitter();
+					process.nextTick(() => {
+						req.emit("response", response);
+						process.nextTick(() => response.emit("end"));
+					});
+				};
+				req.abort = () => {};
+				return req;
+			},
+		},
 		session: {
 			fromPartition: (partition) => {
 				const instance = {
@@ -112,10 +131,12 @@ async function launch(context, configuration) {
 		{
 			require: (name) => (name === "electron" ? electron : requireSource(name)),
 			__dirname: path.join(__dirname, "../src"),
-			process: { platform: "win32" },
+			process: { platform: "win32", env: {} },
+			setTimeout,
+			clearTimeout,
 		},
 	);
-	await tick();
+	for (let i = 0; i < 20; i++) await tick();
 	return { windows, handlers, sessions, electron, directory };
 }
 function settingsEvent(window) {
@@ -242,6 +263,12 @@ test("changing servers closes old windows and separates their session storage", 
 	assert.equal(result.ok, true);
 	assert.equal(original.destroyed, true);
 	const replacement = f.windows[2];
+	for (
+		let i = 0;
+		i < 20 && replacement.webContents.getURL() !== "https://other.example";
+		i++
+	)
+		await tick();
 	assert.equal(replacement.webContents.getURL(), "https://other.example");
 	assert.notEqual(
 		replacement.options.webPreferences.partition,

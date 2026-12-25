@@ -1,0 +1,32 @@
+# Internal listener exclusively used by the TLS ingress; never publish port 8081.
+# Keep the existing port 80 listener for internal/loopback HTTP clients.
+server {
+    listen 8081;
+    server_tokens off;
+    client_max_body_size 3m;
+
+    root /var/www/public;
+    index index.php index.html;
+
+    # Only this Traefik address may supply the client IP. Traefik sanitizes
+    # incoming forwarded headers; the dedicated network keeps this IP stable.
+    set_real_ip_from ${TRAEFIK_PROXY_IP};
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass api:9000;
+        fastcgi_index index.php;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        # TLS terminates at Traefik. Laravel must see HTTPS for URLs,
+        # signed links and secure cookies, without trusting arbitrary proxies.
+        fastcgi_param HTTPS on;
+        fastcgi_param REQUEST_SCHEME https;
+        fastcgi_param SERVER_PORT 443;
+    }
+}

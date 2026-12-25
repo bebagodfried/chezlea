@@ -35,7 +35,7 @@
     "asar": true,
     "win": {
       "target": "nsis",
-      "icon": "assets/brand-logo.png"
+      "icon": "assets/icon.ico"
     },
     "nsis": {
       "oneClick": false,

@@ -71,6 +71,9 @@ export function readSelectedTableId(): number | null {
 export function writeSelectedTableId(id: number) {
   localStorage.setItem(TABLE_KEY, String(id));
 }
+export function clearSelectedTableId() {
+  localStorage.removeItem(TABLE_KEY);
+}
 
 export function readQueue(ownerId: number): QueuedOrder[] {
   if (typeof window === "undefined") return [];

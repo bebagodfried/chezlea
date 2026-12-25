@@ -29,7 +29,7 @@ readonly class LoginUseCase
             );
         }
 
-        if (! $user->active) {
+        if (! $user->active || $user->hasRole('cuisine')) {
             return new AuthTokenResult(
                 success     : false,
                 errorMessage: __('auth.inactive'),

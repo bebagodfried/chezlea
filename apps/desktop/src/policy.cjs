@@ -45,6 +45,7 @@ function isTicketUrl(value, serverUrl) {
 	return (
 		/^\/orders\/ticket\/?$/.test(path) ||
 		/^\/caisse\/recu\/[1-9]\d*\/?$/.test(path) ||
+		/^\/caisse\/rapport\/[1-9]\d*\/?$/.test(path) ||
 		/^\/orders\/bons\/[1-9]\d*\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/i.test(
 			path,
 		)

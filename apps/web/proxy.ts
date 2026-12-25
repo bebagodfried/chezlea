@@ -1,6 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/cookies";
+import {
+  ACCESS_COOKIE,
+  cookiesUseSecureFlag,
+  REFRESH_COOKIE,
+} from "@/lib/cookies";
 
 const PROTECTED_PREFIXES = [
   "/audit",
@@ -17,6 +21,7 @@ const PROTECTED_PREFIXES = [
   "/account",
   "/inventory",
   "/caisse",
+  "/printing",
 ];
 const AUTH_PAGES = ["/login", "/forgot-password"];
 
@@ -76,7 +81,7 @@ async function refreshSession(refreshToken: string): Promise<TokenPair | null> {
 }
 
 function withRefreshedSession(request: NextRequest, tokens: TokenPair) {
-  const secure = process.env.NODE_ENV === "production";
+  const secure = cookiesUseSecureFlag();
   const headers = new Headers(request.headers);
   const cookies = request.cookies
     .getAll()
@@ -182,5 +187,6 @@ export const config = {
     "/account/:path*",
     "/inventory/:path*",
     "/caisse/:path*",
+    "/printing/:path*",
   ],
 };

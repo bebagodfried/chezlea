@@ -11,12 +11,14 @@ use App\Http\Requests\StoreComplementRequest;
 use App\Http\Requests\UpdatePreparationRequest;
 use App\Http\Resources\PreparationResource;
 use App\Models\BonPreparation;
-use App\Models\Impression;
 use App\Models\Order;
+use App\Services\NetworkPrintDocument;
 use App\Services\OrderService;
 use App\Services\PreparationPrintService;
 use App\Services\PreparationService;
+use App\Services\PrintLayoutPreview;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -59,16 +61,10 @@ class PreparationController extends Controller
         return new JsonResponse(['print_key' => $prints->generate($preparation, $request->user(), $request->validated('cle_idempotence'), false)]);
     }
 
-    public function document(BonPreparation $preparation, string $key): Response
+    public function document(Request $request, BonPreparation $preparation, string $key, NetworkPrintDocument $documents, PrintLayoutPreview $preview): Response
     {
-        Gate::authorize('preparations.print', $preparation);
-        $copies = Impression::query()->where('bon_preparation_id', $preparation->id)->where('cle_idempotence', $key)->orderBy('id')->get();
-        abort_unless($copies->count() === 2, 404);
-        $preparation->load(['items.article', 'order.table', 'order.server']);
-        $nonce = bin2hex(random_bytes(16));
+        $data = ['type' => 'preparation', 'id' => (int) $preparation->id, 'key' => $key];
 
-        return response()->view('print.bon-preparation', ['batch' => $preparation, 'copies' => $copies, 'nonce' => $nonce])
-            ->header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{$nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
-            ->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
+        return $preview->response($documents->resolve($request->user(), $data), $data);
     }
 }

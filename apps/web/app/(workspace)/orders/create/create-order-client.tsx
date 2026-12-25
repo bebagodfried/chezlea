@@ -23,6 +23,7 @@ import { PageHeading } from "@/components/workspace/page-heading";
 import { Pagination } from "@/components/workspace/pagination";
 import {
   clearCart,
+  clearSelectedTableId,
   enqueueOrder,
   type QueuedOrder,
   readCart,
@@ -66,7 +67,9 @@ export function CreateOrderClient(props: Props) {
   const articles = catalog.articles;
   const families = catalog.families.filter((f) => f.active !== false);
   const tables = catalog.tables.filter(
-    (t) => t.active !== false || t.id === props.complement?.table_id,
+    (t) =>
+      (t.active !== false && t.available !== false) ||
+      t.id === props.complement?.table_id,
   );
   const cartKey = props.complement
     ? `chezlea_complement_cart_${props.userId}_${props.complement.id}`
@@ -159,6 +162,14 @@ export function CreateOrderClient(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (!restored || props.complement || selectedTableId === "") return;
+    if (!tables.some((table) => table.id === selectedTableId)) {
+      setSelectedTableId("");
+      clearSelectedTableId();
+    }
+  }, [props.complement, restored, selectedTableId, tables]);
 
   useEffect(() => {
     if (!restored) return;
@@ -257,6 +268,15 @@ export function CreateOrderClient(props: Props) {
       setError("Sélectionnez une table pour une commande sur place.");
       return;
     }
+    if (
+      type === "sur_place" &&
+      !tables.some((table) => table.id === selectedTableId)
+    ) {
+      setError(
+        "Cette table n’est plus disponible. Sélectionnez une autre table.",
+      );
+      return;
+    }
 
     let cleIdempotence: string;
     try {
@@ -295,24 +315,13 @@ export function CreateOrderClient(props: Props) {
       total,
       items: payload.items.map((item, idx) => ({ id: idx + 1, ...item })),
     };
-    try {
-      localStorage.setItem(
-        `${cartKey ?? "chezlea_cart"}_submitted_${props.userId}`,
-        JSON.stringify({ id: cleIdempotence, cart: JSON.stringify(cart) }),
-      );
-      enqueueOrder(queued);
-    } catch {
-      setError(
-        "Impossible de conserver la commande sur cet appareil. Le panier est conservé ; vérifiez le stockage avant de réessayer.",
-      );
-      return;
-    }
+    const markerKey = `${cartKey ?? "chezlea_cart"}_submitted_${props.userId}`;
     setCart([]);
     setCommentaire("");
     try {
       clearCart(cartKey);
     } catch {
-      /* The request marker prevents resubmitting this cart after a restart. */
+      /* Le marqueur évite de renvoyer ce panier après un redémarrage. */
     }
     const print = prepareOrderPrint();
     startTransition(async () => {
@@ -328,6 +337,42 @@ export function CreateOrderClient(props: Props) {
             "Envoi interrompu. La demande est conservée avec sa référence d’origine.",
         };
       }
+      if (!result.ok && result.reason === "table_unavailable") {
+        print.complete();
+        localStorage.removeItem(markerKey);
+        clearSelectedTableId();
+        setSelectedTableId("");
+        setCommentaire(payload.commentaire ?? "");
+        writeCart(cart, cartKey);
+        setCart(cart);
+        setError(`${result.message} Choisissez une autre table.`);
+        return;
+      }
+      if (result.ok && !result.queued) {
+        localStorage.removeItem(markerKey);
+        print.complete(result.printHref);
+        window.location.assign(
+          props.complement
+            ? `/orders?order=${props.complement.id}&success=1`
+            : "/orders?success=1",
+        );
+        return;
+      }
+      try {
+        localStorage.setItem(
+          markerKey,
+          JSON.stringify({ id: cleIdempotence, cart: JSON.stringify(cart) }),
+        );
+        enqueueOrder(queued);
+      } catch {
+        print.complete();
+        writeCart(cart, cartKey);
+        setCart(cart);
+        setError(
+          "Impossible de conserver la commande sur cet appareil. Le panier est conservé ; vérifiez le stockage avant de réessayer.",
+        );
+        return;
+      }
       if (!result.ok) {
         print.complete();
         store.update(cleIdempotence, props.userId, {
@@ -339,23 +384,13 @@ export function CreateOrderClient(props: Props) {
         );
         return;
       }
-      if (result.queued) {
-        print.complete();
-        store.update(cleIdempotence, props.userId, {
-          errorKind: "network",
-          lastError: result.message,
-        });
-        setNotice(result.message);
-        window.location.assign("/orders?queued=1");
-        return;
-      }
-      store.acknowledge(cleIdempotence, props.userId, result);
-      print.complete(result.printHref);
-      window.location.assign(
-        props.complement
-          ? `/orders?order=${props.complement.id}&success=1`
-          : "/orders?success=1",
-      );
+      print.complete();
+      store.update(cleIdempotence, props.userId, {
+        errorKind: "network",
+        lastError: result.message,
+      });
+      setNotice(result.message);
+      window.location.assign("/orders?queued=1");
     });
   }
 

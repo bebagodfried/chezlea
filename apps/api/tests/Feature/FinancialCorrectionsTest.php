@@ -104,7 +104,7 @@ it('preserves the original payment mode and requires enough cash only for cash r
     postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation(), $this->admin)->assertCreated();
     $this->postJson('/api/v1/paiements/' . $source->id . '/remboursements', [...correctionRefund('1500.00'), 'mode' => 'especes'])->assertCreated()->assertJsonPath('mode', $mode);
     $this->getJson('/api/v1/caisse')->assertJsonPath('current.attendu', '1000.00');
-})->with(['especes', 'mobile_money', 'carte', 'autre']);
+})->with(['especes', 'tmoney', 'carte', 'flooz']);
 
 it('does not refund an uncorrected sale or a refund used as its own origin', function (): void {
     $this->postJson('/api/v1/encaissements', correctionPayment())->assertCreated();
@@ -132,8 +132,8 @@ it('records refunds in the current cash session without changing an already clos
     expect($this->session->fresh()->bilan_cloture['remboursements_especes'])->toBe('1500.00')->and($this->session->fresh()->ecart)->toBe('0.00');
 });
 
-it('records reasoned cash outflows once and incorporates them into reconciliation', function (): void {
-    $payload = ['session_caisse_id' => $this->session->id, 'montant' => '200.25', 'motif' => 'Achat de fournitures', 'categorie' => 'achat', 'reference' => 'FACT-1', 'cle_idempotence' => (string) Str::uuid()];
+it('records reasoned cash outflows once and incorporates them into reconciliation', function (string $category): void {
+    $payload = ['session_caisse_id' => $this->session->id, 'montant' => '200.25', 'motif' => $category === 'transport' ? 'Transport de marchandises' : 'Achat de fournitures', 'categorie' => $category, 'reference' => 'FACT-1', 'cle_idempotence' => (string) Str::uuid()];
     $id      = $this->postJson('/api/v1/decaissements', $payload)->assertCreated()->json('id');
     $this->postJson('/api/v1/decaissements', $payload)->assertCreated()->assertJsonPath('id', $id);
     $this->postJson('/api/v1/decaissements', [...$payload, 'montant' => '100.00'])->assertUnprocessable();
@@ -143,17 +143,17 @@ it('records reasoned cash outflows once and incorporates them into reconciliatio
     expect($this->session->fresh()->montant_attendu)->toBe('799.75')->and($this->session->fresh()->ecart)->toBe('0.00')->and(Decaissement::query()->count())->toBe(1);
     app(CaisseService::class)->ouvrir($this->cashier->id, '799.75', '2026-12-05');
     $this->postJson('/api/v1/decaissements', $payload)->assertCreated();
-});
+})->with(['achat', 'transport']);
 
 it('allows only administrators to configure modes partial payments and discounts without changing past payments', function (): void {
-    $policy = ['modes' => ['especes' => true, 'mobile_money' => false, 'carte' => false, 'autre' => false], 'partial_payments' => false, 'discounts' => false];
+    $policy = ['modes' => ['especes' => true, 'tmoney' => false, 'carte' => false, 'flooz' => false], 'partial_payments' => false, 'discounts' => false];
     postAsUser('/api/v1/caisse/policy', $policy, $this->admin)->assertOk()->assertJsonPath('partial_payments', false);
     $this->postJson('/api/v1/encaissements', correctionPayment('500.00'))->assertUnprocessable();
     $this->postJson('/api/v1/encaissements', correctionPayment('1400.00', '100'))->assertUnprocessable();
     $this->postJson('/api/v1/encaissements', correctionPayment(mode: 'carte'))->assertUnprocessable();
     $payment = correctionPayment();
     $this->postJson('/api/v1/encaissements', $payment)->assertCreated();
-    $policy['modes'] = ['especes' => false, 'mobile_money' => false, 'carte' => true, 'autre' => false];
+    $policy['modes'] = ['especes' => false, 'tmoney' => false, 'carte' => true, 'flooz' => false];
     postAsUser('/api/v1/caisse/policy', $policy, $this->admin)->assertOk();
     $this->postJson('/api/v1/encaissements', $payment)->assertCreated();
     $this->assertDatabaseCount('paiements', 1);
@@ -207,15 +207,18 @@ it('rejects foreign order lines and foreign cash sessions without altering their
     $this->assertDatabaseCount('remboursements', 0);
 });
 
-it('updates the kitchen to show only retained lines and removes fully cancelled batches', function (): void {
+it('preserves retained lines after cancellation while the kitchen profile stays disabled', function (): void {
     $batch = $this->order->preparations()->firstOrFail();
     $this->postJson('/api/v1/preparations/' . $batch->id . '/issue', ['cle_idempotence' => (string) Str::uuid()])->assertOk();
     postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[0]->id]), $this->admin)->assertCreated();
     Sanctum::actingAs($this->admin, ['api:access']);
-    $this->getJson('/api/v1/kitchen')->assertJsonCount(1, 'data.0.items')->assertJsonPath('data.0.items.0.name', 'B');
+    $this->getJson('/api/v1/kitchen')->assertForbidden();
+    expect($this->lines[0]->fresh()->status)->toBe('cancelled');
+    expect($this->lines[1]->fresh()->status)->not->toBe('cancelled');
     postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation([$this->lines[1]->id]), $this->admin)->assertCreated();
     Sanctum::actingAs($this->admin, ['api:access']);
-    $this->getJson('/api/v1/kitchen')->assertJsonCount(0, 'data');
+    $this->getJson('/api/v1/kitchen')->assertForbidden();
+    expect($this->order->fresh()->status)->toBe('cancelled');
 });
 
 it('settles a retained balance covered by an earlier partial payment without recording another payment', function (): void {
@@ -235,7 +238,7 @@ it('keeps cancelled credit fixed when a later complement and discount are added 
 });
 
 it('keeps cash configuration after rerunning its data migration and forbids cashier changes', function (): void {
-    $policy = ['modes' => ['especes' => true, 'mobile_money' => false, 'carte' => false, 'autre' => false], 'partial_payments' => false, 'discounts' => false];
+    $policy = ['modes' => ['especes' => true, 'tmoney' => false, 'carte' => false, 'flooz' => false], 'partial_payments' => false, 'discounts' => false];
     postAsUser('/api/v1/caisse/policy', $policy, $this->admin)->assertOk();
     (require database_path('migrations/2026_12_05_163636_seed_cash_policy_settings.php'))->up();
     expect(App\Models\Setting::query()->where('key', 'cash_partial_payments')->value('value'))->toBe('false');
@@ -272,3 +275,12 @@ it('lets a cashier refund a payment after an administrator has cancelled the ord
     Sanctum::actingAs($cashier, ['api:access']);
     $this->postJson('/api/v1/paiements/' . $source->id . '/remboursements', correctionRefund('1500.00'))->assertCreated();
 });
+
+it('refunds historical mobile money and other payments using their original mode', function (string $legacyMode): void {
+    $this->postJson('/api/v1/encaissements', correctionPayment(mode: 'carte'))->assertCreated();
+    $source = Paiement::query()->where('nature', 'encaissement')->firstOrFail();
+    // Arrange a pre-migration ledger; production records remain immutable.
+    Illuminate\Support\Facades\DB::table('paiements')->where('id', $source->id)->update(['mode' => $legacyMode]);
+    postAsUser('/api/v1/orders/' . $this->order->id . '/cancellations', correctionCancellation(), $this->admin)->assertCreated();
+    $this->postJson('/api/v1/paiements/' . $source->id . '/remboursements', correctionRefund('1500.00'))->assertCreated()->assertJsonPath('mode', $legacyMode);
+})->with(['mobile_money', 'autre']);

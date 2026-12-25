@@ -13,6 +13,14 @@ class SalesReportController extends Controller
 {
     public function __invoke(SalesReportRequest $request, SalesReportService $reports): JsonResponse
     {
-        return new JsonResponse($reports->report($request->validated()));
+        $filters = $request->validated();
+        $user    = $request->user();
+        if ($user?->canOperateCash()) {
+            $filters['cashier_id']     = $user->id;
+            $filters['server_id']      = null;
+            $filters['scoped_to_user'] = true;
+        }
+
+        return new JsonResponse($reports->report($filters));
     }
 }

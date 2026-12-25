@@ -45,9 +45,10 @@ test("matches the exact origin rather than a hostname prefix", () => {
 	])
 		assert.equal(isServerUrl(url, origin), false);
 });
-test("limits native printing to valid receipt and order document routes", () => {
+test("limits native printing to valid receipt, report and order document routes", () => {
 	for (const route of [
 		"/caisse/recu/42",
+		"/caisse/rapport/42",
 		`/orders/bons/12/${uuid}`,
 		"/orders/ticket?table=1",
 		"/orders/ticket?order=42",
@@ -57,6 +58,8 @@ test("limits native printing to valid receipt and order document routes", () => 
 		"/caisse",
 		"/caisse/recu/0",
 		"/caisse/recu/42/other",
+		"/caisse/rapport/0",
+		"/caisse/rapport/42/other",
 		"/orders/bons/12/not-a-key",
 		"/orders/ticket/other",
 		"/login",
@@ -77,6 +80,21 @@ test("requires a registered top frame and rechecks the current ticket URL", () =
 	};
 	const event = { sender, senderFrame: mainFrame };
 	assert.equal(isTrustedPrintSender(event, origin, new Set([1])), true);
+	const reportFrame = { url: `${origin}/caisse/rapport/42` };
+	const reportSender = {
+		...sender,
+		id: 2,
+		mainFrame: reportFrame,
+		getURL: () => reportFrame.url,
+	};
+	assert.equal(
+		isTrustedPrintSender(
+			{ sender: reportSender, senderFrame: reportFrame },
+			origin,
+			new Set([2]),
+		),
+		true,
+	);
 	assert.equal(isTrustedPrintSender(event, origin, new Set()), false);
 	assert.equal(
 		isTrustedPrintSender(

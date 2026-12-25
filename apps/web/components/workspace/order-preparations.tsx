@@ -3,15 +3,12 @@
 import { Check, FileText, Plus, Printer } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import {
-  printPreparationAction,
-  updatePreparationAction,
-} from "@/app/actions/kitchen";
+import { printPreparationAction } from "@/app/actions/kitchen";
+import { serveOrderAction } from "@/app/actions/orders";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { Order, Preparation } from "@/lib/ordering";
-import { preparationColors, preparationLabels } from "@/lib/preparations";
 import { createRequestKey } from "@/lib/request-key";
 
 export function OrderPreparations({
@@ -19,7 +16,6 @@ export function OrderPreparations({
   canCollect,
   canPrint,
   canCreate,
-  canServe,
   offline,
   refresh,
 }: {
@@ -27,10 +23,33 @@ export function OrderPreparations({
   canCollect: boolean;
   canPrint: boolean;
   canCreate: boolean;
-  canServe: boolean;
   offline: boolean;
   refresh: () => Promise<void>;
 }) {
+  const [serving, startServing] = useTransition();
+  const [serveError, setServeError] = useState<string | null>(null);
+  const canServe =
+    canCreate &&
+    order.preparations?.some(
+      (batch) =>
+        batch.emise_le &&
+        batch.status !== "served" &&
+        batch.items.some(
+          (item) => !["cancelled", "canceled"].includes(item.status),
+        ),
+    );
+  function serve() {
+    startServing(async () => {
+      setServeError(null);
+      try {
+        const result = await serveOrderAction(order.id);
+        if (!result.ok) setServeError(result.message ?? "Remise impossible.");
+        else await refresh();
+      } catch {
+        setServeError("Connexion interrompue. Actualisez avant de réessayer.");
+      }
+    });
+  }
   return (
     <Card className="gap-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -57,6 +76,12 @@ export function OrderPreparations({
           </Button>
         )}
       </div>
+      {canServe && (
+        <Button size="sm" disabled={serving || offline} onClick={serve}>
+          <Check /> Servie / remise
+        </Button>
+      )}
+      {serveError && <Alert variant="error" message={serveError} />}
       {order.commentaire && (
         <p className="text-sm text-muted-foreground">{order.commentaire}</p>
       )}
@@ -76,7 +101,6 @@ export function OrderPreparations({
             key={batch.id}
             batch={batch}
             canPrint={canPrint}
-            canServe={canServe}
             offline={offline}
             refresh={refresh}
           />
@@ -88,13 +112,11 @@ export function OrderPreparations({
 function PreparationControls({
   batch,
   canPrint,
-  canServe,
   offline,
   refresh,
 }: {
   batch: Preparation;
   canPrint: boolean;
-  canServe: boolean;
   offline: boolean;
   refresh: () => Promise<void>;
 }) {
@@ -132,22 +154,6 @@ function PreparationControls({
       }
     });
   }
-  function serve() {
-    startTransition(async () => {
-      setError(null);
-      try {
-        const result = await updatePreparationAction(
-          batch.id,
-          "served",
-          batch.status,
-        );
-        if (!result.ok) setError(result.message);
-        else await refresh();
-      } catch {
-        setError("Connexion interrompue. Actualisez avant de recommencer.");
-      }
-    });
-  }
   return (
     <div className="grid gap-3 rounded-xl border border-border/70 p-4">
       <div className="flex flex-wrap justify-between gap-2">
@@ -155,12 +161,14 @@ function PreparationControls({
           {batch.numero > 1 ? "Complément" : "Bon"} n° {batch.numero}
         </h3>
         <span
-          className={`rounded-full px-2 py-1 text-xs ${batch.emise_le ? preparationColors[batch.status] : "bg-amber-50 text-amber-800"}`}
+          className={`rounded-full px-2 py-1 text-xs ${batch.emise_le ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}
         >
           {!hasActiveItems
             ? "Bon annulé"
             : batch.emise_le
-              ? preparationLabels[batch.status]
+              ? batch.status === "served"
+                ? "Servie / remise"
+                : "Validé"
               : "Bons à générer"}
         </span>
       </div>
@@ -199,12 +207,6 @@ function PreparationControls({
           >
             <FileText />
             Voir / imprimer les deux bons
-          </Button>
-        )}
-        {canServe && hasActiveItems && batch.status === "ready" && (
-          <Button size="sm" disabled={busy || offline} onClick={serve}>
-            <Check />
-            Servie / remise
           </Button>
         )}
       </div>

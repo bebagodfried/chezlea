@@ -19,6 +19,7 @@ class OrderTicketDetails
 
         return [
             'type'        => $order->type,
+            'created_at'  => $order->created_at?->format('d/m/Y H:i'),
             'table'       => $order->table?->label,
             'server_id'   => $order->server_id,
             'server_name' => trim(($order->server?->firstname ?? '') . ' ' . ($order->server?->lastname ?? '')) ?: ($order->server?->username ?? '-'),
@@ -27,6 +28,7 @@ class OrderTicketDetails
                 || ($at !== null && $item->annule_le !== null && $item->annule_le->greaterThan($at)))
                 ->map(fn (OrderItem $item): array => [
                     'order_item_id' => $item->id,
+                    'article_id'    => $item->article_id,
                     'designation'   => $item->designation ?? $item->article?->name ?? 'Article',
                     'quantity'      => $item->quantity,
                     'price'         => Montant::decimal(Montant::centimes((string) $item->price)),
@@ -43,13 +45,15 @@ class OrderTicketDetails
     public static function forReceipt(Encaissement $payment): array
     {
         $details = $payment->details ?? [];
-        $legacy  = collect($details)->filter(fn (array $line): bool => ! array_key_exists('items', $line));
-        $orders  = $legacy->isEmpty() ? collect() : Order::query()
-            ->with(['orderItems.article', 'table', 'server'])->whereIn('id', $legacy->pluck('order_id'))->get()->keyBy('id');
+        $missing = collect($details)->filter(fn (array $line): bool => ! isset($line['created_at']));
+        $orders  = $missing->isEmpty() ? collect() : Order::query()
+            ->with(['orderItems.article', 'table', 'server'])->whereIn('id', $missing->pluck('order_id'))->get()->keyBy('id');
 
         return array_map(function (array $line) use ($orders, $payment): array {
             if (array_key_exists('items', $line)) {
-                return $line;
+                $order = $orders->get($line['order_id'] ?? null);
+
+                return $line + ['created_at' => $order?->created_at?->format('d/m/Y H:i')];
             }
             $order = $orders->get($line['order_id'] ?? null);
 

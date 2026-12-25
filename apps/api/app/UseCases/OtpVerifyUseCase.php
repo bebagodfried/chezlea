@@ -33,7 +33,7 @@ readonly class OtpVerifyUseCase
         $userId = $otpVerifyResult->userId;
         $user   = $this->userRepository->findById($userId);
 
-        if (! $user) {
+        if (! $user || ! $user->active || $user->hasRole('cuisine')) {
             return new AuthTokenResult(
                 success     : false,
                 errorMessage: __('auth.failed'),

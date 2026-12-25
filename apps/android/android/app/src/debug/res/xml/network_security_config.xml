@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds only: Metro and the React Native dev tools are served over
+  plain HTTP (localhost / 10.0.2.2 over adb reverse or the LAN IP over Wi-Fi).
+  Release builds keep the strict main configuration, where cleartext is
+  disabled and only the API over HTTPS is allowed.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

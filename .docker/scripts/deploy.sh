@@ -1,4 +1,4 @@
-# !/bin/bash
+#!/usr/bin/env bash
 
 if [[ ! $1 == 'local' &&  ! $1 == 'dev' && ! $1 == 'prod' && ! $1 == '' ]]; then
     echo "Unexpected [$1] environment."
@@ -100,7 +100,7 @@ APP_ENV=$APP_ENV $DOCKER_COMPOSE_CMD -p ${APP_NAME:-gravel} -f $DOCKER_COMPOSE_F
 # -----------------------------------------------------------------------------
 docker exec -u root ${APP_NAME:-gravel} chown -R user:root storage bootstrap/cache
 docker exec ${APP_NAME:-gravel} chmod -R 775 storage bootstrap/cache
-KEY=$(docker exec ${APP_NAME:-gravel} ./artisan key:generate --env $1 --show)
+KEY=$(docker exec ${APP_NAME:-gravel} ./artisan key:generate --env ${APP_ENV} --show)
 sed -i "s|^APP_KEY=.*|APP_KEY=${KEY}|" ./apps/api/.env
 grep -c '^APP_KEY=base64:'  ./apps/api/.env
 

@@ -1,0 +1,34 @@
+http:
+  routers:
+    chezlea-api:
+      rule: 'Host(`{{ env "API_DOMAIN" }}`) || Host(`{{ env "API_IP" }}`) || Host(`localhost`)'
+      entryPoints: [https]
+      service: chezlea-api
+      middlewares: [api-headers]
+      tls: {}
+  services:
+    chezlea-api:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: http://api-tls:8081
+  middlewares:
+    api-headers:
+      headers:
+        contentTypeNosniff: true
+        referrerPolicy: no-referrer
+        stsSeconds: 86400
+
+tls:
+  certificates:
+    - certFile: /etc/traefik/certs/api.crt
+      keyFile: /etc/traefik/certs/api.key
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /etc/traefik/certs/api.crt
+        keyFile: /etc/traefik/certs/api.key
+  options:
+    default:
+      minVersion: VersionTLS12
+      sniStrict: false

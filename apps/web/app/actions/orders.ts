@@ -35,7 +35,7 @@ export type SubmitOrderResult =
   | {
       ok: false;
       message: string;
-      reason?: "auth" | "forbidden" | "validation";
+      reason?: "auth" | "forbidden" | "validation" | "table_unavailable";
     };
 
 export async function submitOrderAction(
@@ -99,6 +99,10 @@ export async function submitOrderAction(
     }
 
     if (result.status >= 400 && result.status < 500) {
+      const tableError = result.errors?.table_id?.[0];
+      if (tableError !== undefined) {
+        return { ok: false, message: tableError, reason: "table_unavailable" };
+      }
       return {
         ok: false,
         message: result.errors
@@ -153,4 +157,23 @@ export async function fetchOrdersAction() {
     denied: false,
     message: null,
   };
+}
+
+export async function serveOrderAction(id: number) {
+  const token = await getAccessToken();
+  if (!token)
+    return { ok: false, message: "Session expirée. Reconnectez-vous." };
+  const result = await apiFetch(`/orders/${id}/serve`, {
+    token,
+    method: "POST",
+  });
+  if (!result.ok)
+    return {
+      ok: false,
+      message: result.errors
+        ? Object.values(result.errors).flat().join(" ")
+        : (result.message ?? "Impossible de remettre cette commande."),
+    };
+  revalidatePath("/orders");
+  return { ok: true };
 }
